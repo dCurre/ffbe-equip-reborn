@@ -2,7 +2,7 @@ import type { SpriteName } from '../../shared/components/icon/icon';
 import { is7StarOrNV, isNV, isNVA, type Rarity } from '../../../core/constants/unit-restrictions';
 import type { Item } from '../../game/helpers/item';
 import type { UnitData } from '../../game/models/unit.model';
-import { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
+import { ItemInventory, OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { STRINGS } from '../../strings/en';
 import { searchName } from '../../shared/helpers/search-name';
 import { rarityPictureId } from '../../shared/helpers/unit-picture';
@@ -401,6 +401,32 @@ export function parseMoogles(text: string): number[] | null {
 export function maxTrust(unit: GameUnit, mine: Pick<UnitEdit, 'number' | 'sevenStar' | 'nv'>): { tmr: number; stmr: number } {
   const copies = isNV(unit) ? mine.nv : mine.number;
   return { tmr: Math.max(0, copies + mine.sevenStar * 2), stmr: Math.max(0, mine.sevenStar + mine.nv) };
+}
+
+/**
+ * After copies are removed: the TMR / STMR items owned cannot be more than the copies left allow, all gone when the unit is
+ * (`mine` undefined). Changes `items` in place.
+ */
+export function limitTrust(
+  items: ItemInventory,
+  unit: GameUnit,
+  mine: OwnedUnit | undefined,
+  tmr: TrustItem | undefined,
+  stmr: TrustItem | undefined,
+): void {
+  const max = mine
+    ? maxTrust(unit, { number: mine.number, sevenStar: mine.sevenStar ?? 0, nv: mine.nv ?? 0 })
+    : { tmr: 0, stmr: 0 };
+  for (const [item, limit] of [
+    [tmr, max.tmr],
+    [stmr, max.stmr],
+  ] as const) {
+    if (!item) continue;
+    const owned = items[item.id];
+    const kept = Math.min(typeof owned === 'number' ? owned : 0, limit);
+    if (kept) items[item.id] = kept;
+    else delete items[item.id];
+  }
 }
 
 /**

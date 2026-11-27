@@ -16,7 +16,9 @@ import {
   parseMoogles,
   rarityParts,
   canRemove,
-removeOne,
+  limitTrust,
+  removeOne,
+  TrustItem,
   sortByRarity,
   unitImage,
   useStmrSource,
@@ -34,6 +36,17 @@ const unit = (id: string, min: Rarity, max: Rarity, extra: Partial<GameUnit> = {
 });
 
 describe('unit model', () => {
+  it('keeps no more TMR / STMR than the copies left allow, and none when the unit is gone', () => {
+    const seven = unit('1', '5', '7');
+    const tmr = { id: 't' } as TrustItem;
+    const stmr = { id: 's' } as TrustItem;
+    const items = { enchantments: {}, visionCardsLevels: {}, t: 5, s: 3 };
+    limitTrust(items, seven, { number: 1, farmable: 0, sevenStar: 1 }, tmr, stmr);
+    expect(items).toMatchObject({ t: 3, s: 1 });
+    limitTrust(items, seven, undefined, tmr, stmr);
+    expect(Object.keys(items)).toEqual(['enchantments', 'visionCardsLevels']);
+  });
+
   it('keeps the EX level of each NV copy: raising goes from the lowest, removing takes the lowest', () => {
     const nv = unit('9', 'NV', 'NV');
     const owned: OwnedUnits = { '9': { number: 0, farmable: 0, nv: 3, exCopies: [1, 1, 1, 0], exRank: 2 } };

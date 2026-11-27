@@ -131,7 +131,7 @@ export class UnitBuild {
   }
 
   prepareEquipable(ignoreSlot = -1) {
-    return this.unitShift.prepareEquipable();
+    return this.unitShift.prepareEquipable(ignoreSlot);
   }
 
   getCurrentUnitEquip() {
