@@ -5,10 +5,11 @@ import { itemStats } from './item-stats';
 
 export type { Item } from '../models/item.model';
 import type { Item } from '../models/item.model';
+import type { UnitData } from '../models/unit.model';
 import { searchName } from '../../shared/helpers/search-name';
 
 type Units = Readonly<
-  Record<string, { name: string; jpname?: string; variantOf?: string; sex?: string; roles?: string[] }>
+  Record<string, Pick<UnitData, 'name'> & Partial<Pick<UnitData, 'jpname' | 'variantOf' | 'sex' | 'roles'>>>
 >;
 
 const isTwoHanded = (item: Item): boolean => !!item.special?.includes('twoHanded');
@@ -158,7 +159,7 @@ export interface ItemQuery {
   ailmentsAnd?: boolean;
   killersAnd?: boolean;
   /** the unit looking for items: the items exclusive to other units, roles or sex are left out */
-  unit?: { id: string; variantOf?: string; roles?: readonly string[]; sex?: string };
+  unit?: Pick<UnitData, 'id'> & Partial<Pick<UnitData, 'variantOf' | 'roles' | 'sex'>>;
   showNotReleasedYet?: boolean;
   /** only the items of this inventory (`itemInventory`) */
   onlyOwned?: Readonly<Record<string, unknown>>;

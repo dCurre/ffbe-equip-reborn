@@ -3,10 +3,11 @@ import { Checkbox } from '../../shared/components/checkbox/checkbox';
 import { Component, computed, ElementRef, HostListener, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { typeList, typeListLiterals, weaponList } from '../../../core/constants/item-types';
-import { computeFarmableStmr } from '../../../core/builder/item-entry';
 import { Item, containsText, buildSearchString } from '../../game/helpers/item';
 import { releaseDate } from '../../game/helpers/release-date';
 import { VisionCard } from '../../game/helpers/vision-cards';
+import type { ReleasedUnit } from '../../game/models/unit.model';
+import type { GameUnit } from '../units/unit-model';
 import { PageContent } from '../../layout/page-content/page-content';
 import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { downloadBlob } from '../../shared/helpers/export';
@@ -21,7 +22,7 @@ import { InventoryStats } from './inventory-stats/inventory-stats';
 import { InventoryEnhancementModal } from './inventory-enhancement-modal/inventory-enhancement-modal';
 import { DropdownMenu, MenuItem } from '../../shared/components/dropdown-menu/dropdown-menu';
 import { LoadStatus } from '../../shared/components/load-status/load-status';
-import { ActionLink, GAME_DATA_URL } from '../../shared/components/action-link/action-link';
+import { ActionLink } from '../../shared/components/action-link/action-link';
 import { CollectionLayout } from '../../shared/components/collection-layout/collection-layout';
 import { TabItem } from '../../shared/components/tab-bar/tab-bar';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
@@ -47,6 +48,7 @@ import {
   toggleEnhancement,
   toggleExcludedFromExpedition,
   farmTmr,
+  farmableStmrLines,
 } from './inventory-model';
 import { restrictionList } from '../../../core/constants/unit-restrictions';
 import { iconInfo } from '../../shared/components/icon/icon-map';
@@ -66,11 +68,6 @@ interface Group {
 interface Release {
   date: string;
   sources: { type: string; name?: string; units?: string[]; ids?: string[] }[];
-}
-
-interface UnitInfo {
-  name: string;
-  summon_type?: string;
 }
 
 const PAGE_SIZE = 60;
@@ -105,7 +102,6 @@ const HISTORY_PAGE = 3;
 })
 export class InventoryPage {
   protected readonly t = STRINGS.inventory;
-  protected readonly gameDataUrl = GAME_DATA_URL;
 
   private readonly route = inject(ActivatedRoute);
   private readonly staticData = inject(StaticData);
@@ -115,7 +111,7 @@ export class InventoryPage {
   // --- Game data ---
   private readonly data = signal<Item[]>([]);
   private readonly cards = signal<VisionCard[]>([]);
-  protected readonly units = signal<Record<string, UnitInfo>>({});
+  protected readonly units = signal<Record<string, GameUnit>>({});
   protected readonly enchantments = signal<Enchantments>({});
   private readonly releases = signal<Release[]>([]);
   private readonly dataReady = signal(false);
@@ -227,15 +223,11 @@ export class InventoryPage {
         this.user.count(line.item.id),
     );
 
-  private readonly stmrLines = computed<ItemEntry[]>(() => {
-    const farmable = computeFarmableStmr(this.data(), this.user.units(), this.user.items()) as Record<
-      string,
-      ItemEntry
-    >;
-    return Object.values(farmable)
+  private readonly stmrLines = computed<ItemEntry[]>(() =>
+    farmableStmrLines(this.data(), this.user.units(), this.user.items())
       .filter((line) => (line.stmrAccess?.stmrMoogle ?? 0) <= this.stmrMoogle())
-      .filter((line) => !this.onlyTimeLimited() || this.units()[line.item['stmrUnit']]?.summon_type === 'event');
-  });
+      .filter((line) => !this.onlyTimeLimited() || this.units()[line.item['stmrUnit']]?.summon_type === 'event'),
+  );
 
   private readonly tabLines = computed<ItemEntry[]>(() => {
     switch (this.tab()) {
@@ -438,10 +430,10 @@ export class InventoryPage {
     try {
       const [data, units, cards, enchantments, released, releases] = await Promise.all([
         this.staticData.get<Item[]>('data', true),
-        this.staticData.get<Record<string, UnitInfo>>('units', true),
+        this.staticData.get<Record<string, GameUnit>>('units', true),
         this.staticData.get<Record<string, VisionCard>>('visionCards'),
         this.staticData.get<Enchantments>('itemEnchants'),
-        this.staticData.get<Record<string, { type: string }>>('releasedUnits'),
+        this.staticData.get<Record<string, ReleasedUnit>>('releasedUnits'),
         this.staticData.get<Release[]>('lastItemReleases'),
       ]);
       for (const [id, unit] of Object.entries(units)) if (released[id]) unit.summon_type = released[id].type;

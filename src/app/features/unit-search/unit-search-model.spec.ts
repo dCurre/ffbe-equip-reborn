@@ -30,7 +30,11 @@ const searchUnit = (id: string, extra: Partial<SearchUnit> = {}): SearchUnit => 
 const skillUnit = (id: string, name: string, extra: Partial<SkillUnit> = {}): SkillUnit => ({
   id,
   name,
+  min_rarity: '3',
   max_rarity: '5',
+  sex: 'male',
+  equip: [],
+  stats: { maxStats: {}, pots: {} },
   actives: [],
   passives: [],
   magics: [],

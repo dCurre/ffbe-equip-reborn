@@ -27,7 +27,9 @@ const unit = (id: string, min: Rarity, max: Rarity, extra: Partial<GameUnit> = {
   name: `Unit ${id}`,
   min_rarity: min,
   max_rarity: max,
+  sex: 'male',
   equip: ['sword'],
+  stats: { maxStats: {}, pots: {} },
   ...extra,
 });
 

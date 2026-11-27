@@ -21,6 +21,7 @@ import { PageChrome } from '../../shared/services/page-chrome';
 import { ServerContext } from '../../shared/services/server-context';
 import { highlightText } from '../../shared/helpers/highlight';
 import { searchTokens } from '../../game/helpers/item';
+import type { ReleasedUnit } from '../../game/models/unit.model';
 import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
 import { SearchBox } from '../../shared/components/search-box/search-box';
 import { StaticData } from '../../shared/services/static-data';
@@ -37,7 +38,7 @@ import { DropdownMenu, MenuItem } from '../../shared/components/dropdown-menu/dr
 import { is7StarOrNV, isNV, isNVA, roleList } from '../../../core/constants/unit-restrictions';
 import { iconInfo } from '../../shared/components/icon/icon-map';
 import { LoadStatus } from '../../shared/components/load-status/load-status';
-import { ActionLink, GAME_DATA_URL } from '../../shared/components/action-link/action-link';
+import { ActionLink } from '../../shared/components/action-link/action-link';
 import { CollectionLayout } from '../../shared/components/collection-layout/collection-layout';
 import { TabItem } from '../../shared/components/tab-bar/tab-bar';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
@@ -101,10 +102,6 @@ interface HistoryEntry {
   sources: { type: string; units?: string[] }[];
 }
 
-interface ReleasedUnit {
-  type: string;
-}
-
 /** The collection of units: which ones the user owns, with the TMR / STMR still to farm, plus statistics and exports. */
 @Component({
   selector: 'app-units',
@@ -137,7 +134,6 @@ interface ReleasedUnit {
 })
 export class Units {
   protected readonly t = STRINGS.units;
-  protected readonly gameDataUrl = GAME_DATA_URL;
 
   private readonly route = inject(ActivatedRoute);
   private readonly staticData = inject(StaticData);

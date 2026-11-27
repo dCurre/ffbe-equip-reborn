@@ -2,7 +2,8 @@ import { computed, signal, type WritableSignal } from '@angular/core';
 import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import { typeList } from '../../../../core/constants/item-types';
-import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
+import { is7StarOrNV } from '../../../../core/constants/unit-restrictions';
+import type { UnitData } from '../../../game/models/unit.model';
 import { hasStack } from '../../../../core/formula/formula-queries';
 import type { OwnedUnit } from '../../../shared/services/inventory';
 import { ServerContext } from '../../../shared/services/server-context';
@@ -19,22 +20,19 @@ import { OptimizerRunner } from './optimizer-runner';
 export type EquipmentSource = 'all' | 'global' | 'owned' | 'shop';
 
 /** A unit of `unitsWithPassives.json` (the data the builder works on). */
-export interface BuilderUnit {
-  id: string;
-  name: string;
-  jpname?: string;
-  max_rarity: Rarity;
-  min_rarity?: Rarity;
-  stats: { maxStats: Record<string, number>; pots: Record<string, number> };
-  equip: string[];
+export interface BuilderUnit extends UnitData {
   skills: any[];
   enhancements?: { name: string; levels: any[][] }[];
   enhancementLevels?: number[];
-  braveShift?: string;
-  braveShifted?: string;
+  /** the unit at a lower rarity, chosen in the list with the `-6` / `-7` suffix */
+  '6_form'?: BuilderUnit;
+  '7_form'?: BuilderUnit;
+  /** set on those forms */
   sixStarForm?: boolean;
   sevenStarForm?: boolean;
-  [field: string]: any;
+  exAwakening?: unknown[];
+  materiaSlots?: number;
+  mitigation?: Record<string, number>;
 }
 
 /**
@@ -205,8 +203,8 @@ export class BuilderState {
             const other = unit.braveShift ?? unit.braveShifted ?? '';
             return (
               !owned ||
-              isOwned(owned[unit['variantOf'] ?? id]) ||
-              isOwned(owned[this.units()[other]?.['variantOf'] ?? other])
+              isOwned(owned[unit.variantOf ?? id]) ||
+              isOwned(owned[this.units()[other]?.variantOf ?? other])
             );
           },
         )
@@ -215,7 +213,7 @@ export class BuilderState {
           let label = unit.name;
           if (!nvOnly && unit['6_form'] && unit.max_rarity === '7') label += ` ${unit.max_rarity}★ `;
           if (unit.max_rarity === 'NV' && unit['7_form']) label += ' NV ';
-          if (unit['nvPlus']) label += ' NV+'; // the list has text only: no icon
+          if (unit.nvPlus) label += ' NV+'; // the list has text only: no icon
           const alias = unit.jpname;
           const options = [{ id, label, alias }];
           if (!nvOnly && unit['7_form']) options.push({ id: `${id}-7`, label: `${unit['7_form'].name} 7★`, alias });

@@ -1,30 +1,15 @@
 import type { SpriteName } from '../../shared/components/icon/icon';
 import { is7StarOrNV, isNV, isNVA, type Rarity } from '../../../core/constants/unit-restrictions';
 import type { Item } from '../../game/helpers/item';
+import type { UnitData } from '../../game/models/unit.model';
 import { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { STRINGS } from '../../strings/en';
 import { searchName } from '../../shared/helpers/search-name';
 import { rarityPictureId } from '../../shared/helpers/unit-picture';
 
-/** A unit of `units.json` (only the fields this page uses). */
-export interface GameUnit {
-  id: string;
-  name: string;
-  min_rarity: Rarity;
-  max_rarity: Rarity;
+/** A unit of `units.json`. */
+export interface GameUnit extends UnitData {
   unreleased7Star?: boolean;
-  /** An NV unit that can be enhanced to NV+ with Azure Pearls (level 130, LB level 50): from the raw `awakening` of the unit. */
-  nvPlus?: boolean;
-  /** The Japan version of a unit with other abilities (`jp-<id>`): the id of the unit it is a version of. */
-  variantOf?: string;
-  braveShift?: string;
-  braveShifted?: boolean;
-  fragmentId?: string;
-  wikiEntry?: string;
-  jpname?: string;
-  equip: string[];
-  /** the roles of the unit (a role the game does not name is null) */
-  roles?: (string | null)[];
   /** Added from `releasedUnits.json`: how the unit is obtained (`event` = time limited). */
   summon_type?: string;
 }

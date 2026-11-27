@@ -1,5 +1,6 @@
 import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { containsText, searchTokens } from '../../game/helpers/item';
+import type { UnitData } from '../../game/models/unit.model';
 import { searchName } from '../../shared/helpers/search-name';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
@@ -159,6 +160,7 @@ const FILTER_ORDER: CriteriaKey[] = [
   'tankAbilities',
 ];
 
+/** A unit of `unitSearch.json`: what the filters look into, not a `UnitData`. */
 export interface SearchUnit {
   id: string;
   game_id?: number | string;
@@ -175,22 +177,12 @@ export interface SearchUnit {
 }
 
 /** A unit with all its skills (`unitsWithSkill.json`). */
-export interface SkillUnit {
-  id: string;
-  name: string;
-  jpname?: string;
-  wikiEntry?: string;
-  braveShifted?: string;
-  variantOf?: string;
-  max_rarity: Rarity;
-  /** the roles of the unit (a role the game does not name is null) */
-  roles?: (string | null)[];
+export interface SkillUnit extends UnitData {
   actives: any[];
   passives: any[];
   magics: any[];
   lb: any;
   searchString?: string;
-  [field: string]: any;
 }
 
 export interface Result {

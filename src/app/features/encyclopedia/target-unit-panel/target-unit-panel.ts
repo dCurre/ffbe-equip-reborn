@@ -1,24 +1,12 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { baseStats } from '../../../../core/constants/base-lists';
-import type { Rarity } from '../../../../core/constants/unit-restrictions';
+import type { UnitData } from '../../../game/models/unit.model';
 import { Combobox } from '../../../shared/components/combobox/combobox';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Panel } from '../../../shared/components/panel/panel';
 import { debouncer } from '../../../shared/helpers/search-input';
 import { pictureId } from '../../../shared/helpers/unit-picture';
 import { STRINGS } from '../../../strings/en';
-
-export interface FullUnit {
-  id: string;
-  name: string;
-  jpname?: string;
-  variantOf?: string;
-  max_rarity: Rarity;
-  roles?: string[];
-  sex?: string;
-  equip: string[];
-  stats: { maxStats: Record<string, number>; pots: Record<string, number> };
-}
 
 const CRYSTALS: Record<string, string> = {
   NV: 'NV',
@@ -38,7 +26,7 @@ const CRYSTALS: Record<string, string> = {
 })
 export class TargetUnitPanel {
   protected readonly t = STRINGS.targetUnitPanel;
-  readonly unitList = input.required<FullUnit[]>();
+  readonly unitList = input.required<UnitData[]>();
   readonly unitName = model('');
   readonly baseStatText = model<Record<string, string>>({});
   /** a unit was chosen: the base stats are replaced and the owner clears what depends on the previous one */

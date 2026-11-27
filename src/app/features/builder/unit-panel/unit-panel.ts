@@ -40,13 +40,13 @@ export class UnitPanel extends StatePanel {
 
   /** The levels above 100 (the core scales the stats between 100 and 130): an NV+ unit goes to 130, the others to 120. */
   protected levels(): string[] {
-    const top = this.s.unit()?.['nvPlus'] ? 130 : 120;
+    const top = this.s.unit()?.nvPlus ? 130 : 120;
     return Array.from({ length: top - 100 }, (_, i) => String(top - i));
   }
 
   protected wikiUrl(): string {
     const unit = this.s.unit();
-    return unit ? wikiUrl(unit['wikiEntry'] ?? unit.name) : '';
+    return unit ? wikiUrl(unit.wikiEntry ?? unit.name) : '';
   }
 
   /** From EX+0 to the highest level of the unit. */
