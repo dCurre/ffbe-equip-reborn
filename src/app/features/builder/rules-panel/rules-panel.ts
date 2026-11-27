@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { is7StarOrNV } from '../../../../core/constants/unit-restrictions';
 import { Checkbox } from '../../../shared/components/checkbox/checkbox';
 import { Panel } from '../../../shared/components/panel/panel';
 import { StatePanel } from '../shared/state-panel';
@@ -27,4 +28,9 @@ export class RulesPanel extends StatePanel {
     ['avg', 'Average'],
     ['max', 'Maximum'],
   ];
+
+  protected canForceTmr(): boolean {
+    const unit = this.s.unit();
+    return !!unit && is7StarOrNV(unit);
+  }
 }

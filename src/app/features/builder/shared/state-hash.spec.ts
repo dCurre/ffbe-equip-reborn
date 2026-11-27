@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { oldLinkToData, shortLinkToData, stateData } from './state-hash';
 
 describe('state hash', () => {
-  const units = { '206000121': { id: '206000121', max_rarity: 5 }, '206000125': { id: '206000125', max_rarity: 7 } };
+  const units = { '206000121': { id: '206000121', max_rarity: '5' }, '206000125': { id: '206000125', max_rarity: '7' } };
 
   it('reads the short link format', () => {
     const { data, error } = shortLinkToData(

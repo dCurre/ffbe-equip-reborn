@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { isNV, type Rarity } from '../../../core/constants/unit-restrictions';
 import { showLoadError, showSaveError } from '../helpers/drive-errors';
 import { StaticData } from './static-data';
 import { Toast } from './toast';
@@ -197,7 +198,7 @@ export class Inventory {
       }
       migrated = true;
     } else if (version === 3) {
-      const allUnits = await this.staticData.get<Record<string, { max_rarity: number | 'NV' }>>('units');
+      const allUnits = await this.staticData.get<Record<string, { max_rarity: Rarity }>>('units');
       for (const [id, unit] of Object.entries(allUnits)) {
         const maxId = id.substring(0, id.length - 1) + unit.max_rarity;
         if (entries[maxId]) {
@@ -214,9 +215,9 @@ export class Inventory {
     // kept its `number`, so it was never darkened)
     const legacy = Object.entries(entries as OwnedUnits).filter(([, unit]) => unit.number > 0);
     if (legacy.length) {
-      const allUnits = await this.staticData.get<Record<string, { min_rarity: string | number }>>('units');
+      const allUnits = await this.staticData.get<Record<string, { min_rarity: Rarity }>>('units');
       for (const [id, unit] of legacy) {
-        if (allUnits[id]?.min_rarity !== 'NV') continue;
+        if (!isNV(allUnits[id])) continue;
         if (unit.nv) unit.nv = Math.max(unit.nv, unit.number);
         unit.number = 0;
         migrated = true;

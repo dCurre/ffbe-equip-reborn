@@ -95,6 +95,19 @@ describe('UnitLoader.braveShift', () => {
     expect(s.unit()?.enhancementLevels).toEqual([1]);
   });
 
+  it('gives a 6★ or 7★ form its own rarity, not the NV the data writes on it', async () => {
+    const { s, loader } = setup(['100005905', '100005927']); // Aileen and its Brave Shift form
+    s.forceTmrAbility.set(true);
+    await loader.choose('100005905-7');
+    expect(s.unit()?.max_rarity).toBe('7');
+    expect(s.showLevel()).toBe(true);
+    expect(s.forceTmrAbility()).toBe(true);
+    await loader.choose('100005905-6');
+    expect(s.unit()?.max_rarity).toBe('6');
+    expect(s.showLevel()).toBe(false);
+    expect(s.forceTmrAbility()).toBe(false);
+  });
+
   it('does not add the skills of the enhancements of the other form again at each choice', async () => {
     const { s, loader } = setup(['100000315', '100000337']); // Dark Fina and its Brave Shift form
     await loader.choose('100000315');

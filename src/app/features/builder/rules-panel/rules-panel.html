@@ -26,7 +26,7 @@
         }
       </select>
     </div>
-    @if (s.unit()?.max_rarity === 7 || s.unit()?.max_rarity === 'NV') {
+    @if (canForceTmr()) {
       <app-checkbox [(checked)]="s.forceTmrAbility">
         <span class="experimental">{{ t.experimental }}</span> {{ t.forceUseOfTmr }}
       </app-checkbox>

@@ -1,11 +1,12 @@
 import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { baseStats, elementList } from '../../../../core/constants/base-lists';
+import type { Rarity } from '../../../../core/constants/unit-restrictions';
 import { MAX_POTS } from '../shared/unit-loader';
 import { Choice, ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
 import { Button } from '../../../shared/components/button/button';
 import { Combobox } from '../../../shared/components/combobox/combobox';
 import { Panel } from '../../../shared/components/panel/panel';
-import { pictureId } from '../../../shared/helpers/unit-picture';
+import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { wikiUrl } from '../../../shared/helpers/wiki';
 import type { UnitLoader } from '../shared/unit-loader';
 import { StatePanel } from '../shared/state-panel';
@@ -25,7 +26,7 @@ const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.sl
   styleUrls: ['../shared/form-common.css', './unit-panel.css'],
 })
 export class UnitPanel extends StatePanel {
-  protected readonly pictureId = pictureId;
+  protected readonly rarityPictureId = rarityPictureId;
   protected readonly t = STRINGS.unitPanel;
   readonly loader = input.required<UnitLoader>();
   /** `choose`: the line to choose the unit (inside the card of the goal); `details`: its panel with the stats */
@@ -53,7 +54,7 @@ export class UnitPanel extends StatePanel {
     Array.from({ length: (this.s.unit()?.exAwakening?.length ?? 3) + 1 }, (_, i) => String(i)),
   );
 
-  protected stars(rarity: string | number): string {
+  protected stars(rarity: Rarity): string {
     return '☆'.repeat(Number(rarity));
   }
 

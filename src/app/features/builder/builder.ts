@@ -11,7 +11,7 @@ import { PageContent } from '../../layout/page-content/page-content';
 import { BusyOverlay } from '../../shared/components/busy-overlay/busy-overlay';
 import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { Inventory } from '../../shared/services/inventory';
-import { pictureId } from '../../shared/helpers/unit-picture';
+import { rarityPictureId } from '../../shared/helpers/unit-picture';
 import { ServerContext } from '../../shared/services/server-context';
 import { StaticData } from '../../shared/services/static-data';
 import { Toast } from '../../shared/services/toast';
@@ -54,24 +54,11 @@ import { STRINGS } from '../../strings/en';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
-/** The picture of the unit chosen (`id`, with `-6` or `-7` for the forms): the one of its rarity (the old `onUnitChange`). */
 /** An Esper with the text the search of the item picker looks into. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the Esper items of the core are open
 function searchable(esper: any, units: Record<string, BuilderUnit>): any {
   esper.searchString = buildSearchString(esper, units);
   return esper;
-}
-
-function unitIconId(id: string, unit: BuilderUnit): string {
-  if (id.endsWith('-6')) return id.slice(0, -3) + '6';
-  if (id.endsWith('-7')) return id.slice(0, -3) + '7';
-  if (/0[345]$/.test(id)) {
-    if (unit['sevenStarForm']) return id.slice(0, -2) + '07';
-    if (unit['sixStarForm']) return id.slice(0, -2) + '06';
-    if (unit['braveShift']) return id.slice(0, -2) + '17';
-    return id;
-  }
-  return id.slice(0, -1) + (unit.max_rarity === 'NV' ? '7' : unit.max_rarity);
 }
 
 type SettingsTab = 'rules' | 'monster' | 'equipments';
@@ -200,7 +187,7 @@ export class Builder {
   protected tabIcons(): string[] {
     return this.tabs().map((tab) => {
       const unit = tab.s.unit();
-      return unit ? `img/units/unit_icon_${unitIconId(pictureId(tab.s.unitId()), unit)}.png` : '';
+      return unit ? `img/units/unit_icon_${rarityPictureId(unit.id, unit.max_rarity)}.png` : '';
     });
   }
 

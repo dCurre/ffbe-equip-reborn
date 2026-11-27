@@ -1,3 +1,4 @@
+import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { containsText, searchTokens } from '../../game/helpers/item';
 import { searchName } from '../../shared/helpers/search-name';
 
@@ -161,11 +162,11 @@ const FILTER_ORDER: CriteriaKey[] = [
 export interface SearchUnit {
   id: string;
   game_id?: number | string;
-  minRarity: string;
-  maxRarity: string;
+  minRarity: Rarity;
+  maxRarity: Rarity;
   /** An NV unit that can be enhanced to NV+ (`unitSearch.json`). */
   nvPlus?: boolean;
-  NVA?: { baseRarity: string };
+  NVA?: { baseRarity: Rarity };
   equip: string[];
   passives: any;
   actives: any;
@@ -181,7 +182,7 @@ export interface SkillUnit {
   wikiEntry?: string;
   braveShifted?: string;
   variantOf?: string;
-  max_rarity: string;
+  max_rarity: Rarity;
   /** the roles of the unit (a role the game does not name is null) */
   roles?: (string | null)[];
   actives: any[];

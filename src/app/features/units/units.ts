@@ -34,7 +34,7 @@ import { RarityFilter } from '../../shared/components/rarity-filter/rarity-filte
 import { RarityStars } from '../../shared/components/rarity-stars/rarity-stars';
 import { copyToClipboard } from '../../shared/helpers/clipboard';
 import { DropdownMenu, MenuItem } from '../../shared/components/dropdown-menu/dropdown-menu';
-import { roleList } from '../../../core/constants/unit-restrictions';
+import { is7StarOrNV, isNV, isNVA, roleList } from '../../../core/constants/unit-restrictions';
 import { iconInfo } from '../../shared/components/icon/icon-map';
 import { LoadStatus } from '../../shared/components/load-status/load-status';
 import { ActionLink, GAME_DATA_URL } from '../../shared/components/action-link/action-link';
@@ -58,14 +58,13 @@ import {
   filterByName,
   filterByTrustName,
   GameUnit,
-  isNV,
-  isNVA,
   num,
   parseMoogles,
   copiesByRarity,
   exCounts,
   raiseEx,
   rarityParts,
+  canAwaken,
   canRemove,
   maxTrust,
   removeOne,
@@ -270,7 +269,7 @@ export class Units {
   private passesFilters(unit: GameUnit): boolean {
     const mine = this.owned()[unit.id];
     if (this.onlyOwned() && !(mine && (mine.number || mine.sevenStar || mine.nv))) return false;
-    if (this.onlyOwned() && this.onlySevenStar() && !(unit.min_rarity !== 'NV' && mine?.sevenStar)) return false;
+    if (this.onlyOwned() && this.onlySevenStar() && !(!isNV(unit) && mine?.sevenStar)) return false;
     if (this.onlyTimeLimited() && unit.summon_type !== 'event') return false;
     const bases = this.selectedBase();
     if (bases.length && !bases.includes(String(unit.min_rarity))) return false;
@@ -509,18 +508,19 @@ export class Units {
 
   private buildCard(unit: GameUnit): Card {
     const owned = this.owned()[unit.id];
-    const sevenStars = unit.min_rarity !== 'NV' && !!owned?.sevenStar;
+    const sevenStars = !isNV(unit) && !!owned?.sevenStar;
+    const awakenable = canAwaken(unit, owned);
     const classes = [
       owned && (owned.number || owned.sevenStar || owned.nv) ? 'owned' : 'notOwned',
       owned?.tmrMoogles ? 'tmrMoogles' : '',
       (owned?.farmable ?? 0) > 0 ? 'farmable' : '',
       (owned?.farmableStmr ?? 0) > 0 ? 'farmableStmr' : '',
-      !unit.unreleased7Star && unit.max_rarity === '7' && (owned?.number ?? 0) >= 1 ? 'awakenable' : '',
+      awakenable ? 'awakenable' : '',
       unit.summon_type === 'event' ? 'timeLimited' : '',
       sevenStars ? 'sevenStars' : 'notSevenStars',
       isNV(unit) ? 'NV' : 'notNV',
       isNVA(unit) ? 'NVA' : 'notNVA',
-      unit.max_rarity === '7' || unit.max_rarity === 'NV' ? 'showStmr' : '',
+      is7StarOrNV(unit) ? 'showStmr' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -547,11 +547,11 @@ export class Units {
       tmr: trust(tmr, farmed.tmr[unit.id] ?? 0, owned?.farmable ?? 0),
       stmr: trust(stmr, farmed.stmr[unit.id] ?? 0, owned?.farmableStmr ?? 0),
       sevenStars,
-      canAwaken: !unit.unreleased7Star && unit.max_rarity === '7' && (owned?.number ?? 0) >= 1,
+      canAwaken: awakenable,
       canRemove: canRemove(unit, owned),
       farmable: (owned?.farmable ?? 0) > 0,
       farmableStmr: (owned?.farmableStmr ?? 0) > 0,
-      canStmr: unit.max_rarity === '7' || unit.max_rarity === 'NV',
+      canStmr: is7StarOrNV(unit),
     };
   }
 
@@ -651,7 +651,7 @@ export class Units {
 
   protected askAwaken(unit: GameUnit): void {
     const mine = this.inventory.units()[unit.id];
-    if (this.readOnly() || !mine || mine.number < 1 || unit.max_rarity !== '7') return;
+    if (this.readOnly() || !mine || !canAwaken(unit, mine)) return;
     if (mine.number === 1) {
       awaken(mine, unit, 1);
       this.changed();

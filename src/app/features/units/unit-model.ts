@@ -1,16 +1,17 @@
 import type { SpriteName } from '../../shared/components/icon/icon';
+import { is7StarOrNV, isNV, isNVA, type Rarity } from '../../../core/constants/unit-restrictions';
 import type { Item } from '../../game/helpers/item';
 import { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { STRINGS } from '../../strings/en';
 import { searchName } from '../../shared/helpers/search-name';
-import { pictureId } from '../../shared/helpers/unit-picture';
+import { rarityPictureId } from '../../shared/helpers/unit-picture';
 
-/** A unit of `units.json` (only the fields this page uses). `min_rarity` / `max_rarity` are strings in the data. */
+/** A unit of `units.json` (only the fields this page uses). */
 export interface GameUnit {
   id: string;
   name: string;
-  min_rarity: string | number;
-  max_rarity: string | number;
+  min_rarity: Rarity;
+  max_rarity: Rarity;
   unreleased7Star?: boolean;
   /** An NV unit that can be enhanced to NV+ with Azure Pearls (level 130, LB level 50): from the raw `awakening` of the unit. */
   nvPlus?: boolean;
@@ -34,11 +35,8 @@ export interface TrustItem extends Item {
   stmrUnit?: string;
 }
 
-export const isNV = (unit: GameUnit): boolean => unit.min_rarity === 'NV';
-export const isNVA = (unit: GameUnit): boolean => unit.max_rarity === 'NV' && unit.min_rarity !== 'NV';
-
 /** The max rarity shown: a 7* that is not released yet counts as a 6*. */
-export const shownMaxRarity = (unit: GameUnit): string | number => (unit.unreleased7Star ? 6 : unit.max_rarity);
+export const shownMaxRarity = (unit: GameUnit): Rarity =>(unit.unreleased7Star ? '6' : unit.max_rarity);
 
 /** A rarity to draw: an NV / NVA crystal picture, then the stars (`filled` of the base, up to `total` with empty ones). */
 export interface RarityParts {
@@ -47,7 +45,7 @@ export interface RarityParts {
   total: number;
 }
 
-export function rarityParts(min: string | number, max: string | number): RarityParts {
+export function rarityParts(min: Rarity, max: Rarity): RarityParts {
   if (min === 'NV') return { icon: 'crystal-NV', filled: 0, total: 0 };
   const base = Number(min);
   if (max === 'NV') return { icon: 'crystal-NVA', filled: base, total: base }; // the base, as the stars of the other rarities
@@ -56,12 +54,8 @@ export function rarityParts(min: string | number, max: string | number): RarityP
 
 /** The picture of a unit: its highest form (a 7* that is not owned as 7* shows the 6* picture). */
 export function unitImage(unit: GameUnit, owned: OwnedUnit | undefined): string {
-  const id = pictureId(unit.id);
-  let image = `img/units/unit_icon_${id.slice(0, -2)}`;
-  image += unit.max_rarity === 'NV' && unit.min_rarity !== 'NV' ? '1' : id.slice(-2, -1);
-  if (unit.max_rarity === 'NV') image += '7';
-  else image += String(unit.max_rarity) === '7' && owned && !owned.sevenStar ? '6' : unit.max_rarity;
-  return `${image}.png`;
+  const shown = unit.max_rarity === '7' && owned && !owned.sevenStar ? '6' : unit.max_rarity;
+  return `img/units/unit_icon_${rarityPictureId(unit.id, shown)}.png`;
 }
 
 const rarityValue = (unit: GameUnit): number => {
@@ -75,7 +69,7 @@ export function sortByRarity(units: readonly GameUnit[]): GameUnit[] {
     const maxB = rarityValue(b);
     if (maxA !== maxB) return maxB - maxA;
     if (a.min_rarity === b.min_rarity) return a.name.localeCompare(b.name);
-    return (b.min_rarity === 'NV' ? 8 : Number(b.min_rarity)) - (a.min_rarity === 'NV' ? 8 : Number(a.min_rarity));
+    return (isNV(b) ? 8 : Number(b.min_rarity)) - (isNV(a) ? 8 : Number(a.min_rarity));
   });
 }
 
@@ -196,10 +190,9 @@ export function addOne(
   farmedStmr: Readonly<Record<string, number>>,
   exLevel?: number,
 ): void {
-  const showStmr = String(unit.max_rarity) === '7' || unit.max_rarity === 'NV';
-  const nvUnit = unit.min_rarity === 'NV';
+  const nvUnit = isNV(unit);
   const nv = nvUnit || exLevel !== undefined; // an NV copy
-  owned[unit.id] ??= showStmr
+  owned[unit.id] ??= is7StarOrNV(unit)
     ? { number: 0, farmable: 0, farmableStmr: 0, ...(nv ? { nv: 0 } : {}) }
     : { number: 0, farmable: 0 };
   const mine = owned[unit.id];
@@ -224,7 +217,11 @@ export function addOne(
 
 /** A copy can be removed when there is a base copy, or an NV copy of an NV unit (an import stores those in `nv` only). */
 export const canRemove = (unit: GameUnit, mine: OwnedUnit | undefined): boolean =>
-  !!mine && (unit.min_rarity === 'NV' ? (mine.nv ?? 0) : mine.number) >= 1;
+  !!mine && (isNV(unit) ? (mine.nv ?? 0) : mine.number) >= 1;
+
+/** A unit with a released 7★ can be awakened while a base copy is owned. */
+export const canAwaken = (unit: GameUnit, mine: OwnedUnit | undefined): boolean =>
+  !unit.unreleased7Star && unit.max_rarity === '7' && (mine?.number ?? 0) >= 1;
 
 /**
  * One copy less (the reverse of `addOne`): the TMR / STMR still to farm cannot be more than the copies left minus the ones
@@ -240,7 +237,7 @@ export function removeOne(
 ): void {
   const mine = owned[unit.id];
   if (!mine) return;
-  const nvUnit = unit.min_rarity === 'NV';
+  const nvUnit = isNV(unit);
   const nv = nvUnit || exLevel !== undefined;
   if (exLevel !== undefined ? !(exCounts(mine)[exLevel] > 0) : !canRemove(unit, mine)) return;
   if (nv) {
@@ -357,7 +354,7 @@ export function raiseEx(mine: OwnedUnit): void {
 export function copiesByRarity(unit: GameUnit, mine: OwnedUnit | undefined): RarityCopies[] {
   const max = String(unit.max_rarity);
   const list: RarityCopies[] = [];
-  if (unit.min_rarity !== 'NV') {
+  if (!isNV(unit)) {
     const base = baseCopies(unit, mine);
     const top = max === 'NV' ? 6 : Math.min(6, Number(shownMaxRarity(unit)));
     for (let rarity = Number(unit.min_rarity); rarity <= top; rarity++) list.push({ rarity: String(rarity), count: base[rarity] ?? 0 });
@@ -417,7 +414,7 @@ export function parseMoogles(text: string): number[] | null {
 
 /** The most TMR / STMR a unit can have: one per copy (two per 7* copy) for the TMR, one per awakened copy for the STMR. */
 export function maxTrust(unit: GameUnit, mine: Pick<UnitEdit, 'number' | 'sevenStar' | 'nv'>): { tmr: number; stmr: number } {
-  const copies = unit.min_rarity === 'NV' ? mine.nv : mine.number;
+  const copies = isNV(unit) ? mine.nv : mine.number;
   return { tmr: Math.max(0, copies + mine.sevenStar * 2), stmr: Math.max(0, mine.sevenStar + mine.nv) };
 }
 
@@ -434,7 +431,8 @@ export function applyEdit(
 ): void {
   const mine = (owned[unit.id] ??= { number: 0, farmable: 0, sevenStar: 0, farmableStmr: 0 });
   const max = String(unit.max_rarity);
-  mine.number = unit.min_rarity === 'NV' ? 0 : edit.number; // an NV unit has its copies in `nv` only
+  const nvUnit = isNV(unit);
+  mine.number = nvUnit ? 0 : edit.number; // an NV unit has its copies in `nv` only
   if (mine.number) mine.base = edit.base;
   else delete mine.base;
   if (max === 'NV') {
@@ -447,11 +445,10 @@ export function applyEdit(
       delete mine.exRank;
     }
   }
-  if (max === '7' || (max === 'NV' && unit.min_rarity !== 'NV')) mine.sevenStar = edit.sevenStar;
-  const nvUnit = unit.min_rarity === 'NV';
+  if (max === '7' || isNVA(unit)) mine.sevenStar = edit.sevenStar;
   mine.farmable = Math.max(0, (nvUnit ? (mine.nv ?? 0) : mine.number) + (mine.sevenStar ?? 0) * 2 - farmed.tmr);
   // shortcut: the STMR of a 7* is counted per awakened copy, not per fusion that used copies up; fine until fusions are tracked
-  if (max === '7' || max === 'NV') mine.farmableStmr = Math.max(0, (mine.sevenStar ?? 0) + (mine.nv ?? 0) - farmed.stmr);
+  if (is7StarOrNV(unit)) mine.farmableStmr = Math.max(0, (mine.sevenStar ?? 0) + (mine.nv ?? 0) - farmed.stmr);
   if (moogles.length > 0) mine.tmrMoogles = moogles;
   else delete mine.tmrMoogles;
   if (!mine.number && !mine.farmable && !mine.tmrMoogles && !mine.sevenStar && !mine.farmableStmr && !mine.nv) {
