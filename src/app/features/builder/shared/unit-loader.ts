@@ -1,4 +1,5 @@
 import { baseStats } from '../../../../core/constants/base-lists';
+import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import { UnitShift } from '../../../../core/builder/unit-shift';
@@ -44,6 +45,8 @@ export class UnitLoader {
       data = units[id];
     }
     if (!data) return;
+    // the Global data gives many forms the max rarity of the whole unit: a form has the rarity it was chosen by
+    if (skillsId !== id) data = { ...data, max_rarity: id.slice(-1) as Rarity };
     try {
       await this.loadSkills(skillsId);
     } catch {
@@ -95,7 +98,10 @@ export class UnitLoader {
     }
     this.s.build.set(build);
     // the reduction of the overcap and the forced TMR are for the 7★ and NV units
-    if (data.max_rarity !== 7 && data.max_rarity !== 'NV') this.s.tryReduceOvercap.set(false);
+    if (!is7StarOrNV(data)) {
+      this.s.tryReduceOvercap.set(false);
+      this.s.forceTmrAbility.set(false); // its checkbox is hidden: left on, it would still force the TMR
+    }
     this.dataStorage.setUnitBuild(build);
     this.s.level.set(String(build.level || 120));
     this.s.exLevel.set(String(build._exAwakeningLevel > -1 ? build._exAwakeningLevel : highestEx(build)));

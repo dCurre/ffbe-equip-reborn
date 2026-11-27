@@ -1,3 +1,4 @@
+import { isNV } from '../../../core/constants/unit-restrictions';
 import { OwnedUnits } from '../../shared/services/inventory';
 import { GameUnit, TrustItem } from './unit-model';
 
@@ -82,7 +83,7 @@ export function importUnits(
   const baseBySpecificId: Record<string, string> = {};
   for (const unit of releasedUnits) {
     const idBase = unit.id.substring(0, unit.id.length - 1);
-    const min = unit.min_rarity === 'NV' ? 7 : Number(unit.min_rarity);
+    const min = isNV(unit) ? 7 : Number(unit.min_rarity);
     const max = unit.max_rarity === 'NV' ? 7 : Number(unit.max_rarity);
     for (let rarity = min; rarity <= max; rarity++) baseBySpecificId[idBase + rarity] = unit.id;
   }
@@ -122,7 +123,7 @@ export function importUnits(
       const mine = entry(base);
       mine.exRank ??= 0;
       if (unit.tmr < 1000) mine.farmable++;
-      if (nva || units[base]?.min_rarity === 'NV') {
+      if (nva || isNV(units[base])) {
         mine.nv = (mine.nv ?? 0) + 1;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
         const ex = Math.min(3, Math.max(0, unit.exRank ?? 0)); // the EX level of each awakened copy

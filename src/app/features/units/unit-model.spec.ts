@@ -1,3 +1,4 @@
+import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { importUnits, isUnitFile } from './unit-import';
 import {
@@ -21,7 +22,7 @@ removeOne,
   useStmrSource,
 } from './unit-model';
 
-const unit = (id: string, min: string, max: string, extra: Partial<GameUnit> = {}): GameUnit => ({
+const unit = (id: string, min: Rarity, max: Rarity, extra: Partial<GameUnit> = {}): GameUnit => ({
   id,
   name: `Unit ${id}`,
   min_rarity: min,

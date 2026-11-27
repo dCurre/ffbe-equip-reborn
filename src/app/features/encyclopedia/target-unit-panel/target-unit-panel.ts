@@ -1,5 +1,6 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { baseStats } from '../../../../core/constants/base-lists';
+import type { Rarity } from '../../../../core/constants/unit-restrictions';
 import { Combobox } from '../../../shared/components/combobox/combobox';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Panel } from '../../../shared/components/panel/panel';
@@ -12,7 +13,7 @@ export interface FullUnit {
   name: string;
   jpname?: string;
   variantOf?: string;
-  max_rarity: string;
+  max_rarity: Rarity;
   roles?: string[];
   sex?: string;
   equip: string[];

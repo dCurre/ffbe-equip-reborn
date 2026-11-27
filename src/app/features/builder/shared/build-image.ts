@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the unit data of a link is open */
-import { pictureId } from '../../../shared/helpers/unit-picture';
+import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { esperPicture } from '../../../game/helpers/esper-icon';
 
 /** The picture of a team (the old `exportBuildAsImage.js`): one card per unit, a second one for its Brave Shifted form. */
@@ -150,18 +150,6 @@ function drawBar(ctx: CanvasRenderingContext2D, x: number, y: number, share: num
   ctx.moveTo(x, y);
   ctx.lineTo(x + 15 * Math.min(1, share), y);
   ctx.stroke();
-}
-
-/** The icon of the unit: the picture of its rarity, or the one of its base form. */
-function unitIconId(unit: any): string {
-  const id: string = pictureId(unit.id);
-  if (id.endsWith('03') || id.endsWith('04') || id.endsWith('05')) {
-    if (unit.rarity === 'NV') return `${id.substring(0, id.length - 2)}17`;
-    if (unit.rarity === 7) return `${id.substring(0, id.length - 2)}07`;
-    if (unit.rarity === 6) return `${id.substring(0, id.length - 2)}06`;
-    return id;
-  }
-  return id.substring(0, id.length - 1) + (unit.rarity === 'NV' ? '7' : unit.rarity);
 }
 
 async function drawStats(ctx: CanvasRenderingContext2D, unit: any, top: number): Promise<void> {
@@ -330,7 +318,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
   if (braveShifted) drawPicture(ctx, await loadImage('img/icons/braveShift_small.png'), 5, -6 + top, 66, 12);
 
   const portrait = await loadWithFallback(
-    `img/units/unit_ills_${unitIconId(unit)}.png`,
+    `img/units/unit_ills_${rarityPictureId(unit.id, unit.rarity)}.png`,
     'img/units/unit_ills_999999999.png',
   );
   if (portrait) {

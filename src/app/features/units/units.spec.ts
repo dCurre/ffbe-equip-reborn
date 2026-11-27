@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { Inventory } from '../../shared/services/inventory';
 import { UserData } from '../../shared/services/user-data';
 import { StaticData } from '../../shared/services/static-data';
 import { GameUnit } from './unit-model';
 import { Units } from './units';
 
-const unit = (id: string, name: string, min: string, max: string, extra: Partial<GameUnit> = {}): GameUnit => ({
+const unit = (id: string, name: string, min: Rarity, max: Rarity, extra: Partial<GameUnit> = {}): GameUnit => ({
   id,
   name,
   min_rarity: min,

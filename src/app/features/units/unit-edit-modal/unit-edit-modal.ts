@@ -1,5 +1,6 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { is7StarOrNV, isNVA } from '../../../../core/constants/unit-restrictions';
 import { Inventory, OwnedUnit } from '../../../shared/services/inventory';
 import { Alert } from '../../../shared/components/alert/alert';
 import { Modal } from '../../../shared/components/modal/modal';
@@ -122,13 +123,13 @@ export class UnitEditModal {
       case 'nvExtras':
         return max === 'NV';
       case 'sevenStar':
-        return max === '7' || (max === 'NV' && unit.min_rarity !== 'NV');
+        return max === '7' || isNVA(unit);
       case 'number':
         return Number(unit.min_rarity) < 7;
       case 'tmr':
         return !!this.tmr()[unit.id];
       case 'stmr':
-        return !!this.stmr()[unit.id] && (max === '7' || max === 'NV');
+        return !!this.stmr()[unit.id] && is7StarOrNV(unit);
       case 'moogles':
         return !!this.tmr()[unit.id];
       default:

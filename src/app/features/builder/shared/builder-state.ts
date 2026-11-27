@@ -2,6 +2,7 @@ import { computed, signal, type WritableSignal } from '@angular/core';
 import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import { typeList } from '../../../../core/constants/item-types';
+import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
 import { hasStack } from '../../../../core/formula/formula-queries';
 import type { OwnedUnit } from '../../../shared/services/inventory';
 import { ServerContext } from '../../../shared/services/server-context';
@@ -22,8 +23,8 @@ export interface BuilderUnit {
   id: string;
   name: string;
   jpname?: string;
-  max_rarity: string | number;
-  min_rarity?: string | number;
+  max_rarity: Rarity;
+  min_rarity?: Rarity;
   stats: { maxStats: Record<string, number>; pots: Record<string, number> };
   equip: string[];
   skills: any[];
@@ -154,7 +155,7 @@ export class BuilderState {
   });
   readonly showLevel = computed(() => {
     const unit = this.unit();
-    return !!unit && (unit.max_rarity === 7 || unit.max_rarity === 'NV') && !unit.sixStarForm;
+    return !!unit && is7StarOrNV(unit) && !unit.sixStarForm;
   });
   readonly showExLevel = computed(() => {
     const unit = this.unit();
@@ -212,7 +213,7 @@ export class BuilderState {
         .sort(([, a], [, b]) => a.name.localeCompare(b.name))
         .flatMap(([id, unit]) => {
           let label = unit.name;
-          if (!nvOnly && unit['6_form'] && unit.max_rarity === 7) label += ` ${unit.max_rarity}★ `;
+          if (!nvOnly && unit['6_form'] && unit.max_rarity === '7') label += ` ${unit.max_rarity}★ `;
           if (unit.max_rarity === 'NV' && unit['7_form']) label += ' NV ';
           if (unit['nvPlus']) label += ' NV+'; // the list has text only: no icon
           const alias = unit.jpname;
