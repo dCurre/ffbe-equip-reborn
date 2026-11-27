@@ -2,7 +2,7 @@
   <div [class]="kind">
     @for (group of groups()[kind]; track group.percent) {
       <app-value-group class="group" [class.selected]="isSelected(kind, group.races)">
-        @for (race of group.races; track race) {
+        @for (race of group.races; track $index) {
           <app-icon [name]="'killer-' + kind + '-' + race" size="var(--killer-size, 40px)" />
         }
         @if (group.percent > 300) {

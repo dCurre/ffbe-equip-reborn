@@ -60,8 +60,9 @@ export class ItemActions {
   openSlot(slot: number): void {
     const build = this.s.build();
     if (!build.unit) return;
-    build.prepareEquipable(slot);
-    const types = build.equipable[slot];
+    // the item of the slot is the one being replaced: it does not count (it may be what gives the dual wield)
+    const types = build.prepareEquipable(slot)[slot];
+    build.prepareEquipable(); // back to what the build allows as it is
     if (!types.length) {
       this.toast.show(STRINGS.itemActions.nothingCanBeAdded, 'warn');
       return;

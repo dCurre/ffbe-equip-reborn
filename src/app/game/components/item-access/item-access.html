@@ -37,7 +37,7 @@
 }
 @if (restrictions().length) {
   <div class="exclusive">
-    @for (name of restrictions(); track name) {
+    @for (name of restrictions(); track $index) {
       <app-icon [name]="'restriction-' + name" height="24" />
     }
     {{ t.only }}

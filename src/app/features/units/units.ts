@@ -15,7 +15,8 @@ import { ActivatedRoute } from '@angular/router';
 import { PageContent } from '../../layout/page-content/page-content';
 import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { downloadBlob } from '../../shared/helpers/export';
-import { Inventory, OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
+import { Inventory, OwnedUnits } from '../../shared/services/inventory';
+import { collectionCsv, collectionText, LinkedUnit, sharedCollection } from './unit-export';
 import { LinkStore } from '../../shared/services/link-store';
 import { PageChrome } from '../../shared/services/page-chrome';
 import { ServerContext } from '../../shared/services/server-context';
@@ -67,7 +68,7 @@ import {
   rarityParts,
   canAwaken,
   canRemove,
-  maxTrust,
+  limitTrust,
   removeOne,
   RarityParts,
   shownMaxRarity,
@@ -599,20 +600,8 @@ export class Units {
   protected remove(unit: GameUnit, exLevel?: number): void {
     if (this.readOnly()) return;
     removeOne(this.inventory.units(), unit, this.farmed().tmr, this.farmed().stmr, exLevel);
-    // the TMR / STMR cannot be more than the copies left: all gone when the unit is
-    const mine = this.inventory.units()[unit.id];
-    const max = mine
-      ? maxTrust(unit, { number: mine.number, sevenStar: mine.sevenStar ?? 0, nv: mine.nv ?? 0 })
-      : { tmr: 0, stmr: 0 };
-    for (const [item, limit] of [
-      [this.trust().tmr[unit.id], max.tmr],
-      [this.trust().stmr[unit.id], max.stmr],
-    ] as const) {
-      if (!item) continue;
-      const kept = Math.min(this.inventory.count(item.id), limit);
-      if (kept) this.inventory.items()[item.id] = kept;
-      else delete this.inventory.items()[item.id];
-    }
+    const { tmr, stmr } = this.trust();
+    limitTrust(this.inventory.items(), unit, this.inventory.units()[unit.id], tmr[unit.id], stmr[unit.id]);
     this.changed();
   }
 
@@ -663,38 +652,15 @@ export class Units {
     this.changed();
   }
 
-  // --- Which fields the edit dialog shows ---
   // --- Exports ---
 
   protected exportCsv(): void {
-    const owned = this.owned();
-    const { tmr, stmr } = this.farmed();
-    let csv =
-      'Unit Id; Unit Name;Min Rarity;Max Rarity;Number Owned (not 7*); 7* Number owned;Number of TMR owned;Number of STMR owned;Number of TMR still farmable;Number of STMR still obtainable\n';
-    for (const unit of sortByRarity(Object.values(this.allUnits()))) {
-      const mine = owned[unit.id];
-      if (!mine) continue;
-      csv +=
-        `"${unit.id}";"${unit.name}";${unit.min_rarity};${shownMaxRarity(unit)};${mine.number};${mine.sevenStar ?? 0};` +
-        `${tmr[unit.id] ?? 0};${stmr[unit.id] ?? 0};${mine.farmable};${mine.farmableStmr ?? 0}\n`;
-    }
+    const csv = collectionCsv(Object.values(this.allUnits()), this.owned(), this.farmed());
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'FFBE_Equip - Unit collection.csv');
   }
 
   protected exportText(): void {
-    const owned = this.owned();
-    const byBase = [...this.released()].sort((a, b) =>
-      a.min_rarity === b.min_rarity ? a.name.localeCompare(b.name) : Number(b.min_rarity) - Number(a.min_rarity),
-    );
-    const sections = new Map<string | number, string[]>();
-    for (const unit of byBase) {
-      const mine = owned[unit.id];
-      if (!mine) continue;
-      const names = sections.get(unit.min_rarity) ?? [];
-      names.push(unit.name + (mine.number > 1 ? ` x${mine.number}` : ''));
-      sections.set(unit.min_rarity, names);
-    }
-    this.textExport.set([...sections].map(([rarity, names]) => `Base ${rarity}★  \n${names.join(', ')}`).join('\n\n'));
+    this.textExport.set(collectionText(this.released(), this.owned()));
     this.textOpen.set(true);
   }
 
@@ -704,24 +670,7 @@ export class Units {
 
   /** The link is a snapshot of the collection at the moment of the click (it is not updated afterwards). */
   protected async shareCollection(): Promise<void> {
-    const owned = this.owned();
-    const { tmr, stmr } = this.farmed();
-    const snapshot: Record<string, LinkedUnit> = {};
-    for (const unit of this.released()) {
-      const mine = owned[unit.id];
-      if (!mine) continue;
-      const pub: LinkedUnit = { number: mine.number, farmable: 0, farmed: tmr[unit.id] ?? 0 };
-      if (mine.sevenStar) {
-        pub.sevenStar = mine.sevenStar;
-        pub.farmedStmr = stmr[unit.id] ?? 0;
-      }
-      if (mine.nv) {
-        pub.nv = mine.nv;
-        if (mine.exRank) pub.exRank = mine.exRank;
-        pub.farmedStmr = stmr[unit.id] ?? 0;
-      }
-      snapshot[unit.id] = pub;
-    }
+    const snapshot = sharedCollection(this.released(), this.owned(), this.farmed());
     try {
       const id = await this.linkStore.save(snapshot);
       const url = new URL('units', document.baseURI);
@@ -731,10 +680,4 @@ export class Units {
       this.toast.show(STRINGS.units.errorWhileCreatingThe, 'error');
     }
   }
-}
-
-/** A unit of a shared collection: what the owner owned, and how many TMR / STMR were farmed. */
-interface LinkedUnit extends OwnedUnit {
-  farmed?: number;
-  farmedStmr?: number;
 }

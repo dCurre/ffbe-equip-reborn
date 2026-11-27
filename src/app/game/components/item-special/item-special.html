@@ -5,7 +5,7 @@
         @switch (effect.kind) {
           @case ('elements') {
             <div class="specialValueGroup">
-              @for (element of effect.elements; track element) {
+              @for (element of effect.elements; track $index) {
                 <div class="specialValueItem">
                   <div class="specialImg">
                     <app-icon name="equipment-sword" class="miniIcon" size="22" />
