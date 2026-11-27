@@ -22,7 +22,8 @@ import {
   weaponList,
 } from '../../../core/constants/item-types';
 import { Item, ItemQuery, filterItems, sortItems, searchTokens, buildSearchString } from '../../game/helpers/item';
-import { FullUnit, TargetUnitPanel } from './target-unit-panel/target-unit-panel';
+import { TargetUnitPanel } from './target-unit-panel/target-unit-panel';
+import type { UnitData } from '../../game/models/unit.model';
 import { ItemLine } from '../../game/components/item-line/item-line';
 import { cardsAsItems, VisionCard } from '../../game/helpers/vision-cards';
 import { PageContent } from '../../layout/page-content/page-content';
@@ -130,7 +131,7 @@ export class Encyclopedia {
 
   // --- Game data ---
   protected readonly items = signal<Item[]>([]);
-  protected readonly units = signal<Record<string, FullUnit>>({});
+  protected readonly units = signal<Record<string, UnitData>>({});
   protected readonly unitList = computed(() =>
     Object.values(this.units()).sort((a, b) => a.name.localeCompare(b.name)),
   );
@@ -356,7 +357,7 @@ export class Encyclopedia {
     const [data, cards, units, enchantments] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
-      this.staticData.get<Record<string, FullUnit>>('units', true),
+      this.staticData.get<Record<string, UnitData>>('units', true),
       this.staticData.get<Record<string, { effects: string }>>('itemEnchants'),
     ]);
     const items = [...data, ...cardsAsItems(cards)];
@@ -369,7 +370,7 @@ export class Encyclopedia {
   }
 
   /** Reads the filters of the `#...` of the URL (base64 or plain JSON, as the old links). */
-  private loadFromUrl(units: Record<string, FullUnit>): void {
+  private loadFromUrl(units: Record<string, UnitData>): void {
     const fragment = this.route.snapshot.fragment;
     if (!fragment) return;
     let state: SavedState;

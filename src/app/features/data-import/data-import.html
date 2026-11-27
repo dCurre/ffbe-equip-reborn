@@ -1,10 +1,7 @@
 <app-page-content>
   <app-page-column [half]="true">
     <app-panel [heading]="t.importYourGameData">
-      <p>
-        {{ t.chooseTheFileYou }}
-        <a [href]="gameDataUrl" target="_blank" rel="noreferrer">{{ t.howToExportYour }}</a>
-      </p>
+      <p>{{ t.chooseTheFileYou }}</p>
       @if (canImport()) {
         <app-file-drop (fileLoaded)="loadFile($event)" />
       } @else if (!loggedIn()) {

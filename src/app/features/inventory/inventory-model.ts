@@ -2,7 +2,7 @@ import { itemEnhancementLabels } from '../../../core/constants/item-enhancement-
 import { skillIdByItemEnhancement } from '../../../core/constants/item-enhancement-skills';
 import { typeList } from '../../../core/constants/item-types';
 import { applyEnhancements } from '../../../core/builder/item-combination';
-import { getItemEntry } from '../../../core/builder/item-entry';
+import { computeFarmableStmr, getItemEntry } from '../../../core/builder/item-entry';
 import { Item } from '../../game/helpers/item';
 import { cardInstance, VisionCard } from '../../game/helpers/vision-cards';
 import { ItemInventory } from '../../shared/services/inventory';
@@ -30,6 +30,16 @@ const entry = (item: Item, number: number, key: string, enhanced = false, pos = 
   result.key = key;
   return result;
 };
+
+/** The STMRs that can still be made, one line for each item (the core entries come without a `key`). */
+export function farmableStmrLines(
+  data: readonly Item[],
+  units: Readonly<Record<string, unknown>>,
+  inventory: ItemInventory,
+): ItemEntry[] {
+  const farmable = computeFarmableStmr(data, units, inventory) as Record<string, ItemEntry>;
+  return Object.entries(farmable).map(([id, line]) => ({ ...line, key: `${id}#stmr` }));
+}
 
 /** The items listed once each: among the versions of an item the one with the most conditions (or exclusive units) wins. */
 export function oneOfEach(data: readonly Item[]): Item[] {

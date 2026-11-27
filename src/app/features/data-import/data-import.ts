@@ -5,7 +5,7 @@ import { PageContent } from '../../layout/page-content/page-content';
 import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { Item } from '../../game/helpers/item';
 import { VisionCard } from '../../game/helpers/vision-cards';
-import { GAME_DATA_URL } from '../../shared/components/action-link/action-link';
+import type { ReleasedUnit } from '../../game/models/unit.model';
 import { Alert } from '../../shared/components/alert/alert';
 import { BusyOverlay } from '../../shared/components/busy-overlay/busy-overlay';
 import { Button } from '../../shared/components/button/button';
@@ -80,10 +80,6 @@ const KINDS: Record<ImportKind, KindInfo> = {
   },
 };
 
-interface ReleasedUnit {
-  type: string;
-}
-
 /** Imports the data exported from the game (the files of the instructions) in the account of the user. */
 @Component({
   selector: 'app-data-import',
@@ -99,7 +95,6 @@ export class DataImport {
   private readonly inventory = inject(Inventory);
   private readonly serverContext = inject(ServerContext);
 
-  protected readonly gameDataUrl = GAME_DATA_URL;
   protected readonly offlineUrl = 'https://github.com/Elvlin/exvius-offline';
   protected readonly kindNames = 'full save, unit collection, consumables, inventory and Espers';
   /** what the file would import: how many of each section the site knows, and how many it ignores */

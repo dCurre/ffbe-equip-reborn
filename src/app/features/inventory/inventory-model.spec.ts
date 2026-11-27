@@ -9,6 +9,7 @@ import {
   compareName,
   exportCsv,
   exportJson,
+  farmableStmrLines,
   importInventory,
   inventoryStats,
   isItemFile,
@@ -41,6 +42,12 @@ const materia = item('200', 'Esuna', { type: 'materia' });
 const data = [rain, fina, dagger, materia];
 
 describe('inventory lines', () => {
+  it('gives each STMR that can be made its own key', () => {
+    const items = [item('1', 'A', { stmrUnit: 'u1' }), item('2', 'B', { stmrUnit: 'u2' })];
+    const units = { u1: { number: 2, farmableStmr: 0 }, u2: { number: 0, farmableStmr: 1 } };
+    expect(farmableStmrLines(items, units, empty()).map((l) => l.key)).toEqual(['1#stmr', '2#stmr']);
+  });
+
   it('lists each item once, keeping the version with the most conditions', () => {
     const plain = item('1', 'Ring');
     const conditional = item('1', 'Ring', { equipedConditions: ['sword'] });

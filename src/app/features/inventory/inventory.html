@@ -8,7 +8,6 @@
       <div actions>
         <app-dropdown-menu [label]="t.exportInventory" [items]="exportItems" />
         <app-action-link icon="save" [label]="t.importInventory" route="/data-import" />
-        <app-action-link icon="new-window" [label]="t.exportYourDataFrom" [href]="gameDataUrl" />
       </div>
 
       <app-tab-panel [tabs]="tabs" [active]="tab()" (selected)="showTab($event)">

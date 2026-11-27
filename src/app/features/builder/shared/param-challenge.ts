@@ -8,8 +8,6 @@ import type { OptimizerRunner, RunCallbacks } from './optimizer-runner';
 import type { UnitLoader } from './unit-loader';
 import { STRINGS } from '../../../strings/en';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
-
 export type UnitPool = 'sevenStar' | 'potentialSevenStar' | 'rainbows';
 
 /** A unit that is always allowed (the old page listed it by hand). */
@@ -51,9 +49,9 @@ export function candidateUnits(
     pool === 'rainbows' &&
     id.endsWith('5') &&
     !(owned[id].sevenStar || owned[id].number >= 2) &&
-    !!(units[id] as any)?.['6_form'];
+    !!units[id]?.['6_form'];
   const value = (id: string): number => {
-    const unit = id.endsWith('-6') ? (units[id.slice(0, -2)] as any)['6_form'] : units[id];
+    const unit = id.endsWith('-6') ? units[id.slice(0, -2)]['6_form']! : units[id];
     return baseValue(stat, unit);
   };
   return Object.keys(owned)
