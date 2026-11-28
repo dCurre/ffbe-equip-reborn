@@ -1030,7 +1030,7 @@ export const STRINGS = {
   unitCard: {
     timeLimitedUnit: 'Time limited unit',
     copiesOwned: 'copies owned',
-    exPillHelp: 'Click to add a copy at this EX level, hold or right-click to remove one',
+    copyPillHelp: 'Click to add a copy here, hold or right-click to remove one',
     tmrMooglesOwned: COMMON.tmrMooglesOwned,
     stmrFarmedClickHere:
       'STMR Farmed ! Click here to indicate you farmed this STMR. It will add 1 of this STMR to your inventory',

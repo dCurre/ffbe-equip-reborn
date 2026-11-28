@@ -30,14 +30,12 @@ import { Toast } from '../../shared/services/toast';
 import { ClearFilters } from '../../shared/components/clear-filters/clear-filters';
 import { Icon } from '../../shared/components/icon/icon';
 import { Button } from '../../shared/components/button/button';
-import { Choice, ChoiceGroup } from '../../shared/components/choice-group/choice-group';
+import { ChoiceGroup } from '../../shared/components/choice-group/choice-group';
 import { releaseDate } from '../../game/helpers/release-date';
 import { RarityFilter } from '../../shared/components/rarity-filter/rarity-filter';
 import { RarityStars } from '../../shared/components/rarity-stars/rarity-stars';
 import { copyToClipboard } from '../../shared/helpers/clipboard';
 import { DropdownMenu, MenuItem } from '../../shared/components/dropdown-menu/dropdown-menu';
-import { is7StarOrNV, isNV, isNVA, roleList } from '../../../core/constants/unit-restrictions';
-import { iconInfo } from '../../shared/components/icon/icon-map';
 import { LoadStatus } from '../../shared/components/load-status/load-status';
 import { ActionLink } from '../../shared/components/action-link/action-link';
 import { CollectionLayout } from '../../shared/components/collection-layout/collection-layout';
@@ -52,56 +50,32 @@ import { UnitEditModal } from './unit-edit-modal/unit-edit-modal';
 import { UnitStmrModal } from './unit-stmr-modal/unit-stmr-modal';
 import {
   addOne,
-  initialOf,
-  applyEdit,
   awaken,
   collectionStats,
   farmedStmrSources,
   filterByName,
   filterByTrustName,
   GameUnit,
-  num,
-  parseMoogles,
-  copiesByRarity,
+  RarityCopies,
   exCounts,
   raiseEx,
-  rarityParts,
   canAwaken,
-  canRemove,
   limitTrust,
   removeOne,
-  RarityParts,
-  shownMaxRarity,
   sortAlphabetically,
-  sortByRarity,
   sortByTrustName,
   StmrSource,
   TrustItem,
-  unitImage,
-  UnitEdit,
   useStmrSource,
 } from './unit-model';
+import { buildCard, firstCards, Group, HistoryEntry, historyGroups, letterGroups, rarityGroups } from './unit-cards';
+import { letterChoicesOf, UnitFilters } from './unit-filters';
 import { STRINGS } from '../../strings/en';
 
 /** The cards drawn at first, and each time the end of the list comes into view: the whole collection is a lot of cards. */
 const PAGE_SIZE = 60;
-/** The value of the NV+ choice of the rarity filter (it is no group: see `passesFilters`). */
-const NV_PLUS = 'NV+';
 
 type Tab = 'rarity' | 'alphabetical' | 'tmr' | 'history';
-
-interface Group {
-  /** the id of the group */
-  id: string;
-  title: string;
-  rarity?: RarityParts;
-  cards: Card[];
-}
-
-interface HistoryEntry {
-  date: string;
-  sources: { type: string; units?: string[] }[];
-}
 
 /** The collection of units: which ones the user owns, with the TMR / STMR still to farm, plus statistics and exports. */
 @Component({
@@ -150,6 +124,7 @@ export class Units {
   private readonly items = signal<TrustItem[]>([]);
   private readonly history = signal<HistoryEntry[]>([]);
   private readonly gameDataReady = signal(false);
+  protected readonly filters = new UnitFilters(this.released);
 
   // --- The collection shown: the user's, or the one of a shared link ---
   protected readonly readOnly = signal(false);
@@ -158,26 +133,6 @@ export class Units {
 
   protected readonly tab = signal<Tab>('rarity');
   protected readonly search = signal('');
-  protected readonly onlyOwned = signal(false);
-  protected readonly onlySevenStar = signal(false);
-  protected readonly onlyTimeLimited = signal(false);
-  protected readonly onlyTmrMoogles = signal(false);
-  /** the EX levels to show ('0' to '3'); none selected shows every unit */
-  protected readonly selectedEx = signal<readonly string[]>([]);
-  /** the first letters to show on the tabs that sort by name; none selected shows every letter */
-  protected readonly selectedLetters = signal<readonly string[]>([]);
-  /** the roles to show; none selected shows every unit, one with any of them is shown otherwise */
-  protected readonly selectedRoles = signal<readonly string[]>([]);
-  /** only the icon (`restriction-<role>`), with its tooltip */
-  protected readonly roleChoices: Choice[] = roleList.map((value) => ({
-    value,
-    tooltip: iconInfo(`restriction-${value}`)?.title,
-  }));
-  protected readonly exChoices: Choice[] = ['0', '1', '2', '3'].map((value) => ({
-    value,
-    exLevel: Number(value),
-    tooltip: `EX level ${value}`,
-  }));
   protected readonly sidebarCollapsed = signal(window.innerWidth < 990);
   protected readonly exportItems: MenuItem[] = [
     { label: STRINGS.units.exportAsCsv, run: () => this.exportCsv() },
@@ -256,108 +211,37 @@ export class Units {
     const search = this.search().trim();
     if (tab === 'tmr') units = filterByTrustName(units, this.trust().tmr, search);
     else if (search) units = filterByName(units, search);
-    if ((tab === 'alphabetical' || tab === 'tmr') && this.selectedLetters().length) {
-      units = units.filter((unit) => this.selectedLetters().includes(initialOf(this.sortName(unit, tab === 'tmr'))));
+    if (tab === 'alphabetical' || tab === 'tmr') {
+      units = units.filter((unit) => this.filters.passesLetter(this.sortName(unit, tab === 'tmr')));
     }
-    return units.filter((unit) => this.passesFilters(unit));
+    return units.filter((unit) => this.filters.passes(unit, owned[unit.id]));
   });
-
-  /** The four checkboxes; "owned" is what the card's `owned` class says: a unit with only TMR to farm is not owned. */
-  private passesFilters(unit: GameUnit): boolean {
-    const mine = this.owned()[unit.id];
-    if (this.onlyOwned() && !(mine && (mine.number || mine.sevenStar || mine.nv))) return false;
-    if (this.onlyOwned() && this.onlySevenStar() && !(!isNV(unit) && mine?.sevenStar)) return false;
-    if (this.onlyTimeLimited() && unit.summon_type !== 'event') return false;
-    const bases = this.selectedBase();
-    if (bases.length && !bases.includes(String(unit.min_rarity))) return false;
-    // "NV+" is not a max of its own (the NV+ units have NV as max): it picks them
-    const maxes = this.selectedMax();
-    if (maxes.length && !maxes.includes(String(shownMaxRarity(unit))) && !(maxes.includes(NV_PLUS) && unit.nvPlus))
-      return false;
-    if (this.selectedRoles().length && !this.selectedRoles().some((role) => unit.roles?.includes(role))) return false;
-    // an EX level only exists on an NV copy you own
-    // an EX level is on if one of the NV copies is at it
-    if (this.selectedEx().length && !(mine?.nv && this.selectedEx().some((level) => exCounts(mine)[Number(level)] > 0))) return false;
-    return !this.onlyTmrMoogles() || !!mine?.tmrMoogles?.length;
-  }
-
-  /** The id of the rarity group of a unit: "min of max" . It is the id of its heading too. */
-  private groupId(unit: GameUnit): string {
-    return `rarity-${unit.min_rarity}-of-${shownMaxRarity(unit)}`;
-  }
-
-  /** The base and the max rarities to choose from (two filters, like the Unit Search): the ones of the released units. */
-  protected readonly selectedBase = signal<readonly string[]>([]);
-  protected readonly selectedMax = signal<readonly string[]>([]);
-  protected readonly baseRarities = computed(() =>
-    this.rarities(this.released().map((unit) => String(unit.min_rarity))),
-  );
-  protected readonly maxRarities = computed(() =>
-    this.rarities([
-      ...this.released().map((unit) => String(shownMaxRarity(unit))),
-      ...(this.released().some((unit) => unit.nvPlus) ? [NV_PLUS] : []),
-    ]),
-  );
-
-  /** Some rarities in order (stars, NV, NV+), each once. */
-  private rarities(values: string[]): string[] {
-    const rank = (value: string): number => (value === NV_PLUS ? 9 : value === 'NV' ? 8 : Number(value));
-    return [...new Set(values)].sort((a, b) => rank(a) - rank(b));
-  }
 
   protected readonly groups = computed<Group[]>(() => {
     const tab = this.tab();
-    if (tab === 'history') return this.historyGroups();
-    if (tab === 'alphabetical') return this.byLetter(sortAlphabetically(this.visible()), false);
-    if (tab === 'tmr') return this.byLetter(sortByTrustName(this.visible(), this.trust().tmr), true);
-    // by rarity: one heading for each "min of max" rarity
-    const groups: Group[] = [];
-    for (const unit of sortByRarity(this.visible())) {
-      const max = shownMaxRarity(unit);
-      const id = this.groupId(unit);
-      let group = groups[groups.length - 1];
-      if (group?.id !== id) {
-        group = { id, title: id, rarity: rarityParts(unit.min_rarity, max), cards: [] };
-        groups.push(group);
-      }
-      group.cards.push(this.card(unit));
-    }
-    return groups;
+    const visible = this.visible();
+    if (tab === 'history') return historyGroups(this.history(), new Set(visible.map((unit) => unit.id)), this.cards());
+    if (tab === 'rarity') return rarityGroups(visible, (unit) => this.cards().get(unit.id)!);
+    const byTrustName = tab === 'tmr';
+    const sorted = byTrustName ? sortByTrustName(visible, this.trust().tmr) : sortAlphabetically(visible);
+    const cards = byTrustName ? this.trustCards : this.cards;
+    return letterGroups(
+      sorted,
+      (unit) => this.sortName(unit, byTrustName),
+      (unit) => cards().get(unit.id)!,
+    );
   });
 
   protected readonly shown = computed(() => this.groups().reduce((sum, group) => sum + group.cards.length, 0));
 
   /** The cards drawn so far: it starts again from the first page when the search or a filter changes (not when a unit is edited). */
   private readonly limit = linkedSignal<unknown, number>({
-    source: () => [
-      this.tab(),
-      this.search(),
-      this.onlyOwned(),
-      this.onlySevenStar(),
-      this.onlyTimeLimited(),
-      this.onlyTmrMoogles(),
-      this.selectedBase(),
-      this.selectedMax(),
-      this.selectedEx(),
-      this.selectedRoles(),
-      this.selectedLetters(),
-    ],
+    source: () => [this.tab(), this.search(), ...this.filters.state()],
     computation: () => PAGE_SIZE,
   });
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
 
-  /** The groups cut after `limit` cards. */
-  protected readonly visibleGroups = computed<Group[]>(() => {
-    const groups = this.groups();
-    let left = this.limit();
-    const visible: Group[] = [];
-    for (const group of groups) {
-      if (left <= 0) break;
-      visible.push(left >= group.cards.length ? group : { ...group, cards: group.cards.slice(0, left) });
-      left -= group.cards.length;
-    }
-    return visible;
-  });
+  protected readonly visibleGroups = computed(() => firstCards(this.groups(), this.limit()));
 
   // --- Dialogs ---
   protected readonly editModal = viewChild.required(UnitEditModal);
@@ -433,7 +317,23 @@ export class Units {
    */
   private readonly cards = computed(() => {
     const cards = new Map<string, Card>();
-    for (const unit of this.released()) cards.set(unit.id, this.buildCard(unit));
+    const { tmr, stmr } = this.trust();
+    const farmed = this.farmed();
+    const owned = this.owned();
+    const readOnly = this.readOnly();
+    for (const unit of this.released()) {
+      const { id, fragmentId } = unit;
+      const card = buildCard(unit, {
+        owned: owned[id],
+        readOnly,
+        tmr: tmr[id],
+        stmr: stmr[id],
+        farmedTmr: farmed.tmr[id] ?? 0,
+        farmedStmr: farmed.stmr[id] ?? 0,
+        fragments: fragmentId ? (this.inventory.consumables()[fragmentId] ?? 0) : 0,
+      });
+      cards.set(id, card);
+    }
     return cards;
   });
 
@@ -447,142 +347,20 @@ export class Units {
     return cards;
   });
 
-  private card(unit: GameUnit, trustName = false): Card {
-    return (trustName ? this.trustCards() : this.cards()).get(unit.id)!;
-  }
-
   private sortName(unit: GameUnit, byTrustName: boolean): string {
     return byTrustName ? this.trust().tmr[unit.id].name : unit.name;
   }
 
-  /** The units (already sorted by name) with one heading for each first letter. */
-  private byLetter(units: GameUnit[], byTrustName: boolean): Group[] {
-    const groups: Group[] = [];
-    for (const unit of units) {
-      const letter = initialOf(this.sortName(unit, byTrustName));
-      if (groups[groups.length - 1]?.title !== letter)
-        groups.push({ id: `letter-${letter}`, title: letter, cards: [] });
-      groups[groups.length - 1].cards.push(this.card(unit, byTrustName));
-    }
-    return groups;
-  }
-
-  /** One letter at a time: choosing another replaces the one before, choosing the same one shows every letter again. */
-  protected pickLetter(letters: readonly string[]): void {
-    const added = letters.find((letter) => !this.selectedLetters().includes(letter));
-    this.selectedLetters.set(added ? [added] : []);
-  }
-
   /** The letters to choose from on the tabs that sort by name: the ones some unit (or TMR) starts with. */
-  protected readonly letterChoices = computed<Choice[]>(() => {
+  protected readonly letterChoices = computed(() => {
     const byTrustName = this.tab() === 'tmr';
-    const letters = new Set(
-      this.released()
-        .filter((unit) => !byTrustName || this.trust().tmr[unit.id])
-        .map((unit) => initialOf(this.sortName(unit, byTrustName))),
-    );
-    return [...letters]
-      .sort((a, b) => a.localeCompare(b))
-      .map((value) => ({ value, label: value, tooltip: `Names starting with ${value}` }));
+    const units = this.released().filter((unit) => !byTrustName || this.trust().tmr[unit.id]);
+    return letterChoicesOf(units.map((unit) => this.sortName(unit, byTrustName)));
   });
 
-  private historyGroups(): Group[] {
-    const groups: Group[] = [];
-    const shown = new Set(this.visible().map((unit) => unit.id)); // the filters and the search
-    for (const { date, sources } of this.history()) {
-      const cards: Card[] = [];
-      for (const source of sources) {
-        if (source.type !== 'banner') continue;
-        for (const id of source.units ?? []) {
-          const card = this.cards().get(id);
-          if (card && shown.has(id)) cards.push(card);
-        }
-      }
-      if (cards.length) groups.push({ id: date, title: date, cards });
-    }
-    return groups;
-  }
-
-  private buildCard(unit: GameUnit): Card {
-    const owned = this.owned()[unit.id];
-    const sevenStars = !isNV(unit) && !!owned?.sevenStar;
-    const awakenable = canAwaken(unit, owned);
-    const classes = [
-      owned && (owned.number || owned.sevenStar || owned.nv) ? 'owned' : 'notOwned',
-      owned?.tmrMoogles ? 'tmrMoogles' : '',
-      (owned?.farmable ?? 0) > 0 ? 'farmable' : '',
-      (owned?.farmableStmr ?? 0) > 0 ? 'farmableStmr' : '',
-      awakenable ? 'awakenable' : '',
-      unit.summon_type === 'event' ? 'timeLimited' : '',
-      sevenStars ? 'sevenStars' : 'notSevenStars',
-      isNV(unit) ? 'NV' : 'notNV',
-      isNVA(unit) ? 'NVA' : 'notNVA',
-      is7StarOrNV(unit) ? 'showStmr' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const tmr = this.trust().tmr[unit.id];
-    const stmr = this.trust().stmr[unit.id];
-    const farmed = this.farmed();
-    const trust = (item: TrustItem | undefined, farmedCount: number, farmable: number) =>
-      item || this.readOnly()
-        ? { name: item?.name ?? '', item, farmed: farmedCount, total: farmedCount + farmable }
-        : null;
-    return {
-      unit,
-      classes,
-      image: unitImage(unit, owned),
-      rarity: rarityParts(unit.min_rarity, shownMaxRarity(unit)),
-      timeLimited: unit.summon_type === 'event',
-      name: unit.name,
-      nv: owned?.nv ?? 0,
-      hasEx: unit.max_rarity === 'NV',
-      canRaiseEx: unit.max_rarity === 'NV' && !!owned?.nv && exCounts(owned)[3] < owned.nv,
-      copies: copiesByRarity(unit, owned),
-      moogles: owned?.tmrMoogles ?? [],
-      fragments: unit.fragmentId ? (this.inventory.consumables()[unit.fragmentId] ?? 0) : 0,
-      tmr: trust(tmr, farmed.tmr[unit.id] ?? 0, owned?.farmable ?? 0),
-      stmr: trust(stmr, farmed.stmr[unit.id] ?? 0, owned?.farmableStmr ?? 0),
-      sevenStars,
-      canAwaken: awakenable,
-      canRemove: canRemove(unit, owned),
-      farmable: (owned?.farmable ?? 0) > 0,
-      farmableStmr: (owned?.farmableStmr ?? 0) > 0,
-      canStmr: is7StarOrNV(unit),
-    };
-  }
-
   protected showTab(tab: Tab): void {
-    this.selectedLetters.set([]); // the letters belong to the tab (unit names or TMR names)
+    this.filters.selectedLetters.set([]); // the letters belong to the tab (unit names or TMR names)
     this.tab.set(tab);
-  }
-
-  /** How many filters are on (the search is not one); a group of rarity counts for one each. */
-  protected readonly activeFilters = computed(
-    () =>
-      [this.onlyOwned(), this.onlySevenStar(), this.onlyTimeLimited(), this.onlyTmrMoogles()].filter(Boolean).length +
-      this.selectedBase().length +
-      this.selectedMax().length +
-      this.selectedEx().length +
-      this.selectedRoles().length +
-      this.selectedLetters().length,
-  );
-
-  protected clearFilters(): void {
-    this.onlyOwned.set(false);
-    this.onlySevenStar.set(false);
-    this.onlyTimeLimited.set(false);
-    this.onlyTmrMoogles.set(false);
-    this.selectedBase.set([]);
-    this.selectedMax.set([]);
-    this.selectedEx.set([]);
-    this.selectedRoles.set([]);
-    this.selectedLetters.set([]);
-  }
-
-  protected toggleOnlyOwned(checked: boolean): void {
-    this.onlyOwned.set(checked);
-    if (!checked) this.onlySevenStar.set(false);
   }
 
   // --- Changes of the collection ---
@@ -591,15 +369,19 @@ export class Units {
     this.inventory.changed('itemInventory', 'units', 'consumables');
   }
 
-  protected add(unit: GameUnit, exLevel?: number): void {
+  /** One more copy: where the pill of `copy` says, or one of the lowest rarity (the "+" button). */
+  protected add(unit: GameUnit, copy?: RarityCopies): void {
     if (this.readOnly()) return;
-    addOne(this.inventory.units(), unit, this.farmed().tmr, this.farmed().stmr, exLevel);
+    const { tmr, stmr } = this.farmed();
+    addOne(this.inventory.units(), unit, tmr, stmr, copy?.ex, copy?.ex === undefined ? copy?.rarity : undefined);
     this.changed();
   }
 
-  protected remove(unit: GameUnit, exLevel?: number): void {
+  protected remove(unit: GameUnit, copy?: RarityCopies): void {
     if (this.readOnly()) return;
-    removeOne(this.inventory.units(), unit, this.farmed().tmr, this.farmed().stmr, exLevel);
+    const farmed = this.farmed();
+    const rarity = copy?.ex === undefined ? copy?.rarity : undefined;
+    removeOne(this.inventory.units(), unit, farmed.tmr, farmed.stmr, copy?.ex, rarity);
     const { tmr, stmr } = this.trust();
     limitTrust(this.inventory.items(), unit, this.inventory.units()[unit.id], tmr[unit.id], stmr[unit.id]);
     this.changed();

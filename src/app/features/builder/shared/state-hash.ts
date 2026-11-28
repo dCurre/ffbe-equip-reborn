@@ -152,7 +152,7 @@ export function unitState(build: any, server: string): any {
   if (values.elementBuffs) unit.buffs.elements = values.elementBuffs;
   if (values.currentStack) unit.stack = values.currentStack;
   if (build.level) unit.level = build.level;
-  if (build._exAwakeningLevel && build._exAwakeningLevel >= 0) unit.exAwakening = build._exAwakeningLevel;
+  if (build.exAwakeningLevel && build.exAwakeningLevel >= 0) unit.exAwakening = build.exAwakeningLevel;
 
   const calculated: any = { elementResists: {}, ailmentResists: {}, killers: killerTotals(build.build) };
   for (const stat of baseStats) {

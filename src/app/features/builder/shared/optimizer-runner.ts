@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import type { Formula, GoalValues } from '../../../../core/builder/build-types';
 import { DataStorage } from '../../../../core/builder/data-storage';
 import { OptimizerRequest, OptimizerResponse } from '../../../../core/builder/optimizer-session';
 import { TypeCombinationGenerator } from '../../../../core/builder/type-combination-generator';
@@ -128,7 +129,7 @@ export class OptimizerRunner {
         espers,
         unit: build.unit,
         level: build.level,
-        exAwakeningLevel: build._exAwakeningLevel,
+        exAwakeningLevel: build.exAwakeningLevel,
         fixedItems: build.fixedItems,
         baseValues: build.baseValues,
         innateElements: build.innateElements,
@@ -221,9 +222,9 @@ export class OptimizerRunner {
         this.callbacks!.onBetter(build);
         // any build will do: the first one is enough
         if (
-          build.formula.type === 'condition' &&
-          build.formula.formula.type === 'value' &&
-          build.formula.formula.name === 'any'
+          build.formula!.type === 'condition' &&
+          build.formula!.formula!.type === 'value' &&
+          build.formula!.formula!.name === 'any'
         ) {
           this.stop();
           this.progress.set(100);
@@ -249,7 +250,7 @@ export class OptimizerRunner {
       build.formula = this.saved.formula;
       this.saved = null;
     } else if (this.reduceOvercap()) return;
-    if (!build.buildValue && build.formula.condition) this.callbacks!.onConditionNotMet();
+    if (!build.buildValue && build.formula!.condition) this.callbacks!.onConditionNotMet();
     const [a, b] = this.pinnedWeapons;
     const switched =
       (a && (!build.fixedItems[0] || build.fixedItems[0].id !== a.id)) ||
@@ -270,7 +271,7 @@ export class OptimizerRunner {
       }
       const equipmentFlatStatBonus = Math.round((getEquipmentStatBonus(items, stat, false) - 1) * 100);
       if (equipmentFlatStatBonus > 0) {
-        if (items[0] && items[1] && weaponList.includes(items[0].type) && weaponList.includes(items[1].type)) {
+        if (items[0] && items[1] && weaponList.includes(items[0].type!) && weaponList.includes(items[1].type!)) {
           if (equipmentFlatStatBonus > 100) result.push(`dualWielding.${stat}`);
         } else if (equipmentFlatStatBonus > 300) {
           if (!isTwoHanded(items[0])) result.push(`singleWieldingOneHanded.${stat}`);
@@ -300,20 +301,18 @@ export class OptimizerRunner {
         build.build[i] = null;
       }
     }
-    const reached = {
+    const formula = build.formula!;
+    const reached: Formula = {
       type: '>',
-      value1: build.formula.type === 'condition' ? build.formula.formula : build.formula,
-      value2: { type: 'constant', value: Math.floor(build.buildValue[options.goalVariation]) },
+      value1: formula.type === 'condition' ? formula.formula : formula,
+      value2: { type: 'constant', value: Math.floor((build.buildValue as GoalValues)[options.goalVariation]) },
     };
     build.formula = {
       type: 'condition',
       formula: { type: 'value', name: options.reduceOvercapStat },
-      condition:
-        build.formula.type === 'condition'
-          ? { type: 'AND', value1: reached, value2: build.formula.condition }
-          : reached,
+      condition: formula.type === 'condition' ? { type: 'AND', value1: reached, value2: formula.condition } : reached,
     };
-    build.buildValue[options.goalVariation] = 0;
+    (build.buildValue as GoalValues)[options.goalVariation] = 0;
     this.dataStorage.calculateAlreadyUsedItems([build], 0);
     build.prepareEquipable();
     this.begin();

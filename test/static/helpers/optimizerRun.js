@@ -32,8 +32,8 @@ export function runOptimizer(unitId, skillId, { enemy = {}, maxCombos = Infinity
     const formula = ctx.formulaFromSkill(skill);
 
     const unitBuild = new ctx.UnitBuild(unit, [], makeBaseValues(stats));
-    unitBuild.unitShift.setUnit(unit);
-    unitBuild.unitShift.baseValues = makeBaseValues(stats); // setUnit resets them
+    unitBuild.form.setUnit(unit);
+    unitBuild.form.baseValues = makeBaseValues(stats); // setUnit resets them
     unitBuild.level = 100;
     unitBuild.innateElements = [];
     unitBuild.formula = formula;

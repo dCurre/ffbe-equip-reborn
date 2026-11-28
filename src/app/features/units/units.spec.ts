@@ -4,6 +4,7 @@ import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { Inventory } from '../../shared/services/inventory';
 import { UserData } from '../../shared/services/user-data';
 import { StaticData } from '../../shared/services/static-data';
+import { UnitFilters } from './unit-filters';
 import { GameUnit } from './unit-model';
 import { Units } from './units';
 
@@ -163,7 +164,7 @@ describe('Units page rarity filter', () => {
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelectorAll('.unit').length).toBe(2);
-    (fixture.componentInstance as unknown as { selectedMax: { set(v: string[]): void } }).selectedMax.set(['NV+']);
+    (fixture.componentInstance as unknown as { filters: UnitFilters }).filters.selectedMax.set(['NV+']);
     fixture.detectChanges();
     const names = [...page.querySelectorAll('.unit .unit-name')].map((n) => n.textContent?.trim());
     expect(names).toEqual(['Plus NV']);

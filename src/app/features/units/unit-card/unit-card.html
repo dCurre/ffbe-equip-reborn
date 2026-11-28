@@ -35,18 +35,18 @@
     }
     <div class="counts">
       @for (copy of card().copies; track copy.rarity + copy.ex) {
-        @if (copy.ex !== undefined && !readOnly()) {
+        @if (copy.rarity !== 'NV+' && !readOnly()) {
           <button
             type="button"
-            class="pill count ex-pill"
+            class="pill count tap-pill"
             [class.has]="copy.count > 0"
-            [title]="copy.count + ' ' + t.copiesOwned + '. ' + t.exPillHelp"
-            (click)="tap(copy.ex)"
-            (pointerdown)="pressStart(copy.ex)"
+            [title]="copy.count + ' ' + t.copiesOwned + '. ' + t.copyPillHelp"
+            (click)="tap(copy)"
+            (pointerdown)="pressStart(copy)"
             (pointerup)="pressEnd()"
             (pointerleave)="pressEnd()"
             (pointercancel)="pressEnd()"
-            (contextmenu)="secondary($event, copy.ex)"
+            (contextmenu)="secondary($event, copy)"
           >
             <ng-container *ngTemplateOutlet="copyBody; context: { copy: copy }" />
           </button>

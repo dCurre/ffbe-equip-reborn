@@ -164,7 +164,7 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
 
   if (stat == 'chainMastery') {
     calculatedValue = calculatedValue / 100 + 4;
-    const build = unitBuild['unitShift']['build'];
+    const build = unitBuild.build;
     // two weapons: a shield in the left hand is not dual wielding
     if (build[0] && build[1] && weaponList.includes(build[1].type)) {
       if (hasShiftItemWith(unitBuild, 'improvedDW')) {
@@ -231,7 +231,7 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
 
 // Whether any item of the unit shift build has the given flag (improvedDW / improvedTDW)
 function hasShiftItemWith(unitBuild: any, flag: 'improvedDW' | 'improvedTDW'): boolean {
-  return Object.values(unitBuild['unitShift']['build']).some((item: any) => item?.[flag]);
+  return Object.values(unitBuild.build).some((item: any) => item?.[flag]);
 }
 
 // How many copies of the item are equipped
@@ -384,7 +384,7 @@ export function getStatBonusCap(stat, unitBuild?) {
     case 'chainMastery':
       if (unitBuild) {
         // the cap grows to 8 with improved dual wield, and only with two weapons equipped
-        const build = unitBuild['unitShift']['build'];
+        const build = unitBuild.build;
         if (build[0] && build[1] && hasShiftItemWith(unitBuild, 'improvedDW')) {
           return 8;
         }

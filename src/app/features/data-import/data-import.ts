@@ -14,7 +14,7 @@ import { Icon } from '../../shared/components/icon/icon';
 import { ProgressBar } from '../../shared/components/progress-bar/progress-bar';
 import { Panel } from '../../shared/components/panel/panel';
 import { showSaveError } from '../../shared/helpers/drive-errors';
-import { Inventory } from '../../shared/services/inventory';
+import { Inventory, totalCopies } from '../../shared/services/inventory';
 import { ServerContext } from '../../shared/services/server-context';
 import { StaticData } from '../../shared/services/static-data';
 import { Toast } from '../../shared/services/toast';
@@ -213,7 +213,7 @@ export class DataImport {
         // the save has no TMR / STMR progress: what the site already knows of it stays (never above the copies owned)
         for (const [id, unit] of Object.entries(this.pendingUnits ?? {})) {
           const old = this.inventory.units()[id];
-          const copies = unit.number + (unit.sevenStar ?? 0) + (unit.nv ?? 0);
+          const copies = totalCopies(unit);
           unit.farmable = Math.min(old?.farmable ?? 0, copies);
           if (unit.farmableStmr !== undefined) unit.farmableStmr = Math.min(old?.farmableStmr ?? 0, copies);
           if (old?.tmrMoogles) unit.tmrMoogles = old.tmrMoogles;
@@ -254,7 +254,7 @@ export class DataImport {
       items: this.items,
     });
     this.pendingUnits = owned;
-    const found = Object.values(owned).reduce((sum, u) => sum + u.number + (u.sevenStar ?? 0) + (u.nv ?? 0), 0);
+    const found = Object.values(owned).reduce((sum, u) => sum + totalCopies(u), 0);
     return { label: STRINGS.dataImport.units, found, ignored: messages.length };
   }
 

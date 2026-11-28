@@ -96,7 +96,7 @@ export function computeGolden({ onlyUnits } = {}) {
         const values = [];
         for (const scenario of SCENARIOS) {
             const unitBuild = makeUnitBuild(ctx, { stats, buffs: scenario.buffs, level: 100 });
-            unitBuild.unitShift.unit = unit; // the real unit (equip, rarity, passives)
+            unitBuild.form.unit = unit; // the real unit (equip, rarity, passives)
             unitBuild.innateElements = scenario.elements || [];
             const itemAndPassives = buildFor(unit, scenario.profile).concat(unit.skills || []);
             for (const [skillId, formula] of formulas) {

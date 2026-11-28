@@ -26,6 +26,15 @@ export interface OwnedUnit {
 }
 
 export type OwnedUnits = Record<string, OwnedUnit>;
+
+/** The user has a copy of the unit (an entry can also be only a unit to farm). */
+export const isOwned = (unit: Partial<Pick<OwnedUnit, 'number' | 'sevenStar' | 'nv'>> | undefined): boolean =>
+  !!unit && ((unit.number ?? 0) > 0 || (unit.sevenStar ?? 0) > 0 || (unit.nv ?? 0) > 0);
+
+/** Every copy of a unit: base, 7* and NV ones. */
+export const totalCopies = (unit: Pick<OwnedUnit, 'number' | 'sevenStar' | 'nv'>): number =>
+  unit.number + (unit.sevenStar ?? 0) + (unit.nv ?? 0);
+
 export type OwnedConsumables = Record<string, number>;
 
 /** The item counts by item id, plus the two sub-objects stored next to them. */

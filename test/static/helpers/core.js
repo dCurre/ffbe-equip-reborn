@@ -27,7 +27,7 @@ export const core = {
     ...(await import(new URL('../../../.tmp/core/builder/item-combination.js', import.meta.url))),
     ...(await import(new URL('../../../.tmp/core/builder/item-entry.js', import.meta.url))),
     ...(await import(new URL('../../../.tmp/core/builder/enemy-stats.js', import.meta.url))),
-    ...(await import(new URL('../../../.tmp/core/builder/unit-shift.js', import.meta.url))),
+    ...(await import(new URL('../../../.tmp/core/builder/unit-form.js', import.meta.url))),
     ...(await import(new URL('../../../.tmp/core/builder/unit-build.js', import.meta.url))),
     ...(await import(new URL('../../../.tmp/core/builder/tree-comparator.js', import.meta.url))),
     ...(await import(new URL('../../../.tmp/core/builder/esper-tree-comparator.js', import.meta.url))),

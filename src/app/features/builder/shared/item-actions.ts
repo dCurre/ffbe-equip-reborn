@@ -76,7 +76,7 @@ export class ItemActions {
     const item = build.fixedItems[slot] ?? build.build[slot];
     if (!item) return;
     this.pickerSlot = slot;
-    this.openEnhancements(item);
+    this.openEnhancements(item as Item);
   }
 
   /** Why an item of an owned-items build is worth a look: a TMR to farm, an STMR to get or a trial reward (the old marker). */
@@ -194,7 +194,7 @@ export class ItemActions {
       this.toast.show(STRINGS.itemActions.thisMateriaIsNot, 'error');
       return;
     }
-    if (build.build[slot] && build.build[slot].id !== item.id) this.removeItemAt(slot);
+    if (build.build[slot] && build.build[slot]!.id !== item.id) this.removeItemAt(slot);
     build.fixItem(pin ? item : null, slot);
     build.setItem(item, slot);
     if (slot < 11) {
@@ -249,7 +249,7 @@ export class ItemActions {
     for (let index = 0; index < 11; index++) {
       const item = build.build[index];
       if (!item || item.placeHolder) continue;
-      if (!build.equipable[index].includes(item.type)) {
+      if (!build.equipable[index].includes(item.type!)) {
         this.removeItemAt(index);
       } else {
         build.build[index] = findBestItemVersion(

@@ -31,7 +31,7 @@ describe('UnitLoader.braveShift', () => {
     expect(s.hasBraveShift()).toBe(true);
     expect(s.build().getStat('hp')).toBe(6522);
     // starts from the highest EX awakening of the unit, as the old page did
-    expect(s.build()._exAwakeningLevel).toBe(3);
+    expect(s.build().exAwakeningLevel).toBe(3);
     expect(s.exLevel()).toBe('3');
 
     loader.braveShift();
@@ -111,9 +111,9 @@ describe('UnitLoader.braveShift', () => {
   it('does not add the skills of the enhancements of the other form again at each choice', async () => {
     const { s, loader } = setup(['100000315', '100000337']); // Dark Fina and its Brave Shift form
     await loader.choose('100000315');
-    const skills = s.build().getBraveshift().unit.skills.length;
+    const skills = s.build().getBraveshift()!.unit!.skills.length;
     await loader.choose('100000315');
     await loader.choose('100000315');
-    expect(s.build().getBraveshift().unit.skills.length).toBe(skills);
+    expect(s.build().getBraveshift()!.unit!.skills.length).toBe(skills);
   });
 });
