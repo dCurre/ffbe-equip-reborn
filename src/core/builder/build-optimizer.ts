@@ -107,7 +107,7 @@ export class BuildOptimizer {
             skill,
             typeCombinations[index].combination,
             this._unitBuild.level,
-            this._unitBuild._exAwakeningLevel,
+            this._unitBuild.exAwakeningLevel,
           )
         ) {
           applicableSkills.push(skill);

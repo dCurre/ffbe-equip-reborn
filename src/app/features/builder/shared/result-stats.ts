@@ -136,6 +136,9 @@ function singleSkillName(formula: any): string | null {
   return null;
 }
 
+/** The cap shown with two weapons (the calculation caps the dual wield masteries at `getStatBonusCap('tdw')`). */
+const DUAL_WIELD_SHOWN_CAP = 600;
+
 /** Everything the page shows about a build: the stats, the resists and killers, and the damage on the enemy (the old `logBuild`). */
 export function resultStats(
   build: any,
@@ -149,7 +152,7 @@ export function resultStats(
     const flat = Math.round((getEquipmentStatBonus(items, stat, false) - 1) * 100);
     let flatCap = getStatBonusCap('tdh', build);
     if (items[0] && items[1] && weaponList.includes(items[0].type) && weaponList.includes(items[1].type))
-      flatCap = build.tdwCap * 100;
+      flatCap = DUAL_WIELD_SHOWN_CAP;
     const bonusCap = getStatBonusCap(stat, build);
     return {
       stat,

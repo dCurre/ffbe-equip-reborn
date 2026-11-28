@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import type { Formula } from '../../../../core/builder/build-types';
 import { formulaToString } from '../../../../core/formula/formula-text';
 import { isAttackFormula } from '../../../../core/formula/formula-queries';
 import { parseFormula } from '../../../../core/formula/formula-parser';
@@ -51,7 +52,7 @@ export class MonsterAttack extends StatePanel {
     this.set(defaultMonsterAttackFormula);
   }
 
-  private set(formula: unknown): void {
+  private set(formula: Formula): void {
     this.s.monsterAttackFormula.set(formula);
     this.s.build().monsterAttackFormula = formula;
     this.s.refresh();

@@ -75,8 +75,8 @@ export class UnitCard {
   readonly awaken = output<void>();
   readonly raiseEx = output<void>();
   readonly edit = output<void>();
-  /** a tap on the pill of an EX level adds a copy at that level, a long press (or the right button) removes one */
-  readonly exCopy = output<{ level: number; delta: 1 | -1 }>();
+  /** a tap on the pill of a rarity (or of an EX level) adds a copy there, a long press (or the right button) removes one */
+  readonly copyTap = output<{ copy: RarityCopies; delta: 1 | -1 }>();
   /** the counter the pointer is on: only its item line is drawn */
   /** how far a TMR / STMR is: nothing to farm at all, some left, or all farmed */
   protected state(counter: TrustCounter | null | undefined): 'none' | 'partial' | 'complete' {
@@ -90,12 +90,12 @@ export class UnitCard {
   private pressTimer: ReturnType<typeof setTimeout> | undefined;
   private longPress = false;
 
-  /** The pill of an EX level: a tap adds an NV copy at that level, a long press (or the right button) removes one. */
-  protected pressStart(level: number): void {
+  /** A pill of the copies: a tap adds one there, a long press (or the right button) removes one. */
+  protected pressStart(copy: RarityCopies): void {
     this.longPress = false;
     this.pressTimer = setTimeout(() => {
       this.longPress = true;
-      this.exCopy.emit({ level, delta: -1 });
+      this.copyTap.emit({ copy, delta: -1 });
     }, 500);
   }
 
@@ -103,14 +103,14 @@ export class UnitCard {
     clearTimeout(this.pressTimer);
   }
 
-  protected tap(level: number): void {
+  protected tap(copy: RarityCopies): void {
     if (this.longPress) this.longPress = false; // the long press has done its work
-    else this.exCopy.emit({ level, delta: 1 });
+    else this.copyTap.emit({ copy, delta: 1 });
   }
 
-  protected secondary(event: Event, level: number): void {
+  protected secondary(event: Event, copy: RarityCopies): void {
     event.preventDefault(); // a long press on a phone gives this event too
-    if (!this.longPress) this.exCopy.emit({ level, delta: -1 });
+    if (!this.longPress) this.copyTap.emit({ copy, delta: -1 });
   }
 
   protected hover(which: string, event: PointerEvent): void {

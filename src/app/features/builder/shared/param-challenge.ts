@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import type { GoalValues } from '../../../../core/builder/build-types';
 import type { UnitBuild } from '../../../../core/builder/unit-build';
 import type { OwnedUnits } from '../../../shared/services/inventory';
 import type { Toast } from '../../../shared/services/toast';
@@ -133,7 +134,7 @@ export class ParamChallenge {
 
   private onBetter(build: UnitBuild): void {
     this.s.tick.update((n) => n + 1);
-    const value = build.buildValue.max;
+    const value = (build.buildValue as GoalValues).max;
     if (value > this.best.value) this.best = { value, build, id: this.ids[this.index] };
     if (value < this.goal) return;
     // any build over the value will do: stop at the first one

@@ -267,7 +267,7 @@ function getUnitItems(unitBuild) {
     }
   }
   if (unitBuild.hasBraveShift()) {
-    let build = unitBuild._braveShift.build;
+    let build = unitBuild.getBraveshift().build;
     let braveShiftUsedItems = {};
     let braveShiftUsedItemsEnhancements = {};
     for (let i = 0; i <= 10; i++) {

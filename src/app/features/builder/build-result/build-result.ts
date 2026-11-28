@@ -78,7 +78,7 @@ export class BuildResult extends StatePanel {
         slot,
         item: item as Item | null,
         pinned: !!build.fixedItems?.[slot.index],
-        weapon: !!item && weaponList.includes(item.type),
+        weapon: !!item && weaponList.includes(item.type!),
         hint: this.items().farmHint(slot.index, item),
       };
     });

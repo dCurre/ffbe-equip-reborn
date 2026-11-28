@@ -2,6 +2,7 @@ import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { containsText, searchTokens } from '../../game/helpers/item';
 import type { UnitData } from '../../game/models/unit.model';
 import { searchName } from '../../shared/helpers/search-name';
+import { isOwned } from '../../shared/services/inventory';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
 
@@ -300,18 +301,13 @@ export function sortResults(results: Result[], state: UnitSearchState): Result[]
   });
 }
 
-const isOwning = (owned: SearchContext['owned'], id: string): boolean => {
-  const mine = owned?.[id];
-  return !!mine && ((mine.number ?? 0) > 0 || (mine.sevenStar ?? 0) > 0 || (mine.nv ?? 0) > 0);
-};
-
 /** The user owns the unit, or the unit it was brave shifted from. */
 export function isOwnedUnit(unit: SearchUnit, context: SearchContext): boolean {
   // a [JP] version is owned when the unit it is a version of is
   const globalId = (id: string): string => context.units[id]?.variantOf ?? id;
-  if (isOwning(context.owned, globalId(unit.id))) return true;
+  if (isOwned(context.owned?.[globalId(unit.id)])) return true;
   const shifted = context.units[unit.id]?.braveShifted;
-  return !!shifted && isOwning(context.owned, globalId(shifted));
+  return !!shifted && isOwned(context.owned?.[globalId(shifted)]);
 }
 
 function matchesSeries(series: readonly string[], unit: SearchUnit): boolean {

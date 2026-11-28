@@ -157,8 +157,8 @@ export class BuildSharing {
       'Vision Card',
       'Esper',
     ];
-    const rarity = build.unit.sixStarForm ? 6 : build.unit.max_rarity;
-    let text = `${build.unit.name} ${rarity}★  \n`;
+    const rarity = build.unit!.sixStarForm ? 6 : build.unit!.max_rarity;
+    let text = `${build.unit!.name} ${rarity}★  \n`;
     names.forEach((name, slot) => (text += this.itemAsText(name, slot)));
     text += `Total: ${baseStats.map((stat) => `${stat.toUpperCase()}:${Math.floor(calculateStatValue(build.build, stat, build).total)}`).join(', ')}`;
     return text;
@@ -174,7 +174,7 @@ export class BuildSharing {
         const bonus = other?.esperStatsBonus;
         if (!bonus) continue;
         if (bonus.all) coefficient += bonus.all.hp / 100;
-        if (build.build[11] && bonus[build.build[11].id]) coefficient += bonus[build.build[11].id].hp / 100;
+        if (build.build[11] && bonus[build.build[11].id!]) coefficient += bonus[build.build[11].id!].hp / 100;
       }
       coefficient = Math.min(3, coefficient);
     }
@@ -189,7 +189,7 @@ export class BuildSharing {
         typeof e === 'number'
           ? this.game.enchantments[e]?.name
           : e === 'special_1'
-            ? (itemEnhancementLabels.special_1 as Record<string, string>)[item.id]
+            ? (itemEnhancementLabels.special_1 as Record<string, string>)[item.id!]
             : ((itemEnhancementLabels as unknown as Record<string, string>)[e] ?? e);
       line += ` (IW :${item.enhancements.map(label).join(', ')})`;
     }

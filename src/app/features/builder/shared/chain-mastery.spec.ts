@@ -28,7 +28,7 @@ async function chain(id: string, weapons: number, secondHand = 'rod'): Promise<{
   build.setExAwakeningLevel(3);
   const hand = (n: number, type: string) => ({ id: `${type}-${n}`, name: type, type, mag: 100 });
   const equipped: any[] = [hand(0, 'rod'), weapons > 1 ? hand(1, secondHand) : null, ...Array(10).fill(null)];
-  build.unitShift.build = equipped;
+  build.form.build = equipped;
   const passives = build.unit.skills.filter(
     (skill: any) => (!skill.levelCondition || skill.levelCondition <= 120) && (!skill.exLevelCondition || skill.exLevelCondition <= 3),
   );

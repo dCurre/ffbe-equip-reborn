@@ -27,11 +27,11 @@
                 [placeholder]="placeholder()"
                 (search)="search.set($event)"
               />
-              @if (activeFilters() > 0) {
+              @if (filters.active() > 0) {
                 <app-clear-filters
-                  [count]="activeFilters()"
+                  [count]="filters.active()"
                   [title]="t.turnOffEveryFilter"
-                  (cleared)="clearFilters()"
+                  (cleared)="filters.clear()"
                 />
               }
             </div>
@@ -43,9 +43,9 @@
                   small
                   type="button"
                   class="chip"
-                  [active]="onlyOwned()"
+                  [active]="filters.onlyOwned()"
                   [title]="t.showOnlyTheUnits"
-                  (click)="toggleOnlyOwned(!onlyOwned())"
+                  (click)="filters.toggleOnlyOwned(!filters.onlyOwned())"
                 >
                   <app-icon name="check" />{{ t.owned }}
                 </button>
@@ -54,10 +54,10 @@
                   small
                   type="button"
                   class="chip"
-                  [active]="onlySevenStar()"
-                  [disabled]="!onlyOwned()"
+                  [active]="filters.onlySevenStar()"
+                  [disabled]="!filters.onlyOwned()"
                   [title]="t.amongTheUnitsYou"
-                  (click)="onlySevenStar.set(!onlySevenStar())"
+                  (click)="filters.onlySevenStar.set(!filters.onlySevenStar())"
                 >
                   <app-icon name="crystal-sevenStarCrystal" title="" />7★
                 </button>
@@ -66,9 +66,9 @@
                   small
                   type="button"
                   class="chip"
-                  [active]="onlyTimeLimited()"
+                  [active]="filters.onlyTimeLimited()"
                   [title]="t.showOnlyTheTime"
-                  (click)="onlyTimeLimited.set(!onlyTimeLimited())"
+                  (click)="filters.onlyTimeLimited.set(!filters.onlyTimeLimited())"
                 >
                   <app-icon name="timer" />{{ t.timeLimited }}
                 </button>
@@ -77,32 +77,37 @@
                   small
                   type="button"
                   class="chip"
-                  [active]="onlyTmrMoogles()"
+                  [active]="filters.onlyTmrMoogles()"
                   [title]="t.showOnlyTheUnits2"
-                  (click)="onlyTmrMoogles.set(!onlyTmrMoogles())"
+                  (click)="filters.onlyTmrMoogles.set(!filters.onlyTmrMoogles())"
                 >
                   <app-icon name="tmr-moogle" height="16" title="" />{{ t.tmrMoogles }}
                 </button>
               </div>
               <app-rarity-filter
                 heading
-                [bases]="baseRarities()"
-                [maxes]="maxRarities()"
+                [bases]="filters.baseRarities()"
+                [maxes]="filters.maxRarities()"
                 [baseLabel]="t.base"
                 [maxLabel]="t.max"
-                [(base)]="selectedBase"
-                [(max)]="selectedMax"
+                [(base)]="filters.selectedBase"
+                [(max)]="filters.selectedMax"
               />
               <span class="filter-label">{{ t.role }}</span>
-              <app-choice-group ownSize iconType="restriction" [choices]="roleChoices" [(selected)]="selectedRoles" />
+              <app-choice-group
+                ownSize
+                iconType="restriction"
+                [choices]="filters.roleChoices"
+                [(selected)]="filters.selectedRoles"
+              />
               <span class="filter-label">{{ t.exLevel }}</span>
-              <app-choice-group [choices]="exChoices" [(selected)]="selectedEx" />
+              <app-choice-group [choices]="filters.exChoices" [(selected)]="filters.selectedEx" />
               @if (tab() === 'alphabetical' || tab() === 'tmr') {
                 <span class="filter-label">{{ t.letter }}</span>
                 <app-choice-group
                   [choices]="letterChoices()"
-                  [selected]="selectedLetters()"
-                  (selectedChange)="pickLetter($event)"
+                  [selected]="filters.selectedLetters()"
+                  (selectedChange)="filters.pickLetter($event)"
                 />
               }
             </div>
@@ -120,14 +125,14 @@
                     [card]="card"
                     [tab]="tab()"
                     [readOnly]="readOnly()"
-                    [searchedRoles]="selectedRoles()"
+                    [searchedRoles]="filters.selectedRoles()"
                     (add)="add(card.unit)"
                     (remove)="remove(card.unit)"
                     (farmedTmr)="farmedTmr(card.unit)"
                     (farmedStmr)="askFarmedStmr(card.unit)"
                     (awaken)="askAwaken(card.unit)"
                     (raiseEx)="raiseEx(card.unit)"
-                    (exCopy)="$event.delta > 0 ? add(card.unit, $event.level) : remove(card.unit, $event.level)"
+                    (copyTap)="$event.delta > 0 ? add(card.unit, $event.copy) : remove(card.unit, $event.copy)"
                     (edit)="editModal().show(card.unit)"
                   />
                 }

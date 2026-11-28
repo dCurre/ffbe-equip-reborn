@@ -36,6 +36,42 @@ const unit = (id: string, min: Rarity, max: Rarity, extra: Partial<GameUnit> = {
 });
 
 describe('unit model', () => {
+  it('adds and removes a copy at the rarity of its pill, 4★ to 7★', () => {
+    const nva = unit('1', '4', 'NV');
+    const owned: OwnedUnits = {};
+    const copies = (): number[] => copiesByRarity(nva, owned['1']).slice(0, 4).map((copy) => copy.count); // 4★ 5★ 6★ 7★
+    addOne(owned, nva, {}, {}, undefined, '6');
+    addOne(owned, nva, {}, {}, undefined, '7');
+    expect(copies()).toEqual([0, 0, 1, 1]);
+    expect(owned['1']).toMatchObject({ number: 1, sevenStar: 1, farmable: 3, farmableStmr: 1 });
+    removeOne(owned, nva, {}, {}, undefined, '5'); // none there: nothing happens
+    expect(copies()).toEqual([0, 0, 1, 1]);
+    removeOne(owned, nva, {}, {}, undefined, '7');
+    expect(owned['1']).toMatchObject({ number: 1, sevenStar: 0, farmable: 1, farmableStmr: 0 });
+    removeOne(owned, nva, {}, {}, undefined, '6');
+    expect(owned).toEqual({});
+  });
+
+  it('removes every copy of a unit that goes up to NV, the lowest rarity first', () => {
+    const nva = unit('1', '4', 'NV');
+    const owned: OwnedUnits = {};
+    const edit = { number: 2, base: { '5': 1, '6': 1 }, sevenStar: 1, nv: 1, nvPlus: 0, ex: [0, 1, 0, 0], fragments: 0, tmrMoogles: '' };
+    applyEdit(owned, nva, edit, []);
+    const left = (): number[] => copiesByRarity(nva, owned['1']).map((copy) => copy.count); // 4★ 5★ 6★ 7★ EX0-3
+    const seen: number[][] = [];
+    while (canRemove(nva, owned['1'])) {
+      removeOne(owned, nva, {}, {});
+      seen.push(left());
+    }
+    expect(seen).toEqual([
+      [0, 0, 1, 1, 0, 1, 0, 0],
+      [0, 0, 0, 1, 0, 1, 0, 0],
+      [0, 0, 0, 0, 0, 1, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0],
+    ]);
+    expect(owned).toEqual({});
+  });
+
   it('keeps no more TMR / STMR than the copies left allow, and none when the unit is gone', () => {
     const seven = unit('1', '5', '7');
     const tmr = { id: 't' } as TrustItem;

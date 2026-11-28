@@ -2,7 +2,7 @@ import { baseStats } from '../../../../core/constants/base-lists';
 import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
-import { UnitShift } from '../../../../core/builder/unit-shift';
+import { UnitForm } from '../../../../core/builder/unit-form';
 import type { StaticData } from '../../../shared/services/static-data';
 import type { Toast } from '../../../shared/services/toast';
 import { updateGoal } from './build-inputs';
@@ -81,7 +81,7 @@ export class UnitLoader {
     // a copy: the enhancements add their skills to it, and the unit of the list must not grow at each choice
     if (shifted?.enhancements) shifted = JSON.parse(JSON.stringify(shifted)) as BuilderUnit;
     if (shifted) {
-      const shift = new UnitShift();
+      const shift = new UnitForm();
       shift.setUnit(shifted);
       this.initEnhancementLevels(shifted);
       build.setBraveShift(shift);
@@ -104,9 +104,9 @@ export class UnitLoader {
     }
     this.dataStorage.setUnitBuild(build);
     this.s.level.set(String(build.level || 120));
-    this.s.exLevel.set(String(build._exAwakeningLevel > -1 ? build._exAwakeningLevel : highestEx(build)));
+    this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     if (this.s.showLevel() && !build.level) build.level = 120;
-    if (this.s.showExLevel() && !(build._exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
+    if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     this.resetStats(build, !!same);
     const goal = choiceFromFormula(null, null, this.s.unitWithSkills(), {
       atk: unitData.stats.pots.atk,
@@ -133,15 +133,15 @@ export class UnitLoader {
     if (!build.hasBraveShift()) return;
     build.braveShift();
     // the old page selected the other form in the unit list too (`loadBuild`)
-    const unit = build.unit;
+    const unit = build.unit!;
     this.s.unitId.set(`${unit.id}${unit.sixStarForm ? '-6' : ''}${unit.sevenStarForm ? '-7' : ''}`);
     this.s.tick.update((n) => n + 1); // the form is another unit: what depends on it must see it from here on
     // the other form starts without a level: the stats need the default of the page (as `updateUnitLevelDisplay`)
     if (this.s.showLevel() && !build.level) build.level = 120;
-    if (this.s.showExLevel() && !(build._exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
+    if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     build.updateStats(); // the EX awakening may have changed while the other form was shown
     this.s.level.set(String(build.level || 120));
-    this.s.exLevel.set(String(build._exAwakeningLevel > -1 ? build._exAwakeningLevel : highestEx(build)));
+    this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     this.resetStats(build, true);
     this.s.customFormula.set(null);
     this.s.recalculateApplicableSkills();
@@ -175,7 +175,7 @@ export class UnitLoader {
     const buffs: Record<string, string> = {};
     for (const stat of baseStats) {
       const own = build.baseValues?.[stat];
-      pots[stat] = String(own?.pots !== undefined ? own.pots : Math.floor(build.unit.stats.pots[stat] * MAX_POTS));
+      pots[stat] = String(own?.pots !== undefined ? own.pots : Math.floor(build.unit!.stats.pots[stat] * MAX_POTS));
       buffs[stat] = own?.buff ? String(own.buff) : '';
     }
     this.s.pots.set(pots);

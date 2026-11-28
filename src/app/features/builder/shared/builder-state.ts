@@ -1,19 +1,21 @@
 import { computed, signal, type WritableSignal } from '@angular/core';
 import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
+import type { StatValues } from '../../../../core/builder/build-types';
 import { typeList } from '../../../../core/constants/item-types';
-import { is7StarOrNV } from '../../../../core/constants/unit-restrictions';
+import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
 import type { UnitData } from '../../../game/models/unit.model';
+import { copiesByRarity } from '../../units/unit-model';
 import { hasStack } from '../../../../core/formula/formula-queries';
 import type { OwnedUnit } from '../../../shared/services/inventory';
 import { ServerContext } from '../../../shared/services/server-context';
-
-/** A unit of the inventory the user has (the entry can also be only a unit to farm). The Brave Shift form is owned with the other form. */
-const isOwned = (unit: OwnedUnit | undefined): boolean =>
-  !!unit && (unit.number > 0 || (unit.sevenStar ?? 0) > 0 || (unit.nv ?? 0) > 0);
 import { readGoal, syncBaseValues } from './build-inputs';
 import { defaultMonsterAttackFormula, GoalOption, goalOptions, multicastChoices, multicastEffect } from './goal';
 import { OptimizerRunner } from './optimizer-runner';
+
+/** The inventory has a copy for a unit of that max rarity: an NV one, a 7★ one, or (6★ and under) any base one. */
+const hasCopy = (mine: OwnedUnit, rarity: Rarity): boolean =>
+  (rarity === 'NV' ? (mine.nv ?? 0) : rarity === '7' ? (mine.sevenStar ?? 0) : mine.number) > 0;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
@@ -30,7 +32,7 @@ export interface BuilderUnit extends UnitData {
   /** set on those forms */
   sixStarForm?: boolean;
   sevenStarForm?: boolean;
-  exAwakening?: unknown[];
+  exAwakening?: StatValues[];
   materiaSlots?: number;
   mitigation?: Record<string, number>;
 }
@@ -126,7 +128,7 @@ export class BuilderState {
     },
     { equal: () => false },
   );
-  readonly unit = computed<BuilderUnit | null>(() => this.current()?.unit ?? null);
+  readonly unit = computed<BuilderUnit | null>(() => (this.current()?.unit as BuilderUnit | undefined) ?? null);
   readonly hasBraveShift = computed(() => !!this.current()?.hasBraveShift());
   readonly unitWithSkills = computed(() => {
     this.tick();
@@ -197,17 +199,6 @@ export class BuilderState {
       const owned = this.onlyOwnedUnits() ? this.ownedUnits() : null;
       return Object.entries(this.units())
         .filter(([, unit]) => !nvOnly || unit.max_rarity === 'NV')
-        // a [JP] version (`variantOf`) is owned when the unit it is a version of is
-        .filter(
-          ([id, unit]) => {
-            const other = unit.braveShift ?? unit.braveShifted ?? '';
-            return (
-              !owned ||
-              isOwned(owned[unit.variantOf ?? id]) ||
-              isOwned(owned[this.units()[other]?.variantOf ?? other])
-            );
-          },
-        )
         .sort(([, a], [, b]) => a.name.localeCompare(b.name))
         .flatMap(([id, unit]) => {
           let label = unit.name;
@@ -215,10 +206,26 @@ export class BuilderState {
           if (unit.max_rarity === 'NV' && unit['7_form']) label += ' NV ';
           if (unit.nvPlus) label += ' NV+'; // the list has text only: no icon
           const alias = unit.jpname;
-          const options = [{ id, label, alias }];
-          if (!nvOnly && unit['7_form']) options.push({ id: `${id}-7`, label: `${unit['7_form'].name} 7★`, alias });
-          if (!nvOnly && unit['6_form']) options.push({ id: `${id}-6`, label: `${unit['6_form'].name} 6★`, alias });
-          return options;
+          // each line of the list with the test that says the inventory has the copy it stands for
+          const options: [(mine: OwnedUnit) => boolean, { id: string; label: string; alias?: string }][] = [
+            [(mine) => hasCopy(mine, unit.max_rarity), { id, label, alias }],
+          ];
+          if (!nvOnly && unit['7_form'])
+            options.push([(mine) => hasCopy(mine, '7'), { id: `${id}-7`, label: `${unit['7_form'].name} 7★`, alias }]);
+          if (!nvOnly && unit['6_form'])
+            options.push([
+              // a real 6★ copy: a lower one does not count
+              (mine) => copiesByRarity(unit, mine).some((copy) => copy.rarity === '6' && copy.count > 0),
+              { id: `${id}-6`, label: `${unit['6_form'].name} 6★`, alias },
+            ]);
+          // a [JP] version (`variantOf`) is owned when the unit it is a version of is; a Brave Shift form with the other form
+          const other = unit.braveShift ?? unit.braveShifted ?? '';
+          const records = owned
+            ? [owned[unit.variantOf ?? id], owned[this.units()[other]?.variantOf ?? other]]
+            : [];
+          return options
+            .filter(([has]) => !owned || records.some((mine) => mine && has(mine)))
+            .map(([, option]) => option);
         });
     });
   }
@@ -230,7 +237,7 @@ export class BuilderState {
     build.build = (build.build ?? []).slice(0, 12);
     for (let i = build.unit.skills.length; i--;) {
       const skill = build.unit.skills[i];
-      if (areConditionOK(skill, build.build, build.level, build._exAwakeningLevel)) build.build.push(skill);
+      if (areConditionOK(skill, build.build, build.level, build.exAwakeningLevel)) build.build.push(skill);
     }
   }
 
