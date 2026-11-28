@@ -10,9 +10,8 @@ import { ItemsById } from '../unit-skill-model';
 import { Result, skillsToDisplay, UnitSearchState } from '../unit-search-model';
 import { Icon } from '../../../shared/components/icon/icon';
 import { pictureId } from '../../../shared/helpers/unit-picture';
+import type { OwnSkill } from '../unit-skill-data';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
 
 interface Killers {
   name: string;
@@ -73,7 +72,7 @@ export class UnitResult {
   protected readonly showLb = computed(() => this.ids().includes('lb'));
   protected readonly groups = computed(() => {
     const unit = this.unit();
-    const group = (cls: string, skills: any[]): { cls: string; skills: any[] } => ({
+    const group = (cls: string, skills: OwnSkill[]): { cls: string; skills: OwnSkill[] } => ({
       cls,
       skills: skills.filter((skill) => this.ids().includes(skill.id)),
     });

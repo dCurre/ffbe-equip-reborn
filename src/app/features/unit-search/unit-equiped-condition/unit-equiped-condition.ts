@@ -14,7 +14,6 @@ import { STRINGS } from '../../../strings/en';
 export class UnitEquipedCondition {
   protected readonly t = STRINGS.unitEquipedCondition;
   private readonly context = inject(UnitContext);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape
-  readonly conditions = input.required<any[]>();
+  readonly conditions = input.required<(string | string[])[]>();
   protected readonly parts = computed(() => conditionParts(this.conditions(), this.context.itemsById()));
 }

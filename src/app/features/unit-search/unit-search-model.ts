@@ -3,8 +3,17 @@ import { containsText, searchTokens } from '../../game/helpers/item';
 import type { UnitData } from '../../game/models/unit.model';
 import { searchName } from '../../shared/helpers/search-name';
 import { isOwned } from '../../shared/services/inventory';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
+import type { Item } from '../../game/helpers/item';
+import type {
+  Amounts,
+  Effect,
+  LimitBurst,
+  OwnSkill,
+  SearchData,
+  Skill,
+  SkillEntry,
+  SkillId,
+} from './unit-skill-data';
 
 /** The kinds of skill a filter looks into, and where the skill acts. */
 export type SkillType = 'actives' | 'passives' | 'lb' | 'counter';
@@ -171,18 +180,22 @@ export interface SearchUnit {
   nvPlus?: boolean;
   NVA?: { baseRarity: Rarity };
   equip: string[];
-  passives: any;
-  actives: any;
-  lb: any;
-  counter: any;
+  passives: SearchData;
+  /** by target area: `SELF`, `ST`, `AOE` */
+  actives: Record<string, SearchData>;
+  lb: Record<string, SearchData>;
+  counter: Record<string, SearchData>;
 }
+
+/** The kinds of skill whose search data is split by target area. */
+type AreaSkills = 'actives' | 'lb' | 'counter';
 
 /** A unit with all its skills (`unitsWithSkill.json`). */
 export interface SkillUnit extends UnitData {
-  actives: any[];
-  passives: any[];
-  magics: any[];
-  lb: any;
+  actives: OwnSkill[];
+  passives: OwnSkill[];
+  magics: OwnSkill[];
+  lb: LimitBurst;
   searchString?: string;
 }
 
@@ -198,20 +211,29 @@ export interface SearchContext {
   owned?: Readonly<Record<string, { number?: number; sevenStar?: number; nv?: number }>>;
 }
 
-const includeAll = (array1: readonly any[], array2: readonly any[]): boolean => array2.every((v) => array1.includes(v));
-const matches = (array1: readonly any[], array2: readonly any[]): boolean => array1.some((v) => array2.includes(v));
+const includeAll = <T>(array1: readonly T[], array2: readonly T[]): boolean => array2.every((v) => array1.includes(v));
+const matches = <T>(array1: readonly T[], array2: readonly T[]): boolean => array1.some((v) => array2.includes(v));
 
 /** Does the object have all the keys with a positive value? Racial mitigations are asked by race. */
-function containAllKeyPositive(object: any, array: readonly string[], acceptZero = false): boolean {
+function containAllKeyPositive(
+  object: SearchData | undefined,
+  array: readonly string[],
+  acceptZero = false,
+): object is SearchData {
   if (!object) return false;
-  if (object.racialMitigations && object.racialMitigations.race.some((race: string) => array.includes(race)))
-    return true;
+  if (object.racialMitigations && object.racialMitigations.race.some((race) => array.includes(race))) return true;
   for (let index = array.length; index--;) {
-    if (!(array[index] in object) || object[array[index]] < 0 || (!acceptZero && object[array[index]] === 0))
-      return false;
+    const key = array[index];
+    if (!(key in object) || (object[key] as number) < 0 || (!acceptZero && object[key] === 0)) return false;
   }
   return true;
 }
+
+/** The part of the data a filter looks into (a list for the imbues). */
+const partOf = (data: SearchData, property: string | null): SearchData | undefined =>
+  property ? (data[property] as SearchData | undefined) : data;
+
+const amount = (data: SearchData, key: string): number => data[key] as number;
 
 /** Do the skills of the unit have what the filter asks for? */
 export function matchesCriteria(
@@ -221,20 +243,19 @@ export function matchesCriteria(
   acceptZero = false,
 ): boolean {
   if (filter.values.length === 0) return true;
-  const collected: any[] = [];
+  const collected: unknown[] = [];
   for (let i = filter.skillTypes.length; i--;) {
     const skillType = filter.skillTypes[i];
     if (skillType === 'passives') {
-      let passive = unit.passives;
-      if (property) passive = passive[property];
+      const passive = partOf(unit.passives, property);
       if (containAllKeyPositive(passive, filter.values, acceptZero)) {
-        if (!filter.threshold || filter.values.every((value) => passive[value] >= filter.threshold!)) return true;
+        if (!filter.threshold || filter.values.every((value) => amount(passive, value) >= filter.threshold!))
+          return true;
       }
       continue;
     }
     for (let j = filter.targetAreaTypes.length; j--;) {
-      let data = (unit as any)[skillType][filter.targetAreaTypes[j]];
-      if (property) data = data[property];
+      const data = partOf(unit[skillType as AreaSkills][filter.targetAreaTypes[j]], property);
       if (Array.isArray(data)) {
         collected.push(...data);
         if (includeAll(collected, filter.values)) return true;
@@ -242,7 +263,7 @@ export function matchesCriteria(
         if (!filter.threshold) return true;
         const found: number[] = [];
         if (data.racialMitigations) {
-          for (const race of data.racialMitigations.race as string[]) {
+          for (const race of data.racialMitigations.race) {
             const at = filter.values.indexOf(race);
             if (at !== -1) found.push(data.racialMitigations.mitigation[at]);
           }
@@ -250,7 +271,7 @@ export function matchesCriteria(
         const ok =
           found.length > 0
             ? found.every((v) => v >= filter.threshold!)
-            : filter.values.every((v) => data[v] >= filter.threshold!);
+            : filter.values.every((v) => amount(data, v) >= filter.threshold!);
         if (ok) return true;
       }
     }
@@ -264,21 +285,19 @@ function getValue(unit: SearchUnit, property: string | null, filter: Criteria, i
   for (let i = filter.skillTypes.length; i--;) {
     const skillType = filter.skillTypes[i];
     if (skillType === 'passives') {
-      let passive = unit.passives;
-      if (property) passive = passive[property];
-      if (passive?.[filter.values[index]]) result = Math.max(result, passive[filter.values[index]]);
+      const passive = partOf(unit.passives, property);
+      if (passive?.[filter.values[index]]) result = Math.max(result, amount(passive, filter.values[index]));
       continue;
     }
     for (let j = filter.targetAreaTypes.length; j--;) {
-      let skill = (unit as any)[skillType][filter.targetAreaTypes[j]];
-      if (property) skill = skill[property];
+      const skill = partOf(unit[skillType as AreaSkills][filter.targetAreaTypes[j]], property);
       if (skill?.racialMitigations) {
         const { race, mitigation } = skill.racialMitigations;
-        if (filter.values[index] && race.some((r: string) => filter.values.includes(r))) {
+        if (filter.values[index] && race.some((r) => filter.values.includes(r))) {
           result = Math.max(result, mitigation[index]);
         }
       }
-      if (result === 0 && skill?.[filter.values[index]]) result = Math.max(result, skill[filter.values[index]]);
+      if (result === 0 && skill?.[filter.values[index]]) result = Math.max(result, amount(skill, filter.values[index]));
     }
   }
   return result;
@@ -319,7 +338,7 @@ function matchesSeries(series: readonly string[], unit: SearchUnit): boolean {
 function matchesChain(unit: SearchUnit, filter: SkillFilter): boolean {
   for (let i = filter.skillTypes.length; i--;) {
     for (let j = filter.targetAreaTypes.length; j--;) {
-      const chains = (unit as any)[filter.skillTypes[i]][filter.targetAreaTypes[j]].chain;
+      const chains = unit[filter.skillTypes[i] as AreaSkills][filter.targetAreaTypes[j]].chain;
       if (chains?.includes(filter.chainFamily)) return true;
     }
   }
@@ -338,7 +357,7 @@ function matchesMulticast(unit: SkillUnit, filter: SkillFilter): boolean {
     for (const entry of active.effects) {
       const multicast = entry.effect?.multicast;
       if (!multicast || multicast.time !== filter.multicastCount) continue;
-      let skills: any[] = [];
+      let skills: OwnSkill[] = [];
       if (multicast.type.includes('whiteMagic') || multicast.type.includes('blackMagic')) {
         skills = skills.concat(chainingMagics.filter((m) => m.magic === 'black'));
       }
@@ -346,10 +365,10 @@ function matchesMulticast(unit: SkillUnit, filter: SkillFilter): boolean {
         skills = skills.concat(chainingMagics.filter((m) => m.magic === 'green'));
       if (multicast.type.includes('allSkills')) {
         skills = skills.concat(
-          chainingActives.filter((s) => !multicast.excludedSkills?.some((x: any) => x.id === s.id)),
+          chainingActives.filter((s) => !multicast.excludedSkills?.some((x) => x.id === s.id)),
         );
       } else if (multicast.type.includes('skills')) {
-        skills = skills.concat(chainingActives.filter((s) => multicast.skills.some((x: any) => x.id === s.id)));
+        skills = skills.concat(chainingActives.filter((s) => multicast.skills!.some((x) => x.id === s.id)));
       }
       if (skills.length > 0) return true;
     }
@@ -358,11 +377,9 @@ function matchesMulticast(unit: SkillUnit, filter: SkillFilter): boolean {
 }
 
 /** The skill is unlocked by a passive that casts a skill at the start of the battle (so it is usable on turn 1). */
-function isAutocastedAtStart(unit: SkillUnit, skill: any): boolean {
+function isAutocastedAtStart(unit: SkillUnit, skill: Skill): boolean {
   return unit.passives.some((passive) =>
-    passive.effects.some(
-      (e: any) => e.effect?.autoCastedSkill && skill.unlockedBy.includes(e.effect.autoCastedSkill.id),
-    ),
+    passive.effects.some((e) => e.effect?.autoCastedSkill && skill.unlockedBy!.includes(e.effect.autoCastedSkill.id)),
   );
 }
 
@@ -396,7 +413,7 @@ export function filterUnits(state: UnitSearchState, context: SearchContext): Res
     )
       continue;
     if (!matchesSeries(state.series, unit)) continue;
-    if (text.length > 0 && !containsText(text, full as any)) continue;
+    if (text.length > 0 && !containsText(text, full as unknown as Item)) continue;
     result.push({ searchData: unit, unit: full });
   }
   return result;
@@ -423,67 +440,64 @@ const matchesOneToken = (text: string, skillText: string): boolean =>
     new RegExp(token.replace(/[-[\]/{}()*+?.\\^$|]/g, '\\$&').replace('\\*', '\\d+(-\\d+)?'), 'i').test(skillText),
   );
 
-const isTargetShown = (filter: Criteria, effect: any, type: string): boolean =>
-  type === 'passives' || filter.targetAreaTypes.includes(effect.effect.area);
+/** A line of a skill that has an effect. */
+type FilledEntry = SkillEntry & { effect: Effect };
+
+const isTargetShown = (filter: Criteria, entry: FilledEntry, type: string): boolean =>
+  type === 'passives' || filter.targetAreaTypes.includes(entry.effect.area!);
+
+/** Does an effect give some of the asked amounts, all of them at the threshold? */
+const matchesAmounts = (amounts: Amounts | undefined, f: Criteria): boolean =>
+  !!amounts &&
+  matches(f.values, Object.keys(amounts)) &&
+  (!f.threshold || f.values.every((name) => amounts[name] >= f.threshold!));
 
 /** Does an effect give killers of the asked races, at the asked threshold for the physical or magical kind? */
-const matchesKillers = (e: any, f: Criteria, kind: 'physical' | 'magical'): boolean =>
+const matchesKillers = (e: FilledEntry, f: Criteria, kind: 'physical' | 'magical'): boolean =>
   !!e.effect.killers &&
   matches(
     f.values,
-    e.effect.killers.map((k: any) => k.name),
+    e.effect.killers.map((k) => k.name),
   ) &&
   (!f.threshold ||
-    e.effect.killers.every((k: any) => !f.values.includes(k.name) || (k[kind] && k[kind] >= f.threshold!)));
+    e.effect.killers.every((k) => !f.values.includes(k.name) || (!!k[kind] && k[kind] >= f.threshold!)));
 
 /** Does an effect match the filter of the given key? */
-const EFFECT_MATCHERS: Record<CriteriaKey, (effect: any, filter: Criteria) => boolean> = {
+const EFFECT_MATCHERS: Record<CriteriaKey, (entry: FilledEntry, filter: Criteria) => boolean> = {
   elements: (e, f) =>
     !!e.effect.resist &&
     matches(
       f.values,
-      e.effect.resist.map((r: any) => r.name),
+      e.effect.resist.map((r) => r.name),
     ) &&
-    (!f.threshold || e.effect.resist.every((d: any) => !f.values.includes(d.name) || d.percent >= f.threshold!)),
-  buffs: (e, f) =>
-    !!e.effect.statsBuff &&
-    matches(f.values, Object.keys(e.effect.statsBuff)) &&
-    (!f.threshold || f.values.every((stat) => e.effect.statsBuff[stat] >= f.threshold!)),
+    (!f.threshold || e.effect.resist.every((d) => !f.values.includes(d.name) || d.percent >= f.threshold!)),
+  buffs: (e, f) => matchesAmounts(e.effect.statsBuff, f),
   ailments: (e, f) =>
     !!e.effect.resist &&
     matches(
       f.values,
-      e.effect.resist.map((r: any) => r.name),
+      e.effect.resist.map((r) => r.name),
     ),
   physicalKillers: (e, f) => matchesKillers(e, f, 'physical'),
   magicalKillers: (e, f) => matchesKillers(e, f, 'magical'),
-  imperils: (e, f) =>
-    !!e.effect.imperil &&
-    matches(f.values, Object.keys(e.effect.imperil)) &&
-    (!f.threshold || f.values.every((el) => e.effect.imperil[el] >= f.threshold!)),
-  physicalElementDamageBoosts: (e, f) =>
-    !!e.effect.physicalElementDamageBoost &&
-    matches(f.values, Object.keys(e.effect.physicalElementDamageBoost)) &&
-    (!f.threshold || f.values.every((el) => e.effect.physicalElementDamageBoost[el] >= f.threshold!)),
-  magicalElementDamageBoosts: (e, f) =>
-    !!e.effect.magicalElementDamageBoost &&
-    matches(f.values, Object.keys(e.effect.magicalElementDamageBoost)) &&
-    (!f.threshold || f.values.every((el) => e.effect.magicalElementDamageBoost[el] >= f.threshold!)),
-  weaponImperils: (e, f) =>
-    !!e.effect.weaponImperil &&
-    f.values.includes(e.effect.weaponImperil.weaponType) &&
-    (!f.threshold || f.values.every((w) => e.effect.weaponImperil[w] >= f.threshold!)),
-  breaks: (e, f) =>
-    !!e.effect.break &&
-    matches(f.values, Object.keys(e.effect.break)) &&
-    (!f.threshold || f.values.every((stat) => e.effect.break[stat] >= f.threshold!)),
+  imperils: (e, f) => matchesAmounts(e.effect.imperil, f),
+  physicalElementDamageBoosts: (e, f) => matchesAmounts(e.effect.physicalElementDamageBoost, f),
+  magicalElementDamageBoosts: (e, f) => matchesAmounts(e.effect.magicalElementDamageBoost, f),
+  weaponImperils: (e, f) => {
+    // one value for one weapon type, or for a list of them
+    const imperil = e.effect.weaponImperil;
+    if (!imperil || !matches(f.values, [imperil.weaponType].flat())) return false;
+    return !f.threshold || imperil.value >= f.threshold;
+  },
+  breaks: (e, f) => matchesAmounts(e.effect.break, f),
   imbues: (e, f) => !!e.effect.imbue && matches(f.values, e.effect.imbue),
   mitigation: (e, f) =>
-    matches(f.values, Object.keys(e.effect)) && (!f.threshold || f.values.every((m) => e.effect[m] >= f.threshold!)),
+    matches(f.values, Object.keys(e.effect)) &&
+    (!f.threshold || f.values.every((m) => (e.effect[m] as number) >= f.threshold!)),
   racialMitigations: (e, f) =>
     !!e.effect.racialMitigations &&
     matches(f.values, e.effect.racialMitigations.race) &&
-    (!f.threshold || e.effect.racialMitigations.mitigation.every((v: number) => v >= f.threshold!)),
+    (!f.threshold || e.effect.racialMitigations.mitigation.every((v) => v >= f.threshold!)),
   tankAbilities: (e, f) =>
     matches(f.values, Object.keys(e.effect)) ||
     (f.values.includes('physicalAoeCover') && e.effect.aoeCover?.type === 'physical') ||
@@ -491,20 +505,21 @@ const EFFECT_MATCHERS: Record<CriteriaKey, (effect: any, filter: Criteria) => bo
 };
 
 /** The skill itself matches the search: its name, a description, or one of its effects. */
-function mustDisplaySkill(state: UnitSearchState, effects: any[], type: string, skillName?: string): boolean {
+function mustDisplaySkill(state: UnitSearchState, effects: SkillEntry[], type: string, skillName?: string): boolean {
   if (skillName && matchesOneToken(state.searchText, skillName)) return true;
   for (let j = effects.length; j--;) {
     const entry = effects[j];
     if (entry.desc && matchesOneToken(state.searchText, entry.desc)) return true;
     const effect = entry.effect;
     if (!effect) continue;
+    const filled = entry as FilledEntry;
     if (state.types.length > 0 && effect.equipedConditions && matches(effect.equipedConditions, state.types))
       return true;
     for (const key of Object.keys(EFFECT_MATCHERS) as CriteriaKey[]) {
       const filter = state.criteria[key];
-      if (filter.values.length === 0 || !filter.skillTypes.includes(type) || !isTargetShown(filter, entry, type))
+      if (filter.values.length === 0 || !filter.skillTypes.includes(type) || !isTargetShown(filter, filled, type))
         continue;
-      if (EFFECT_MATCHERS[key](entry, filter)) return true;
+      if (EFFECT_MATCHERS[key](filled, filter)) return true;
     }
     for (const random of effect.randomlyUse ?? []) {
       if (mustDisplaySkill(state, random.skill.effects, type)) return true;
@@ -519,8 +534,8 @@ function mustDisplaySkill(state: UnitSearchState, effects: any[], type: string, 
 /** The skill is shown because it chains (or because a multicast skill can cast it). */
 function mustDisplayForChain(
   state: UnitSearchState,
-  skill: any,
-  effects: any[],
+  skill: { chainFamily?: string; chainTag?: boolean },
+  effects: SkillEntry[],
   type: string,
   multicast: string[] = [],
 ): boolean {
@@ -535,7 +550,7 @@ function mustDisplayForChain(
       entry.effect?.damage &&
       chains &&
       filter.skillTypes.includes(type) &&
-      filter.targetAreaTypes.includes(entry.effect.area)
+      filter.targetAreaTypes.includes(entry.effect.area!)
     ) {
       return true;
     }
@@ -569,8 +584,8 @@ export function skillsToDisplay(unit: SkillUnit, state: UnitSearchState): string
         if (!multicast || multicast.time !== filter.multicastCount) continue;
         multicastSkills[skill.id] = unit.actives
           .filter((s) => {
-            if (multicast.excludedSkills?.some((x: any) => x.id === s.id)) return false;
-            return multicast.type.includes('allSkills') || !!multicast.skills?.some((x: any) => s.id === x.id);
+            if (multicast.excludedSkills?.some((x) => x.id === s.id)) return false;
+            return multicast.type.includes('allSkills') || !!multicast.skills?.some((x) => s.id === x.id);
           })
           .map((s) => s.id);
         multicastMagic[skill.id] = ['white', 'green', 'black'].filter((color) =>
@@ -596,9 +611,9 @@ export function skillsToDisplay(unit: SkillUnit, state: UnitSearchState): string
     } else if (mustDisplaySkill(state, active.effects, 'actives', active.name)) result.push(active.id);
   }
   for (const magic of unit.magics) {
-    const multicast = Object.keys(multicastMagic).filter((id) => multicastMagic[id].includes(magic.magic));
+    const multicast = Object.keys(multicastMagic).filter((id) => multicastMagic[id].includes(magic.magic!));
     if (mustDisplayForChain(state, magic, magic.effects, 'actives', multicast)) {
-      if (!chained.includes(magic.magic)) chained.push(magic.magic);
+      if (!chained.includes(magic.magic!)) chained.push(magic.magic!);
       result.push(magic.id);
     } else if (mustDisplaySkill(state, magic.effects, 'actives', magic.name)) result.push(magic.id);
   }
@@ -617,7 +632,7 @@ export function skillsToDisplay(unit: SkillUnit, state: UnitSearchState): string
 
 // --- The text the search box looks into ---
 
-function skillSearchText(skill: any): string {
+function skillSearchText(skill: Skill): string {
   let text = skill.name.toLowerCase();
   for (const entry of skill.effects) {
     if (entry.desc != null) text += `|${entry.desc.toLowerCase()}`;
@@ -665,6 +680,8 @@ export function stateToHash(state: UnitSearchState): string {
 
 export function stateFromHash(hash: string): UnitSearchState {
   const state = defaultState();
+  // the URL can hold anything
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let saved: any;
   try {
     saved = JSON.parse(window.atob(hash));

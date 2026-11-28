@@ -6,9 +6,8 @@ import { UnitSkillTags } from '../unit-skill-tags/unit-skill-tags';
 import { UnitStrangeStats } from '../unit-strange-stats/unit-strange-stats';
 import { ifUsedAfter, unlockLines } from '../unit-skill-model';
 import { Icon } from '../../../shared/components/icon/icon';
+import type { Skill, SkillId } from '../unit-skill-data';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
 
 /** A skill of a unit: its name and costs, what unlocks it, and its effects (which can show other skills). */
 @Component({
@@ -20,11 +19,11 @@ import { STRINGS } from '../../../strings/en';
 export class UnitSkill {
   protected readonly t = STRINGS.unitSkill;
   private readonly context = inject(UnitContext);
-  readonly skill = input.required<any>();
+  readonly skill = input.required<Skill>();
   /** the skills of the unit list what unlocks them; the ones shown inside another skill do not */
   readonly topLevel = input(true);
   /** the skills already shown above this one: a skill that uses itself is only named */
-  readonly already = input<string[]>([]);
+  readonly already = input<SkillId[]>([]);
 
   protected readonly repeated = computed(() => this.already().includes(this.skill().id));
   /** a skill that is available after some turns shows the skill it casts then */

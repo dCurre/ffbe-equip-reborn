@@ -18,7 +18,7 @@
   </span>
 } @else if (effect()?.counterSkill; as counter) {
   <span class="effect"
-    >{{ effect().percent }}{{ t.chanceToCounter }} {{ effect().counterType }} {{ t.attacksWith }}</span
+    >{{ effect()!.percent }}{{ t.chanceToCounter }} {{ effect()!.counterType }} {{ t.attacksWith }}</span
   >
   <div class="subSkill"><app-unit-skill [skill]="counter" [topLevel]="false" [already]="already()" /></div>
 } @else if (effect()?.autoCastedSkill; as cast) {
