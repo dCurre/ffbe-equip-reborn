@@ -153,7 +153,7 @@ describe('unit search', () => {
 
   it('searches the text of the skills of the unit', () => {
     const withSkill = skillUnit('1', 'Rain', {
-      actives: [{ id: 's1', name: 'Slash', effects: [{ desc: 'Increase LB Gauge by 2 to all allies' }] }],
+      actives: [{ id: 's1', name: 'Slash', effects: [{ desc: 'Increase LB Gauge by 2 to all allies', effect: null }] }],
     });
     prepareUnitSearch({ '1': withSkill });
     const ctx = { ...context(), units: { ...units, '1': withSkill } };
@@ -166,7 +166,7 @@ describe('unit search', () => {
     const unit = skillUnit('1', 'Rain', {
       actives: [
         { id: 's1', name: 'Slash', effects: [{ desc: 'Hits hard', effect: { imperil: { fire: 100 }, area: 'ST' } }] },
-        { id: 's2', name: 'Guard', effects: [{ desc: 'Defends' }] },
+        { id: 's2', name: 'Guard', effects: [{ desc: 'Defends', effect: null }] },
       ],
     });
     const state = defaultState();
@@ -174,6 +174,25 @@ describe('unit search', () => {
     expect(skillsToDisplay(unit, state)).toEqual(['s1']);
     state.fullyDisplayedUnits = ['1'];
     expect(skillsToDisplay(unit, state)).toEqual(['s1', 's2', 'lb']);
+  });
+
+  it('shows the skills with an imperil of an asked weapon, alone or in a list, at the threshold', () => {
+    const imperil = (id: string, weaponType: string | string[], value: number) => ({
+      id,
+      name: id,
+      effects: [{ desc: id, effect: { weaponImperil: { weaponType, value }, area: 'ST' } }],
+    });
+    const unit = skillUnit('1', 'Rain', {
+      actives: [imperil('s1', 'spear', 30), imperil('s2', ['sword', 'spear'], 25), imperil('s3', 'gun', 50)],
+    });
+    const state = defaultState();
+    state.criteria.weaponImperils.values = ['spear'];
+    expect(skillsToDisplay(unit, state)).toEqual(['s1', 's2']);
+    state.criteria.weaponImperils.threshold = 30;
+    expect(skillsToDisplay(unit, state)).toEqual(['s1']);
+    state.criteria.weaponImperils.values = ['sword'];
+    state.criteria.weaponImperils.threshold = 20;
+    expect(skillsToDisplay(unit, state)).toEqual(['s2']);
   });
 
   it('writes the filters in the URL and reads them back', () => {

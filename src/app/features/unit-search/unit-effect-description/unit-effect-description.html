@@ -9,8 +9,8 @@
     }
   }
   {{ turns() }}
-  @if (effect().equipedConditions) {
-    <app-unit-equiped-condition [conditions]="effect().equipedConditions" />
+  @if (effect()!.equipedConditions) {
+    <app-unit-equiped-condition [conditions]="effect()!.equipedConditions!" />
   }
 } @else {
   {{ text() }}

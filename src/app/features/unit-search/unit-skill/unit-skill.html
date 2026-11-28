@@ -7,7 +7,7 @@
           >{{ skill().name }}
           @if (!repeated()) {
             @if (skill().equipedConditions) {
-              <span class="condition"><app-unit-equiped-condition [conditions]="skill().equipedConditions" /></span>
+              <span class="condition"><app-unit-equiped-condition [conditions]="skill().equipedConditions!" /></span>
             }
             <app-unit-skill-tags [skill]="shown()" />
           }

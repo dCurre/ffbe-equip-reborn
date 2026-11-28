@@ -2,25 +2,25 @@ import { chainFamilySkillName } from '../../../core/constants/game-ids';
 import { elementList } from '../../../core/constants/base-lists';
 import { typeList } from '../../../core/constants/item-types';
 import type { SkillUnit } from './unit-search-model';
+import type { Effect, SkillEntry, SkillId, SkillRef, Skill } from './unit-skill-data';
 import { STRINGS } from '../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
 
 /** The items by id, to name the items a skill needs to be equipped. */
 export type ItemsById = Readonly<Record<string, { name: string; icon?: string }>>;
 
 /** The kinds of damage of a skill, as the equipment picture that stands for each one. */
-export function damageIcons(effects: any[]): string[] {
+export function damageIcons(effects: SkillEntry[]): string[] {
   const icons: string[] = [];
   for (const { effect } of effects) {
     if (!effect?.damage) continue;
-    const icon = { physical: 'sword', magical: 'rod', hybrid: 'hybrid' }[effect.damage.mechanism as string];
+    const DAMAGE_ICONS: Record<string, string> = { physical: 'sword', magical: 'rod', hybrid: 'hybrid' };
+    const icon = DAMAGE_ICONS[effect.damage.mechanism];
     if (icon && !icons.includes(icon)) icons.push(icon);
   }
   return icons;
 }
 
-export function innateElements(effects: any[]): string[] {
+export function innateElements(effects: SkillEntry[]): string[] {
   const elements: string[] = [];
   for (const { effect } of effects) {
     for (const element of effect?.damage?.elements ?? []) if (!elements.includes(element)) elements.push(element);
@@ -29,7 +29,7 @@ export function innateElements(effects: any[]): string[] {
 }
 
 /** The chain family and the chain tag of a skill. */
-export function chainFamilies(skill: any): { title: string; label: string }[] {
+export function chainFamilies(skill: Pick<Skill, 'chainFamily' | 'chainTag'>): { title: string; label: string }[] {
   const families: { title: string; label: string }[] = [];
   if (skill.chainFamily) {
     families.push({
@@ -42,7 +42,7 @@ export function chainFamilies(skill: any): { title: string; label: string }[] {
 }
 
 /** The stat a damage skill uses when it is not the usual one, and the stat of the monster it damages when that is not the usual one. */
-export function strangeStats(effects: any[]): { stat: string; monsterStat?: string } | null {
+export function strangeStats(effects: SkillEntry[]): { stat: string; monsterStat?: string } | null {
   for (const { effect } of effects) {
     const damage = effect?.damage;
     if (!damage) continue;
@@ -58,18 +58,18 @@ export function strangeStats(effects: any[]): { stat: string; monsterStat?: stri
   return null;
 }
 
-const unlockedBySkill = (skillId: string, effects: any[], name: string): string[] => {
+const unlockedBySkill = (skillId: SkillId, effects: SkillEntry[], name: string): string[] => {
   const lines: string[] = [];
   for (const { effect } of effects) {
     const gain = effect?.gainSkills;
-    if (!gain?.skills.map((s: any) => s.id).includes(skillId)) continue;
+    if (!gain?.skills.map((s) => s.id).includes(skillId)) continue;
     lines.push(`Unlocked by ${name} for ${gain.turns === 0 ? 'current turn' : `${gain.turns} turn(s)`}`);
   }
   return lines;
 };
 
 /** What unlocks a skill: a limit burst or a skill that gives it for some turns, an auto cast, a replaced attack. */
-export function unlockLines(skillId: string, unlockers: string[], unit: SkillUnit): string[] {
+export function unlockLines(skillId: SkillId, unlockers: SkillId[], unit: SkillUnit): string[] {
   const lines: string[] = [];
   for (const id of unlockers) {
     if (id === 'lb') {
@@ -80,7 +80,7 @@ export function unlockLines(skillId: string, unlockers: string[], unit: SkillUni
       lines.push(...unlockedBySkill(skillId, skill.effects, skill.name));
     }
     for (const skill of unit.actives.filter((s) => s.effects[0].effect?.cooldownSkill?.id === id)) {
-      const cooldown = skill.effects[0].effect.cooldownSkill;
+      const cooldown = skill.effects[0].effect!.cooldownSkill!;
       lines.push(...unlockedBySkill(skillId, cooldown.effects, cooldown.name));
     }
     for (const skill of unit.passives.filter((s) => s.id === id)) {
@@ -93,12 +93,11 @@ export function unlockLines(skillId: string, unlockers: string[], unit: SkillUni
   return lines;
 }
 
-export function ifUsedAfter(skills: any[], unit: SkillUnit): string {
-  const names = skills
-    .map((s) => s.id)
-    .map((id) => unit.actives.find((s) => s.id === id)?.name ?? 'unknown skill')
-    .join(', ');
-  return `If used after ${names}`;
+export function ifUsedAfter(skills: SkillRef[], unit: SkillUnit): string {
+  const own = [...unit.actives, ...unit.magics];
+  // the ids are numbers here and strings in the lists of the unit; a skill the unit does not list has the name of the reference
+  const names = skills.map(({ id, name }) => own.find((skill) => skill.id === String(id))?.name ?? name);
+  return `If used after ${[...new Set(names)].join(', ')}`;
 }
 
 const TARGETS: Record<string, Record<string, string>> = {
@@ -109,18 +108,18 @@ const TARGETS: Record<string, Record<string, string>> = {
   ANY: { ST: ' to one target', AOE: ' to all allies or enemies' },
 };
 
-export function turnsAndTargets(effect: any): string {
-  const target = TARGETS[effect.target];
+export function turnsAndTargets(effect: Effect): string {
+  const target = TARGETS[effect.target ?? ''];
   return (
     (effect.turns ? ` for ${effect.turns} turns` : '') +
-    (target ? (effect.target === 'SELF' ? target[''] : (target[effect.area] ?? '')) : '')
+    (target ? (effect.target === 'SELF' ? target[''] : (target[effect.area!] ?? '')) : '')
   );
 }
 
 /** The resistances an effect gives, grouped by value; each one is an element or an ailment. */
-export function resistGroups(effect: any): { value: string; resists: { name: string; element: boolean }[] }[] {
+export function resistGroups(effect: Effect): { value: string; resists: { name: string; element: boolean }[] }[] {
   const byValue: Record<string, string[]> = {};
-  for (const resist of effect.resist) (byValue[resist.percent] ??= []).push(resist.name);
+  for (const resist of effect.resist!) (byValue[resist.percent] ??= []).push(resist.name);
   return Object.keys(byValue)
     .sort()
     .map((value) => ({
@@ -132,12 +131,12 @@ export function resistGroups(effect: any): { value: string; resists: { name: str
 export type ConditionPart = { type: string } | { element: string } | { items: { name: string; icon?: string }[] };
 
 /** What a skill needs to be equipped: a type of equipment, an element, or one of some items. */
-export function conditionParts(conditions: any[], itemsById: ItemsById): ConditionPart[] {
+export function conditionParts(conditions: (string | string[])[], itemsById: ItemsById): ConditionPart[] {
   const item = (id: string): { name: string; icon?: string } => itemsById[`${id}-1`] ?? itemsById[id];
   return conditions.map((condition) => {
+    if (Array.isArray(condition)) return { items: condition.map((id) => item(id)) };
     if (typeList.includes(condition)) return { type: condition };
     if (elementList.includes(condition)) return { element: condition };
-    if (Array.isArray(condition)) return { items: condition.map((id: string) => item(id)) };
     return { items: [itemsById[condition]] };
   });
 }
