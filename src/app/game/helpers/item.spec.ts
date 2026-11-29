@@ -1,7 +1,16 @@
 import { isAccessAllowed } from '../components/item-access/item-access';
 import { itemEffects } from './item-effects';
 import { itemStats } from './item-stats';
-import { buildSearchString, calculateValue, containsText, filterItems, Item, searchTokens, sortItems } from './item';
+import {
+  buildSearchString,
+  calculateValue,
+  containsText,
+  exclusiveHands,
+  filterItems,
+  Item,
+  searchTokens,
+  sortItems,
+} from './item';
 import { cardsAsItems, VisionCard } from './vision-cards';
 
 const units = {
@@ -52,6 +61,29 @@ describe('item filters', () => {
   it('keeps the items that have the stat, and sorts by its value', () => {
     const found = filterItems(all, { stat: 'atk', showNotReleasedYet: true });
     expect(sortItems(found).map((i) => i.id)).toEqual(['3', '1']);
+  });
+
+  it('does not give a two-handed weapon every stat of the additional filter', () => {
+    const bow = item('4', 'Long Bow', { special: ['twoHanded'], accuracy: 50 });
+    const orb = item('5', 'Summoner Orb', { evoMag: 10, evokeDamageBoost: { all: 20 } });
+    const ring = item('6', 'Aim Ring', { singleWielding: { accuracy: 25 } });
+    const kept = (stat: string) => filterItems([bow, orb, ring], { additionalStats: [stat] }).map((i) => i.id);
+    expect(kept('evoMag')).toEqual(['5']);
+    expect(kept('evokeDamageBoost')).toEqual(['5']);
+    expect(kept('accuracy')).toEqual(['4', '6']);
+    expect(kept('twoHanded')).toEqual(['4']);
+  });
+
+  it('keeps for one hand only the weapons that are not two-handed', () => {
+    const bow = item('4', 'Long Bow', { type: 'bow', special: ['twoHanded'] });
+    const ring = item('5', 'Ring', { type: 'accessory' });
+    expect(filterItems([sword, bow, ring], { additionalStats: ['oneHanded'] }).map((i) => i.id)).toEqual(['1']);
+  });
+
+  it('turns one hand off when two hands is chosen, and the other way round', () => {
+    expect(exclusiveHands(['atk', 'oneHanded'], ['atk', 'oneHanded', 'twoHanded'])).toEqual(['atk', 'twoHanded']);
+    expect(exclusiveHands(['twoHanded'], ['twoHanded', 'oneHanded'])).toEqual(['oneHanded']);
+    expect(exclusiveHands(['atk', 'oneHanded'], ['oneHanded'])).toEqual(['oneHanded']);
   });
 
   it('filters by type, element and access', () => {

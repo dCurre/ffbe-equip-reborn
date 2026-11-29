@@ -21,7 +21,15 @@ import {
   typeListLiterals,
   weaponList,
 } from '../../../core/constants/item-types';
-import { Item, ItemQuery, filterItems, sortItems, searchTokens, buildSearchString } from '../../game/helpers/item';
+import {
+  Item,
+  ItemQuery,
+  exclusiveHands,
+  filterItems,
+  sortItems,
+  searchTokens,
+  buildSearchString,
+} from '../../game/helpers/item';
 import { TargetUnitPanel } from './target-unit-panel/target-unit-panel';
 import type { UnitData } from '../../game/models/unit.model';
 import { ItemLine } from '../../game/components/item-line/item-line';
@@ -185,10 +193,17 @@ export class Encyclopedia {
   }));
   protected readonly accessChoices: Choice[] = ACCESS_FILTERS;
   protected readonly additionalStatChoices: Choice[] = [
-    ...[...baseStats, 'twoHanded'].map((value) => ({ value, tooltip: value.toUpperCase() })),
+    ...baseStats.map((value) => ({ value, tooltip: value.toUpperCase() })),
+    { value: 'oneHanded', tooltip: 'One-handed weapons' },
+    { value: 'twoHanded', tooltip: 'Two-handed weapons' },
     { value: 'lbDamage', tooltip: 'Increase LB damage' },
-    { value: 'evoMag', tooltip: 'Increase Esper (evocation) summon damage' },
+    { value: 'evoMag', tooltip: 'Increase EVO MAG' },
+    { value: 'evokeDamageBoost', tooltip: 'Increase Esper and evoke damage' },
+    { value: 'accuracy', tooltip: 'Increase accuracy' },
   ];
+  protected pickAdditionalStats(selected: readonly string[]): void {
+    this.additionalStat.set(exclusiveHands(this.additionalStat(), selected));
+  }
   protected readonly elementsConnector = connector('elements');
   protected readonly ailmentsConnector = connector('ailments');
   protected readonly killersConnector = connector('killers');
