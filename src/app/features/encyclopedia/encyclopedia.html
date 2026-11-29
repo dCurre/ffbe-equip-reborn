@@ -76,7 +76,12 @@
                 [clearable]="additionalStat().length > 0"
                 (cleared)="additionalStat.set([])"
               />
-              <app-choice-group [choices]="additionalStatChoices" iconType="stat" [(selected)]="additionalStat" />
+              <app-choice-group
+                [choices]="additionalStatChoices"
+                iconType="stat"
+                [selected]="additionalStat()"
+                (selectedChange)="pickAdditionalStats($event)"
+              />
             </app-panel>
           }
           @if (tab() === 'effects') {

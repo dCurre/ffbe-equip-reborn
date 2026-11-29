@@ -1,5 +1,5 @@
 import { isExclusiveUnit } from '../../../core/builder/item-conditions';
-import { accessList, typeListWithEsper } from '../../../core/constants/item-types';
+import { accessList, typeListWithEsper, weaponList } from '../../../core/constants/item-types';
 import { ailmentList, baseStats, elementList } from '../../../core/constants/base-lists';
 import { itemStats } from './item-stats';
 
@@ -132,12 +132,18 @@ export function hasStat(stat: string, item: Item): boolean {
     item['staticStats']?.[stat] ||
     (stat === 'inflict' && (item['element'] || item['ailments'] || item['killers'])) ||
     (stat === 'resist' && item['resist']) ||
-    isTwoHanded(item)
+    // many items give accuracy only with one weapon
+    (stat === 'accuracy' && (item['singleWielding']?.accuracy || item['singleWieldingOneHanded']?.accuracy)) ||
+    (stat === 'twoHanded' && isTwoHanded(item)) ||
+    (stat === 'oneHanded' && weaponList.includes(item.type) && !isTwoHanded(item))
   );
 }
 
-export function hasStats(additional: readonly string[], item: Item): boolean {
-  return additional.every((stat) => item[stat] || item[stat + '%'] || (stat === 'twoHanded' && isTwoHanded(item)));
+/** The additional filters after a click: one hand and two hands cannot both be on, the one just chosen stays. */
+export function exclusiveHands(before: readonly string[], after: readonly string[]): string[] {
+  const added = after.find((stat) => !before.includes(stat));
+  const other = added === 'oneHanded' ? 'twoHanded' : added === 'twoHanded' ? 'oneHanded' : '';
+  return after.filter((stat) => stat !== other);
 }
 
 /** The filters a page applies; an empty list means "no filter". */
