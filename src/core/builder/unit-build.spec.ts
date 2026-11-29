@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the items and units are cut down to what each test needs */
 import { describe, expect, it } from 'vitest';
-import { UnitBuild } from './unit-build';
-import { UnitForm } from './unit-form';
+import { UnitBuild } from './unit-build.js';
+import { UnitForm } from './unit-form.js';
 
 const stats = (value: number) => ({ hp: value, mp: value, atk: value, def: value, mag: value, spr: value });
 

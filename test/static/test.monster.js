@@ -85,9 +85,8 @@ describe('getChainMult', () => {
 
     it('is capped at 6 also with dual wield mastery (starts from 8)', () => {
         const unitBuild = makeUnitBuild(ctx, {});
-        unitBuild.unit.skills = [{ improvedTDW: true }];
-        const twoWeapons = [{ type: 'sword' }, { type: 'sword' }];
-        assert.equal(ctx.getChainMult(unitBuild, twoWeapons), 6);
-        assert.equal(ctx.getChainMult(unitBuild, [{ type: 'sword' }, { type: 'lightShield' }]), 4); // shield: not dual wielding
+        const mastery = { improvedTDW: true }; // a passive of the unit: it comes after the items
+        assert.equal(ctx.getChainMult(unitBuild, [{ type: 'sword' }, { type: 'sword' }, mastery]), 6);
+        assert.equal(ctx.getChainMult(unitBuild, [{ type: 'sword' }, { type: 'lightShield' }, mastery]), 4); // shield: not dual wielding
     });
 });

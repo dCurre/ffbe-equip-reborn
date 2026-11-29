@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getOwnedCardNumber } from './item-ownership';
+import { getOwnedCardNumber } from './item-ownership.js';
 
 /** The parts of the storage that the ownership of a card reads. */
 const storage = (inventory: Record<string, unknown>, used: Record<string, number> = {}) =>

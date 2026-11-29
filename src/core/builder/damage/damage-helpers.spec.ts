@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addItemKillers, emptyKillerByRace } from './damage-helpers';
+import { addItemKillers, emptyKillerByRace } from './damage-helpers.js';
 
 const enemy = { races: ['beast'] };
 const item = (killers: object[], limitKillers?: object[]) => ({ killers, limitKillers });
