@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trustUnitIds } from './trust-units';
+import { trustUnitIds } from './trust-units.js';
 
 describe('the units whose TMR and STMR a unit uses', () => {
   it('a unit uses its own', () => {
