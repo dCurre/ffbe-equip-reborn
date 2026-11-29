@@ -10,7 +10,6 @@ import {
   initialOf,
   RarityParts,
   rarityParts,
-  shownMaxRarity,
   sortByRarity,
   TrustItem,
   unitImage,
@@ -72,7 +71,7 @@ export function buildCard(unit: GameUnit, data: CardData): Card {
     unit,
     classes,
     image: unitImage(unit, owned),
-    rarity: rarityParts(unit.min_rarity, shownMaxRarity(unit)),
+    rarity: rarityParts(unit.min_rarity, unit.max_rarity),
     timeLimited,
     name: unit.name,
     nv: owned?.nv ?? 0,
@@ -96,7 +95,7 @@ export function buildCard(unit: GameUnit, data: CardData): Card {
 export function rarityGroups(units: readonly GameUnit[], card: (unit: GameUnit) => Card): Group[] {
   const groups: Group[] = [];
   for (const unit of sortByRarity(units)) {
-    const max = shownMaxRarity(unit);
+    const max = unit.max_rarity;
     const id = `rarity-${unit.min_rarity}-of-${max}`;
     let group = groups[groups.length - 1];
     if (group?.id !== id) {

@@ -152,7 +152,7 @@ describe('unit model', () => {
       unit('c', '5', '6'),
       unit('d', '5', 'NV', { braveShift: 'shifted' }),
       unit('e', '4', 'NV'),
-      unit('f', '3', '7', { unreleased7Star: true }),
+      unit('f', '3', '6'),
     ];
     expect(sortByRarity(list).map((u) => u.id)).toEqual(['d', 'e', 'b', 'c', 'a', 'f']);
   });

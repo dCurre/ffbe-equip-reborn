@@ -7,7 +7,7 @@ import { formulaToString } from '../../../../core/formula/formula-text';
 import { chooseGoal, int } from '../shared/build-inputs';
 import type { CustomGoal } from '../shared/custom-goal';
 import { StatePanel } from '../shared/state-panel';
-import { NumberField } from '../../../shared/components/number-field/number-field';
+import { NumberField, withinLimits } from '../../../shared/components/number-field/number-field';
 import { Icon } from '../../../shared/components/icon/icon';
 import { STRINGS } from '../../../strings/en';
 
@@ -34,6 +34,7 @@ export class GoalPanel extends StatePanel {
   readonly customGoal = input.required<CustomGoal>();
 
   protected readonly elements = elementList;
+  protected readonly withinLimits = withinLimits;
   /** The goals for the select: the picture, and a tag for what each one is (damage, stat, limit burst, skill...). */
   protected readonly goalChoices = computed<RichOption[]>(() =>
     this.s.goalOptions().map((option) => {

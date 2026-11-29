@@ -3,6 +3,7 @@ import {
   filterUnits,
   hasSearch,
   prepareUnitSearch,
+  sameSearch,
   SearchContext,
   SearchUnit,
   skillsToDisplay,
@@ -116,6 +117,12 @@ describe('unit search', () => {
     expect(ids(state)).toEqual(['2']);
     state.criteria.imperils.targetAreaTypes = ['SELF'];
     expect(ids(state)).toEqual([]);
+  });
+
+  it('is the same search when only the opened skills change', () => {
+    const state = defaultState();
+    expect(sameSearch(state, { ...state, fullyDisplayedUnits: ['1'] })).toBe(true);
+    expect(sameSearch(state, { ...state, searchText: 'fire' })).toBe(false);
   });
 
   it('needs the threshold', () => {

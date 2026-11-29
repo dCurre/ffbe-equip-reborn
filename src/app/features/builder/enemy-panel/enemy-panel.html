@@ -13,7 +13,7 @@
       @for (stat of stats; track stat) {
         <app-input-group [label]="stat.toUpperCase()">
           <app-number-field
-            [min]="0"
+            [min]="stat === 'def' || stat === 'spr' ? 1 : 0"
             placeholder="100"
             [title]="'Base ' + stat.toUpperCase()"
             [value]="s.monster()[stat]"
@@ -21,6 +21,7 @@
           />
           <app-number-field
             [min]="0"
+            [max]="99"
             withIcon
             suffix="%"
             tone="debuff"
