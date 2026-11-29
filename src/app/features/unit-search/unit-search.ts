@@ -50,6 +50,7 @@ import {
   filterUnits,
   hasSearch,
   prepareUnitSearch,
+  sameSearch,
   Result,
   SearchContext,
   SearchUnit,
@@ -377,8 +378,10 @@ export class UnitSearch {
     released: this.released(),
     owned: this.loggedIn() ? this.inventory.units() : undefined,
   }));
+  /** the state the results come from: they are not searched again (back to the first page) when skills are opened */
+  private readonly search = computed(() => this.state(), { equal: sameSearch });
   protected readonly results = computed<Result[]>(() =>
-    this.ready() && hasSearch(this.state()) ? sortResults(filterUnits(this.state(), this.context()), this.state()) : [],
+    this.ready() && hasSearch(this.search()) ? sortResults(filterUnits(this.search(), this.context()), this.search()) : [],
   );
   private readonly limit = linkedSignal<Result[], number>({ source: this.results, computation: () => PAGE_SIZE });
   /** the results shown so far: more come as the page is scrolled */

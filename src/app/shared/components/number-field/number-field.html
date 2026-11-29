@@ -7,8 +7,9 @@
   [attr.aria-label]="title() || null"
   [disabled]="disabled()"
   [min]="min()"
+  [max]="max()"
   [value]="value()"
-  (input)="value.set($any($event.target).value)"
+  (input)="typed($any($event.target))"
 />
 @if (title()) {
   <span class="tip" role="tooltip">{{ title() }}</span>

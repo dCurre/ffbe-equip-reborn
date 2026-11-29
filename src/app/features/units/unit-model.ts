@@ -9,7 +9,6 @@ import { rarityPictureId } from '../../shared/helpers/unit-picture';
 
 /** A unit of `units.json`. */
 export interface GameUnit extends UnitData {
-  unreleased7Star?: boolean;
   /** Added from `releasedUnits.json`: how the unit is obtained (`event` = time limited). */
   summon_type?: string;
 }
@@ -19,9 +18,6 @@ export interface TrustItem extends Item {
   tmrUnit?: string;
   stmrUnit?: string;
 }
-
-/** The max rarity shown: a 7* that is not released yet counts as a 6*. */
-export const shownMaxRarity = (unit: GameUnit): Rarity =>(unit.unreleased7Star ? '6' : unit.max_rarity);
 
 /** A rarity to draw: an NV / NVA crystal picture, then the stars (`filled` of the base, up to `total` with empty ones). */
 export interface RarityParts {
@@ -43,10 +39,7 @@ export function unitImage(unit: GameUnit, owned: OwnedUnit | undefined): string 
   return `img/units/unit_icon_${rarityPictureId(unit.id, shown)}.png`;
 }
 
-const rarityValue = (unit: GameUnit): number => {
-  const max = unit.max_rarity === 'NV' ? 8 : Number(unit.max_rarity);
-  return max === 7 && unit.unreleased7Star ? 6 : max;
-};
+const rarityValue = (unit: GameUnit): number => (unit.max_rarity === 'NV' ? 8 : Number(unit.max_rarity));
 
 export function sortByRarity(units: readonly GameUnit[]): GameUnit[] {
   return [...units].sort((a, b) => {
@@ -145,7 +138,7 @@ export function collectionStats(units: readonly GameUnit[], owned: OwnedUnits): 
       continue;
     }
     if (!['3', '4', '5'].includes(String(unit.min_rarity))) continue;
-    const sevenStar = String(shownMaxRarity(unit)) === '7';
+    const sevenStar = String(unit.max_rarity) === '7';
     for (const group of groups) {
       add(group, unit, mine, sevenStar);
       if (isNVA(unit)) addNv(group, 'NVA', mine);
@@ -229,9 +222,9 @@ export function addOne(
 export const canRemove = (unit: GameUnit, mine: OwnedUnit | undefined): boolean =>
   !!mine && (isNV(unit) ? (mine.nv ?? 0) : totalCopies(mine)) >= 1;
 
-/** A unit with a released 7★ can be awakened while a base copy is owned. */
+/** A unit with a 7★ can be awakened while a base copy is owned. */
 export const canAwaken = (unit: GameUnit, mine: OwnedUnit | undefined): boolean =>
-  !unit.unreleased7Star && unit.max_rarity === '7' && (mine?.number ?? 0) >= 1;
+  unit.max_rarity === '7' && (mine?.number ?? 0) >= 1;
 
 /**
  * One copy less (the reverse of `addOne`): the TMR / STMR still to farm cannot be more than the copies left minus the ones
@@ -379,9 +372,9 @@ export function copiesByRarity(unit: GameUnit, mine: OwnedUnit | undefined): Rar
   const list: RarityCopies[] = [];
   if (!isNV(unit)) {
     const base = baseCopies(unit, mine);
-    const top = max === 'NV' ? 6 : Math.min(6, Number(shownMaxRarity(unit)));
+    const top = max === 'NV' ? 6 : Math.min(6, Number(max));
     for (let rarity = Number(unit.min_rarity); rarity <= top; rarity++) list.push({ rarity: String(rarity), count: base[rarity] ?? 0 });
-    if (max === 'NV' || (max === '7' && !unit.unreleased7Star)) list.push({ rarity: '7', count: mine?.sevenStar ?? 0 });
+    if (max === 'NV' || max === '7') list.push({ rarity: '7', count: mine?.sevenStar ?? 0 });
   }
   if (max === 'NV') {
     exCounts(mine).forEach((count, ex) => list.push({ rarity: 'NV', count, ex }));

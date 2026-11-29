@@ -3,7 +3,7 @@ import { isNV, roleList } from '../../../core/constants/unit-restrictions';
 import { Choice } from '../../shared/components/choice-group/choice-group';
 import { iconInfo } from '../../shared/components/icon/icon-map';
 import { isOwned, OwnedUnit } from '../../shared/services/inventory';
-import { exCounts, GameUnit, initialOf, shownMaxRarity } from './unit-model';
+import { exCounts, GameUnit, initialOf } from './unit-model';
 
 /** The value of the NV+ choice of the rarity filter (it is no group: see `passes`). */
 const NV_PLUS = 'NV+';
@@ -71,7 +71,7 @@ export class UnitFilters {
     this.baseRarities = computed(() => inOrder(released().map((unit) => String(unit.min_rarity))));
     this.maxRarities = computed(() =>
       inOrder([
-        ...released().map((unit) => String(shownMaxRarity(unit))),
+        ...released().map((unit) => String(unit.max_rarity)),
         ...(released().some((unit) => unit.nvPlus) ? [NV_PLUS] : []),
       ]),
     );
@@ -115,7 +115,7 @@ export class UnitFilters {
     if (bases.length && !bases.includes(String(unit.min_rarity))) return false;
     // "NV+" is not a max of its own (the NV+ units have NV as max): it picks them
     const maxes = this.selectedMax();
-    if (maxes.length && !maxes.includes(String(shownMaxRarity(unit))) && !(maxes.includes(NV_PLUS) && unit.nvPlus))
+    if (maxes.length && !maxes.includes(String(unit.max_rarity)) && !(maxes.includes(NV_PLUS) && unit.nvPlus))
       return false;
     const roles = this.selectedRoles();
     if (roles.length && !roles.some((role) => unit.roles?.includes(role))) return false;

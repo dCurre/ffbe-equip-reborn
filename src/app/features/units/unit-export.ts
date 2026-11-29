@@ -1,5 +1,5 @@
 import type { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
-import { GameUnit, shownMaxRarity, sortByRarity } from './unit-model';
+import { GameUnit, sortByRarity } from './unit-model';
 
 /** The TMR and STMR farmed, by unit id. */
 export interface FarmedTrust {
@@ -23,7 +23,7 @@ export function collectionCsv(units: readonly GameUnit[], owned: OwnedUnits, { t
     const mine = owned[unit.id];
     if (!mine) continue;
     csv +=
-      `"${unit.id}";"${unit.name}";${unit.min_rarity};${shownMaxRarity(unit)};${mine.number};${mine.sevenStar ?? 0};` +
+      `"${unit.id}";"${unit.name}";${unit.min_rarity};${unit.max_rarity};${mine.number};${mine.sevenStar ?? 0};` +
       `${tmr[unit.id] ?? 0};${stmr[unit.id] ?? 0};${mine.farmable};${mine.farmableStmr ?? 0}\n`;
   }
   return csv;

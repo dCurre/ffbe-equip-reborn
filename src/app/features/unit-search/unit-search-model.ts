@@ -433,6 +433,13 @@ export function hasSearch(state: UnitSearchState): boolean {
   );
 }
 
+/** Whether two states give the same results: opening all the skills of a unit only changes how it is drawn. */
+export function sameSearch(a: UnitSearchState, b: UnitSearchState): boolean {
+  return (Object.keys(b) as (keyof UnitSearchState)[]).every(
+    (key) => key === 'fullyDisplayedUnits' || a[key] === b[key],
+  );
+}
+
 // --- Which skills of a unit are shown ---
 
 const matchesOneToken = (text: string, skillText: string): boolean =>

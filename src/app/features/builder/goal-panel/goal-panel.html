@@ -50,7 +50,7 @@
           min="0"
           class="short"
           [value]="s.stack()"
-          (input)="s.stack.set($any($event.target).value); s.refresh()"
+          (input)="s.stack.set(withinLimits($any($event.target), 0)); s.refresh()"
         />
       </label>
     }
