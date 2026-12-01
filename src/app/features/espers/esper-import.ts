@@ -24,7 +24,7 @@ export interface ImportedEsper {
 
 export const isEsperFile = (data: unknown): data is ImportedEsper[] =>
   Array.isArray(data) &&
-  data.length <= 20 &&
+  data.length <= 99 && // a bound only: the ids have two characters at most
   data.every(
     (e) =>
       typeof e?.id === 'string' &&

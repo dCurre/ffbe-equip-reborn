@@ -6,8 +6,10 @@ import {
   consumablesFromSaveFile,
   espersFromSave,
   hasFavourites,
+  hasInventory,
   hasTrustProgress,
   itemsFromSave,
+  keepMissingParts,
   toSiteIds,
   unitsFromSave,
 } from './save-import';
@@ -97,6 +99,42 @@ describe('detectImportKind', () => {
     const table = { same: ['100000102'], other: { '800000105': '100000105' } };
     const entries = [{ id: '100000102' }, { id: '800000105' }, { id: '401008507' }];
     expect(toSiteIds(entries, table)).toEqual({ known: [{ id: '100000102' }, { id: '100000105' }], unknown: 1 });
+  });
+
+  it('takes a list with every Esper', () => {
+    const espers = Array.from({ length: 21 }, (_, i) => ({ id: String(i + 1), rarity: 1, level: 1, board: '' }));
+    expect(detectImportKind(espers)).toBe('espers');
+  });
+
+  it('keeps what the site has of the parts of the inventory a save does not have', () => {
+    // 1 a sword, 2 a materia, 3 a vision card
+    const data = [
+      { id: '1', type: 'sword' },
+      { id: '2', type: 'materia' },
+    ];
+    const site = {
+      '1': 3,
+      '2': 4,
+      '3': 1,
+      enchantments: { '1': [['atk_15']] },
+      visionCardsLevels: { '3': [7] },
+    };
+    const empty = () => ({ enchantments: {}, visionCardsLevels: {} });
+    const keep = (save: object, imported: object = empty()) =>
+      keepMissingParts({ roster: [], ...save }, imported as never, site, data, [{ id: '3' }]);
+
+    expect(hasInventory({ roster: [] })).toBe(false);
+    expect(hasInventory({ roster: [], vision_cards: [] })).toBe(true);
+    expect(keep({})).toEqual(site);
+    // empty parts are parts: they erase
+    const all = { inventory: { equipment: [], items: [] }, vision_cards: [], exvius_equipment_growth: { items: {} } };
+    expect(keep(all)).toEqual(empty());
+    // only the equipment: the enhanced copy of the site is added to the new count
+    expect(keep({ inventory: { equipment: [] } }, { '1': 5, ...empty() })).toEqual({ ...site, '1': 6 });
+    // only the vision cards, none owned: the rest stays
+    expect(keep({ vision_cards: [] })).toEqual({ '1': 3, '2': 4, enchantments: site.enchantments, visionCardsLevels: {} });
+    // only the enhanced copies, none left: the plain copies stay
+    expect(keep({ exvius_equipment_growth: { items: {} } })).toEqual({ ...site, '1': 2, enchantments: {} });
   });
 
   it('tells an empty list and what is not a list of the game', () => {

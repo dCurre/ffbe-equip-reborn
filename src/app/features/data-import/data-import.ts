@@ -34,7 +34,9 @@ import {
   hasFavourites,
   hasTrustProgress,
   GameIds,
+  hasInventory,
   itemsFromSave,
+  keepMissingParts,
   toSiteIds,
   unitsFromSave,
 } from './save-import';
@@ -113,7 +115,7 @@ export class DataImport {
   protected readonly busy = signal(false);
   protected readonly loggedIn = computed(() => this.userData.loggedIn());
   /** the account is read: what is imported replaces what the user has */
-  protected readonly canImport = computed(() => this.loggedIn() && this.inventory.status() !== 'loading');
+  protected readonly canImport = computed(() => this.loggedIn() && this.inventory.status() === 'loaded');
   /** the description of the kind of file chosen */
   protected readonly found = computed(() => (this.kind() ? KINDS[this.kind()!] : null));
 
@@ -239,11 +241,23 @@ export class DataImport {
         }
         this.pendingEspers = espersFromSave(save);
         recap.push({ ...this.espersLine(this.pendingEspers), source: 'beasts' });
-        const items = toSiteIds(itemsFromSave(save), this.gameIds!.items);
-        recap.push({ ...this.readInventory(items.known, items.unknown), source: 'inventory, vision_cards' });
-        const consumables = consumablesFromSaveFile(save);
-        this.pendingConsumables = consumablesFromFile(consumables);
-        recap.push({ label: STRINGS.dataImport.consumables, found: consumables.length, ignored: 0, source: 'inventory' });
+        // a section the save does not have is not imported: what the site has of it stays
+        if (hasInventory(save)) {
+          const items = toSiteIds(itemsFromSave(save), this.gameIds!.items);
+          recap.push({ ...this.readInventory(items.known, items.unknown), source: 'inventory, vision_cards' });
+          this.pendingInventory = keepMissingParts(
+            save,
+            this.pendingInventory!,
+            this.inventory.items(),
+            this.items as unknown as Item[],
+            this.cardList,
+          );
+        }
+        if (save.inventory?.items != null) {
+          const consumables = consumablesFromSaveFile(save);
+          this.pendingConsumables = consumablesFromFile(consumables);
+          recap.push({ label: STRINGS.dataImport.consumables, found: consumables.length, ignored: 0, source: 'inventory' });
+        }
         this.pendingCleared = clearedFromSave(save);
         const stages = this.pendingCleared.length;
         recap.push({ label: STRINGS.dataImport.completedStages, found: stages, ignored: 0, source: 'progress' });
