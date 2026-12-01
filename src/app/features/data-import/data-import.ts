@@ -26,10 +26,13 @@ import { consumablesFromFile, ImportedUnit, importUnits } from '../units/unit-im
 import { GameUnit, TrustItem } from '../units/unit-model';
 import { detectImportKind, ImportKind } from './import-kind';
 import {
+  challengesFromSave,
   clearedFromSave,
   consumablesFromSaveFile,
   espersFromSave,
   GameSave,
+  hasFavourites,
+  hasTrustProgress,
   itemsFromSave,
   unitsFromSave,
 } from './save-import';
@@ -71,7 +74,7 @@ const KINDS: Record<ImportKind, KindInfo> = {
     heading: STRINGS.dataImport.fullSave,
     text: STRINGS.dataImport.saveOfFfbeOffline,
     warning:
-      'It will override your unit collection, consumables, inventory, Espers and completed stages (if the save has any) on FFBE Equip Reborn',
+      'It will override your unit collection, consumables, inventory, Espers, completed stages and completed missions (if the save has any) on FFBE Equip Reborn',
   },
   espers: {
     heading: STRINGS.dataImport.espers,
@@ -127,6 +130,7 @@ export class DataImport {
   private pendingInventory: ReturnType<typeof importInventory>['inventory'] | null = null;
   private pendingEspers: ImportedEsper[] | null = null;
   private pendingCleared: number[] | null = null;
+  private pendingChallenges: Record<string, number[]> | null = null;
 
   private async loadGameData(kind: ImportKind): Promise<void> {
     if ((kind === 'units' || kind === 'save') && !this.units) {
@@ -178,6 +182,7 @@ export class DataImport {
     this.kind.set(null);
     this.pendingUnits = this.pendingConsumables = this.pendingInventory = this.pendingEspers = null;
     this.pendingCleared = null;
+    this.pendingChallenges = null;
     this.recap.set([]);
     this.done.set(false);
   }
@@ -206,17 +211,25 @@ export class DataImport {
     switch (kind) {
       case 'units':
         recap.push(this.readUnits(data as never));
+        // the unit file says nothing of the favourites: the ones of the site stay
+        for (const [id, unit] of Object.entries(this.pendingUnits ?? {})) {
+          if (this.inventory.units()[id]?.favourite) unit.favourite = true;
+        }
         break;
       case 'save': {
         const save = data as GameSave;
         recap.push({ ...this.readUnits(unitsFromSave(save)), source: 'roster' });
-        // the save has no TMR / STMR progress: what the site already knows of it stays (never above the copies owned)
+        const trusted = hasTrustProgress(save);
+        // without TMR / STMR progress in the save, what the site already knows of it stays (never above the copies owned)
         for (const [id, unit] of Object.entries(this.pendingUnits ?? {})) {
           const old = this.inventory.units()[id];
-          const copies = totalCopies(unit);
-          unit.farmable = Math.min(old?.farmable ?? 0, copies);
-          if (unit.farmableStmr !== undefined) unit.farmableStmr = Math.min(old?.farmableStmr ?? 0, copies);
+          if (!trusted) {
+            const copies = totalCopies(unit);
+            unit.farmable = Math.min(old?.farmable ?? 0, copies);
+            if (unit.farmableStmr !== undefined) unit.farmableStmr = Math.min(old?.farmableStmr ?? 0, copies);
+          }
           if (old?.tmrMoogles) unit.tmrMoogles = old.tmrMoogles;
+          if (!hasFavourites(save) && old?.favourite) unit.favourite = true;
         }
         this.pendingEspers = espersFromSave(save);
         recap.push({ ...this.espersLine(this.pendingEspers), source: 'beasts' });
@@ -227,6 +240,9 @@ export class DataImport {
         this.pendingCleared = clearedFromSave(save);
         const stages = this.pendingCleared.length;
         recap.push({ label: STRINGS.dataImport.completedStages, found: stages, ignored: 0, source: 'progress' });
+        this.pendingChallenges = challengesFromSave(save);
+        const objectives = Object.values(this.pendingChallenges).reduce((sum, done) => sum + done.length, 0);
+        recap.push({ label: STRINGS.dataImport.completedMissions, found: objectives, ignored: 0, source: 'progress' });
         break;
       }
       case 'consumables':
@@ -292,6 +308,13 @@ export class DataImport {
       steps.push({
         text: STRINGS.dataImport.savingYourCompletedStages,
         work: () => this.userData.write('clearedMissions', cleared),
+      });
+    }
+    const challenges = this.pendingChallenges;
+    if (all && challenges && Object.keys(challenges).length) {
+      steps.push({
+        text: STRINGS.dataImport.savingYourCompletedMissions,
+        work: () => this.userData.write('clearedChallenges', challenges),
       });
     }
     return steps;

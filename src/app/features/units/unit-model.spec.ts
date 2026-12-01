@@ -16,11 +16,12 @@ import {
   parseMoogles,
   rarityParts,
   canRemove,
-  limitTrust,
+  removeLostTrust,
   removeOne,
   TrustItem,
   sortByRarity,
   unitImage,
+  unlockedTrust,
   useStmrSource,
 } from './unit-model';
 
@@ -40,15 +41,15 @@ describe('unit model', () => {
     const nva = unit('1', '4', 'NV');
     const owned: OwnedUnits = {};
     const copies = (): number[] => copiesByRarity(nva, owned['1']).slice(0, 4).map((copy) => copy.count); // 4★ 5★ 6★ 7★
-    addOne(owned, nva, {}, {}, undefined, '6');
-    addOne(owned, nva, {}, {}, undefined, '7');
+    addOne(owned, nva, undefined, '6');
+    addOne(owned, nva, undefined, '7');
     expect(copies()).toEqual([0, 0, 1, 1]);
-    expect(owned['1']).toMatchObject({ number: 1, sevenStar: 1, farmable: 3, farmableStmr: 1 });
-    removeOne(owned, nva, {}, {}, undefined, '5'); // none there: nothing happens
+    expect(owned['1']).toMatchObject({ number: 1, sevenStar: 1, farmable: 2, farmableStmr: 1 });
+    removeOne(owned, nva, undefined, '5'); // none there: nothing happens
     expect(copies()).toEqual([0, 0, 1, 1]);
-    removeOne(owned, nva, {}, {}, undefined, '7');
+    removeOne(owned, nva, undefined, '7');
     expect(owned['1']).toMatchObject({ number: 1, sevenStar: 0, farmable: 1, farmableStmr: 0 });
-    removeOne(owned, nva, {}, {}, undefined, '6');
+    removeOne(owned, nva, undefined, '6');
     expect(owned).toEqual({});
   });
 
@@ -60,7 +61,7 @@ describe('unit model', () => {
     const left = (): number[] => copiesByRarity(nva, owned['1']).map((copy) => copy.count); // 4★ 5★ 6★ 7★ EX0-3
     const seen: number[][] = [];
     while (canRemove(nva, owned['1'])) {
-      removeOne(owned, nva, {}, {});
+      removeOne(owned, nva);
       seen.push(left());
     }
     expect(seen).toEqual([
@@ -72,31 +73,45 @@ describe('unit model', () => {
     expect(owned).toEqual({});
   });
 
-  it('keeps no more TMR / STMR than the copies left allow, and none when the unit is gone', () => {
-    const seven = unit('1', '5', '7');
-    const tmr = { id: 't' } as TrustItem;
-    const stmr = { id: 's' } as TrustItem;
-    const items = { enchantments: {}, visionCardsLevels: {}, t: 5, s: 3 };
-    limitTrust(items, seven, { number: 1, farmable: 0, sevenStar: 1 }, tmr, stmr);
-    expect(items).toMatchObject({ t: 3, s: 1 });
-    limitTrust(items, seven, undefined, tmr, stmr);
-    expect(Object.keys(items)).toEqual(['enchantments', 'visionCardsLevels']);
+  it('takes out of the inventory only the TMR / STMR of the unlocked copies that are gone', () => {
+    const nv = unit('9', 'NV', 'NV');
+    const trust = { tmr: { id: 't' } as TrustItem, stmr: undefined };
+    const items: Parameters<typeof removeLostTrust>[0] = { enchantments: {}, visionCardsLevels: {}, t: 2 };
+    const owned: OwnedUnits = { '9': { number: 0, farmable: 0, farmableStmr: 0, nv: 1 } };
+    const remove = (): void => {
+      const before = unlockedTrust(owned['9']);
+      removeOne(owned, nv);
+      removeLostTrust(items, before, owned['9'], trust);
+    };
+    addOne(owned, nv);
+    remove(); // the copy added had unlocked nothing
+    expect(items['t']).toBe(2);
+    addOne(owned, nv);
+    owned['9'].farmable = 0; // its TMR is farmed: one more item
+    items['t'] = 3;
+    remove();
+    expect(items['t']).toBe(2);
+    remove(); // the last copy goes with its own TMR, the other one stays
+    expect(items['t']).toBe(1);
+    // what the user took out by hand in the same step is not taken twice
+    const before = { tmr: { unlocked: 1, copies: 1 }, stmr: { unlocked: 0, copies: 0 } };
+    removeLostTrust(items, before, undefined, trust, { tmr: -1, stmr: 0 });
+    expect(items['t']).toBe(1);
   });
-
   it('keeps the EX level of each NV copy: raising goes from the lowest, removing takes the lowest', () => {
     const nv = unit('9', 'NV', 'NV');
     const owned: OwnedUnits = { '9': { number: 0, farmable: 0, nv: 3, exCopies: [1, 1, 1, 0], exRank: 2 } };
     expect(copiesByRarity(nv, owned['9']).map((copy) => copy.count)).toEqual([1, 1, 1, 0]);
     raiseEx(owned['9']); // the EX0 copy goes to EX1
     expect(owned['9'].exCopies).toEqual([0, 2, 1, 0]);
-    removeOne(owned, nv, {}, {});
+    removeOne(owned, nv);
     expect(owned['9'].exCopies).toEqual([0, 1, 1, 0]);
-    addOne(owned, nv, {}, {}, 3); // a tap on the EX3 pill: one more copy at EX3, the others stay where they are
+    addOne(owned, nv, 3); // a tap on the EX3 pill: one more copy at EX3, the others stay where they are
     expect(owned['9'].exCopies).toEqual([0, 1, 1, 1]);
     expect(owned['9'].nv).toBe(3);
-    removeOne(owned, nv, {}, {}, 0); // a long press on the EX0 pill: there is no copy there, nothing happens
+    removeOne(owned, nv, 0); // a long press on the EX0 pill: there is no copy there, nothing happens
     expect(owned['9'].exCopies).toEqual([0, 1, 1, 1]);
-    removeOne(owned, nv, {}, {}, 2); // a long press on the EX2 pill
+    removeOne(owned, nv, 2); // a long press on the EX2 pill
     expect(owned['9'].exCopies).toEqual([0, 1, 0, 1]);
     expect(owned['9'].exRank).toBe(3);
     // older data knew only the highest EX level: one copy is there, the others are at EX0
@@ -126,9 +141,9 @@ describe('unit model', () => {
       [3, 'NV', 0],
       [undefined, 'NV+', 1],
     ]);
-    removeOne(owned, plus, {}, {});
-    removeOne(owned, plus, {}, {});
-    removeOne(owned, plus, {}, {});
+    removeOne(owned, plus);
+    removeOne(owned, plus);
+    removeOne(owned, plus);
     expect(copiesByRarity(plus, owned['8']).at(-1)).toEqual({ rarity: 'NV+', count: 1 });
     expect(owned['8'].nv).toBe(1);
   });
@@ -195,40 +210,33 @@ describe('unit model', () => {
     expect(stats.all['5']).toEqual({ different: 2, total: 2, number: 2 }); // the NVA keep counting in their base rarity
   });
 
-  it('adds a copy: the TMR is farmable until the farmed ones cover the copies', () => {
-    const owned: OwnedUnits = {};
+  it('adds a copy still to farm, what was unlocked stays', () => {
+    const owned: OwnedUnits = { '7': { number: 1, farmable: 0, farmableStmr: 0 } };
     const seven = unit('7', '5', '7');
-    addOne(owned, seven, {}, {});
-    expect(owned['7']).toEqual({ number: 1, farmable: 1, farmableStmr: 0, base: { 5: 1 } });
-    addOne(owned, seven, { '7': 2 }, {});
-    expect(owned['7'].farmable).toBe(1); // two farmed TMR cover two copies
-    addOne(owned, seven, { '7': 2 }, {});
-    expect(owned['7'].farmable).toBe(2);
+    addOne(owned, seven);
+    expect(unlockedTrust(owned['7']).tmr).toEqual({ unlocked: 1, copies: 2 });
+    addOne(owned, seven, undefined, '7');
+    expect(unlockedTrust(owned['7'])).toEqual({ tmr: { unlocked: 1, copies: 3 }, stmr: { unlocked: 0, copies: 1 } });
+    removeOne(owned, seven, undefined, '7');
+    removeOne(owned, seven);
+    expect(unlockedTrust(owned['7']).tmr).toEqual({ unlocked: 1, copies: 1 });
   });
-
   it('adds an NV unit with its NV count', () => {
     const owned: OwnedUnits = {};
-    addOne(owned, unit('9', 'NV', 'NV'), {}, {});
+    addOne(owned, unit('9', 'NV', 'NV'));
     expect(owned['9']).toEqual({ number: 0, farmable: 1, farmableStmr: 1, nv: 1, exCopies: [1, 0, 0, 0], exRank: 0 });
-  });
-
-  it('counts an NV copy even when its STMR is already farmed', () => {
-    const owned: OwnedUnits = {};
-    addOne(owned, unit('9', 'NV', 'NV'), {}, { '9': 1 });
-    addOne(owned, unit('9', 'NV', 'NV'), {}, { '9': 1 });
-    expect(owned['9']).toMatchObject({ number: 0, nv: 2, farmableStmr: 1 });
   });
 
   it('removes a copy and clamps what can still be farmed', () => {
     const owned: OwnedUnits = {};
     const seven = unit('7', '5', '7');
-    addOne(owned, seven, {}, {});
-    addOne(owned, seven, {}, {});
-    removeOne(owned, seven, {}, {});
+    addOne(owned, seven);
+    addOne(owned, seven);
+    removeOne(owned, seven);
     expect(owned['7']).toEqual({ number: 1, farmable: 1, farmableStmr: 0, base: { 5: 1 } });
-    removeOne(owned, seven, { '7': 0 }, {});
+    removeOne(owned, seven);
     expect(owned['7']).toBeUndefined(); // nothing left
-    removeOne(owned, seven, {}, {}); // no copy: nothing happens
+    removeOne(owned, seven); // no copy: nothing happens
     expect(owned['7']).toBeUndefined();
   });
 
@@ -236,16 +244,16 @@ describe('unit model', () => {
     const nv = unit('9', 'NV', 'NV');
     const owned: OwnedUnits = { '9': { number: 0, farmable: 1, farmableStmr: 1, nv: 1 } };
     expect(canRemove(nv, owned['9'])).toBe(true);
-    removeOne(owned, nv, {}, {});
+    removeOne(owned, nv);
     expect(owned['9']).toBeUndefined();
   });
 
   it('removes an NV copy with its NV count', () => {
     const owned: OwnedUnits = {};
     const nv = unit('9', 'NV', 'NV');
-    addOne(owned, nv, {}, {});
-    addOne(owned, nv, {}, {});
-    removeOne(owned, nv, {}, {});
+    addOne(owned, nv);
+    addOne(owned, nv);
+    removeOne(owned, nv);
     expect(owned['9']).toEqual({ number: 0, farmable: 1, farmableStmr: 1, nv: 1, exCopies: [1, 0, 0, 0], exRank: 0 });
   });
 
@@ -290,8 +298,8 @@ describe('unit model', () => {
       tmrMoogles: '',
     };
     applyEdit(owned, seven, edit, [50], { tmr: 2, stmr: 1 });
-    // to farm: the copies (1 + 2 per 7*) and the awakened ones, minus what is farmed
-    expect(owned['7']).toEqual({ number: 1, farmable: 3, sevenStar: 2, farmableStmr: 1, tmrMoogles: [50], base: { 5: 1 } });
+    // to farm: the new copies and the new awakened ones, minus what the dialog marks as farmed
+    expect(owned['7']).toEqual({ number: 1, farmable: 1, sevenStar: 2, farmableStmr: 1, tmrMoogles: [50], base: { 5: 1 } });
     expect(maxTrust(seven, edit)).toEqual({ tmr: 5, stmr: 2 });
     applyEdit(owned, seven, { ...edit, number: 0, sevenStar: 0 }, []);
     expect(owned['7']).toBeUndefined();
@@ -317,6 +325,20 @@ describe('unit model', () => {
     applyEdit(owned, nv, edit, []);
     expect(owned['9'].exRank).toBe(3);
     expect(owned['9'].exCopies).toEqual([0, 0, 0, 1]);
+  });
+});
+
+describe('unlocked TMR / STMR', () => {
+  it('counts the owned copies that unlocked them, whatever the inventory holds', () => {
+    expect(unlockedTrust({ number: 0, farmable: 0, nv: 1, farmableStmr: 0 })).toEqual({
+      tmr: { unlocked: 1, copies: 1 },
+      stmr: { unlocked: 1, copies: 1 },
+    });
+    expect(unlockedTrust({ number: 2, farmable: 2, sevenStar: 1, farmableStmr: 1 })).toEqual({
+      tmr: { unlocked: 1, copies: 3 },
+      stmr: { unlocked: 0, copies: 1 },
+    });
+    expect(unlockedTrust(undefined).tmr).toEqual({ unlocked: 0, copies: 0 });
   });
 });
 
@@ -360,8 +382,75 @@ describe('unit import', () => {
     expect(messages).toHaveLength(1);
   });
 
+  it('marks a unit as favourite when one of its copies is', () => {
+    const { owned } = importUnits(
+      [
+        { id: '100000105', level: 1, tmr: 0 },
+        { id: '100000106', level: 1, tmr: 0, favourite: true },
+        { id: '100000207', level: 1, tmr: 0 },
+      ],
+      context,
+    );
+    expect(owned['100000107'].favourite).toBe(true);
+    expect(owned['100000207'].favourite).toBeUndefined();
+  });
+
   it('turns an NVA of the game into the base unit', () => {
     const { owned } = importUnits([{ id: '100000317', level: 1, tmr: 1000, stmr: 0, exRank: 2 }], context);
     expect(owned['100000307']).toMatchObject({ nv: 1, farmableStmr: 1, exRank: 2 });
+  });
+
+  it('gives a unit the rarity and the NV+ of its [JP] version', () => {
+    const born = unit('100000407', 'NV', 'NV');
+    const old = unit('100000504', '4', '5');
+    const all = [
+      born,
+      old,
+      unit('jp-1', 'NV', 'NV', { nvPlus: true, variantOf: born.id }), // the id of a version says nothing of its unit
+      unit('jp-2', '4', 'NV', { variantOf: old.id }),
+    ];
+    const { owned, messages } = importUnits(
+      [
+        { id: '100000427', level: 128, tmr: 1000 },
+        { id: '100000507', level: 1, tmr: 1000 },
+        { id: '100000517', level: 1, tmr: 1000 },
+      ],
+      { ...context, releasedUnits: all, units: Object.fromEntries(all.map((u) => [u.id, u])) },
+    );
+    expect(owned[born.id]).toMatchObject({ nv: 1, nvPlus: 1 });
+    expect(owned[old.id]).toMatchObject({ sevenStar: 1, nv: 1 });
+    expect(messages).toEqual([]);
+  });
+
+  it('reads the ids FFBE Offline added as the unit they are a copy of', () => {
+    const copies = [unit('100000102', '2', '6'), unit('100045207', 'NV', 'NV', { nvPlus: true })];
+    const { owned, messages } = importUnits(
+      [
+        { id: '800000105', level: 1, tmr: 1000 },
+        { id: '891000000', level: 1, tmr: 1000 },
+        { id: '891000001', level: 1, tmr: 1000 },
+      ],
+      { ...context, releasedUnits: copies, units: Object.fromEntries(copies.map((u) => [u.id, u])) },
+    );
+    expect(owned['100000102']).toMatchObject({ number: 1, base: { 5: 1 } });
+    expect(owned['100045207']).toMatchObject({ nv: 2, nvPlus: 1 });
+    expect(messages).toEqual([]);
+  });
+
+  it('turns the NV+ id of a unit born NV into an NV+ copy', () => {
+    const plus = unit('100000407', 'NV', 'NV', { nvPlus: true });
+    const { owned, messages } = importUnits(
+      [
+        { id: '100000407', level: 120, tmr: 1000 },
+        { id: '100000427', level: 128, tmr: 1000, stmr: 1000, exRank: 3 },
+        { id: '100000227', level: 1, tmr: 1000 }, // a unit the data does not mark as NV+: a plain NV copy
+        { id: '100000127', level: 1, tmr: 1000 }, // not born NV: unknown
+      ],
+      { ...context, releasedUnits: [...released, plus], units: { ...units, [plus.id]: plus } },
+    );
+    expect(owned['100000407']).toMatchObject({ nv: 2, nvPlus: 1, exCopies: [1, 0, 0, 1] });
+    expect(owned['100000207']).toMatchObject({ nv: 1 });
+    expect(owned['100000207'].nvPlus).toBeUndefined();
+    expect(messages).toHaveLength(1);
   });
 });

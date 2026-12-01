@@ -31,6 +31,9 @@
           @if (tab() === 'equipment' || tab() === 'materia') {
             <app-checkbox class="only-owned" [(checked)]="onlyOwned">{{ t.onlyOwned }}</app-checkbox>
           }
+          @if (tab() === 'equipment') {
+            <app-checkbox class="only-owned" [(checked)]="onlyEnhanced">{{ t.hasEnhancement }}</app-checkbox>
+          }
           @if (tab() === 'farmableStmr') {
             <div class="stmr-moogle">
               {{ t.available }} <app-icon name="stmr-farmed" size="40" />

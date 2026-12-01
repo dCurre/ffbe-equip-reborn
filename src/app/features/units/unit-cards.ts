@@ -1,6 +1,7 @@
 import { is7StarOrNV, isNV, isNVA } from '../../../core/constants/unit-restrictions';
 import { isOwned, OwnedUnit } from '../../shared/services/inventory';
 import type { Card } from './unit-card/unit-card';
+import type { LinkedUnit } from './unit-export';
 import {
   canAwaken,
   canRemove,
@@ -13,6 +14,7 @@ import {
   sortByRarity,
   TrustItem,
   unitImage,
+  unlockedTrust,
 } from './unit-model';
 
 /** The cards under one heading of the Units page. */
@@ -34,11 +36,9 @@ export interface CardData {
   owned: OwnedUnit | undefined;
   /** the collection of a shared link */
   readOnly: boolean;
-  /** the TMR and STMR items of the unit, and how many were farmed */
+  /** the TMR and STMR items of the unit */
   tmr: TrustItem | undefined;
   stmr: TrustItem | undefined;
-  farmedTmr: number;
-  farmedStmr: number;
   fragments: number;
 }
 
@@ -65,8 +65,13 @@ export function buildCard(unit: GameUnit, data: CardData): Card {
   ]
     .filter(Boolean)
     .join(' ');
-  const trust = (item: TrustItem | undefined, farmed: number, toFarm: number) =>
-    item || readOnly ? { name: item?.name ?? '', item, farmed, total: farmed + toFarm } : null;
+  const unlocked = unlockedTrust(owned);
+  // a shared collection keeps only the numbers unlocked
+  const shared: LinkedUnit | undefined = owned;
+  const trust = (item: TrustItem | undefined, shared: number, mine: { unlocked: number; copies: number }) =>
+    item || readOnly
+      ? { name: item?.name ?? '', item, farmed: readOnly ? shared : mine.unlocked, total: mine.copies }
+      : null;
   return {
     unit,
     classes,
@@ -80,11 +85,13 @@ export function buildCard(unit: GameUnit, data: CardData): Card {
     copies: copiesByRarity(unit, owned),
     moogles: owned?.tmrMoogles ?? [],
     fragments: data.fragments,
-    tmr: trust(data.tmr, data.farmedTmr, owned?.farmable ?? 0),
-    stmr: trust(data.stmr, data.farmedStmr, owned?.farmableStmr ?? 0),
+    tmr: trust(data.tmr, shared?.farmed ?? 0, unlocked.tmr),
+    stmr: trust(data.stmr, shared?.farmedStmr ?? 0, unlocked.stmr),
     sevenStars,
     canAwaken: awakenable,
     canRemove: canRemove(unit, owned),
+    owned: isOwned(owned),
+    favourite: !!owned?.favourite,
     farmable,
     farmableStmr,
     canStmr,

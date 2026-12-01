@@ -47,6 +47,24 @@
   border-top: 1px solid var(--color-border);
 }
 
+.objectives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  padding: 8px 10px;
+  margin: 0;
+  font-size: 13px;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.mark {
+  display: inline-block;
+  width: 16px;
+  color: var(--color-buff);
+  text-align: center;
+}
+
 .message {
   margin: 0;
   padding: 10px;

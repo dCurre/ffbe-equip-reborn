@@ -389,7 +389,8 @@ export function importInventory(
       counts[imported.id] = (counts[imported.id] ?? 0) + imported.count;
       if (imported.enhancements) {
         const copies = (inventory.enchantments[imported.id] ??= []);
-        copies.push(imported.enhancements.map((e) => enhancementBySkillId[e]));
+        // a skill the site does not know is left out
+        copies.push(imported.enhancements.map((e) => enhancementBySkillId[e]).filter(Boolean));
         // the rare enhancements of this item (the old importer added all of them to the same copy)
         for (const enchant of Object.values(enchantments)) {
           if (String(enchant.id) === imported.id) copies[copies.length - 1].push(enchant.effects);

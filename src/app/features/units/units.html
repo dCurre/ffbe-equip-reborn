@@ -54,6 +54,17 @@
                   small
                   type="button"
                   class="chip"
+                  [active]="filters.onlyFavourites()"
+                  [title]="t.showOnlyTheFavourites"
+                  (click)="filters.onlyFavourites.set(!filters.onlyFavourites())"
+                >
+                  <app-icon name="favourite" />{{ t.favourites }}
+                </button>
+                <button
+                  app-button
+                  small
+                  type="button"
+                  class="chip"
                   [active]="filters.onlySevenStar()"
                   [disabled]="!filters.onlyOwned()"
                   [title]="t.amongTheUnitsYou"
@@ -134,6 +145,7 @@
                     (raiseEx)="raiseEx(card.unit)"
                     (copyTap)="$event.delta > 0 ? add(card.unit, $event.copy) : remove(card.unit, $event.copy)"
                     (edit)="editModal().show(card.unit)"
+                    (favourite)="toggleFavourite(card.unit)"
                   />
                 }
               </div>

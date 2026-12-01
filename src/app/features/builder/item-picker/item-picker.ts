@@ -25,6 +25,7 @@ import { Modal } from '../../../shared/components/modal/modal';
 import { showMoreOnScroll } from '../../../shared/helpers/infinite-scroll';
 import { Icon } from '../../../shared/components/icon/icon';
 import { STRINGS } from '../../../strings/en';
+import { OwnedEnhancements, withOwnedCopies } from './owned-copies';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
@@ -47,6 +48,7 @@ export interface PickerContext {
   enchantments: Readonly<Record<string, { effects: string }>>;
   /** how many of an item the user owns: `total`, and `available` for this build (null: not logged in) */
   owned(item: Item): { total: number; available: number } | null;
+  ownedEnhancements: OwnedEnhancements;
 }
 
 /**
@@ -106,7 +108,7 @@ export class ItemPicker {
   /** The items that can be chosen now, sorted. */
   protected readonly results = computed<Item[]>(() => {
     if (!this.open()) return [];
-    const { items, espers, build, owned } = this.context();
+    const { items, espers, build, owned, ownedEnhancements, enchantments } = this.context();
     const types = this.selectedTypes().length ? [...this.selectedTypes()] : [...build.getCurrentUnitEquip(), 'esper'];
     const stat = this.stat().split('-')[0];
     const unit = build.unit;
@@ -132,11 +134,17 @@ export class ItemPicker {
       }
     }
     const baseStat = baseStats.includes(stat) ? (build.baseValues[stat]?.total ?? 0) : 0;
+    // the enhanced copies are only to equip: the exclusions and inclusions go by item
+    const ownedTotal = this.onlyOwned() ? (item: Item) => owned(item)?.total ?? 0 : undefined;
+    const choices =
+      this.behavior() === 'equip'
+        ? withOwnedCopies(candidates, ownedEnhancements, enchantments, ownedTotal)
+        : candidates;
     const owning = this.onlyOwned()
       ? Object.fromEntries(candidates.filter((c) => owned(cardWithoutLevel(c))?.total).map((c) => [c.id, true]))
       : undefined;
     const found = filterItems(
-      candidates,
+      choices,
       {
         stat,
         showItemsWithoutStat: true,

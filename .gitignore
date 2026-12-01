@@ -17,3 +17,6 @@ public/ALL/unit/
 
 # Downloads of the Events scripts (tools/events)
 /.cache
+
+# Sample FFBE Offline save (personal data)
+/campaign.json

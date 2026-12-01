@@ -404,11 +404,14 @@ export function encodeEsperLink(esper: OwnedEsper): string {
   return `${escapeName(esper.name)}|${esper.rarity}|${esper.level}|${bin2hex(board)}`;
 }
 
-/** The positions marked in the hex board of a link or of an imported file (the center is not a node). */
-export function decodeBoard(hex: string, withOuterRing = false): string[] {
+/**
+ * The positions marked in the hex board of a link or of an imported file (the center is not a node). `outer` is the order of
+ * the nodes of the outer ring there: a link and a save differ.
+ */
+export function decodeBoard(hex: string, outer: readonly number[][]): string[] {
   const positions: string[] = [];
   [...hex2bin(hex)].forEach((bit, index) => {
-    const coordinate = importBoardConversion[index] ?? (withOuterRing ? importBoardOuter[index - importBoardConversion.length] : undefined);
+    const coordinate = importBoardConversion[index] ?? outer[index - importBoardConversion.length];
     if (bit === '1' && coordinate) positions.push(positionString(coordinate[0], coordinate[1]));
   });
   return positions;
@@ -425,7 +428,7 @@ export function decodeEsperLink(text: string, espers: EsperInfo[]): OwnedEsper |
     name: esperName,
     rarity: parseInt(rarity),
     level: parseInt(level),
-    selectedSkills: decodeBoard(board ?? '', true),
+    selectedSkills: decodeBoard(board ?? '', importBoardOuter),
   };
 }
 

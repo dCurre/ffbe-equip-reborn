@@ -129,6 +129,7 @@ export class InventoryPage {
   );
   /** on the equipment and materia tabs: only what the user owns */
   protected readonly onlyOwned = signal(false);
+  protected readonly onlyEnhanced = signal(false);
   protected readonly stmrMoogle = signal(0);
   protected readonly onlyTimeLimited = signal(false);
   protected readonly sidebarCollapsed = signal(window.innerWidth < 990);
@@ -250,6 +251,7 @@ export class InventoryPage {
     const lines = this.shownLines(this.tabLines())
       .filter((line) => !text || containsText(text, line.item))
       .filter((line) => !this.ownedFilter() || line.ownedNumber)
+      .filter((line) => !this.enhancedFilter() || line.enhanced)
       .filter((line) => !restrictions.length || restrictions.some((value) => isLimitedTo(line.item, value)));
     const types = this.shownTypes();
     const hidden = this.shownExcluded();
@@ -308,10 +310,13 @@ export class InventoryPage {
       this.shownExcluded().length +
       this.shownRestrictions().length +
       (this.sort() ? 1 : 0) +
-      (this.ownedFilter() ? 1 : 0),
+      (this.ownedFilter() ? 1 : 0) +
+      (this.enhancedFilter() ? 1 : 0),
   );
   /** the "only owned" filter is on, on a tab it applies to */
   protected readonly ownedFilter = computed(() => this.onlyOwned() && ['equipment', 'materia'].includes(this.tab()));
+  /** the "has enhancement" filter is on: only equipment can be enhanced */
+  protected readonly enhancedFilter = computed(() => this.onlyEnhanced() && this.tab() === 'equipment');
   protected readonly showSort = computed(() => !['history', 'settings'].includes(this.tab()));
   /** what is selected while nothing is chosen: the materia go by name, the equipment by ATK */
   private readonly defaultSortStat = computed(() => (this.tab() === 'materia' ? 'name' : 'atk'));
@@ -475,6 +480,7 @@ export class InventoryPage {
     this.excludedTypes.set([]);
     this.selectedRestrictions.set([]);
     this.onlyOwned.set(false);
+    this.onlyEnhanced.set(false);
     this.setSort(null);
   }
 

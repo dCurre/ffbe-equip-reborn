@@ -29,6 +29,8 @@ export interface Card {
   timeLimited: boolean;
   name: string;
   nv: number;
+  owned: boolean;
+  favourite: boolean;
   /** an NV-capable unit has an EX level; it can be raised while it is owned as NV and below 3 */
   hasEx: boolean;
   canRaiseEx: boolean;
@@ -36,7 +38,7 @@ export interface Card {
   copies: RarityCopies[];
   moogles: number[];
   fragments: number | null;
-  /** the trust counters: farmed / total, or only the farmed number when the page shows someone else's collection */
+  /** the trust counters: unlocked / owned copies, or only the unlocked number for someone else's collection */
   tmr: TrustCounter | null;
   stmr: TrustCounter | null;
   canAwaken: boolean;
@@ -75,6 +77,7 @@ export class UnitCard {
   readonly awaken = output<void>();
   readonly raiseEx = output<void>();
   readonly edit = output<void>();
+  readonly favourite = output<void>();
   /** a tap on the pill of a rarity (or of an EX level) adds a copy there, a long press (or the right button) removes one */
   readonly copyTap = output<{ copy: RarityCopies; delta: 1 | -1 }>();
   /** the counter the pointer is on: only its item line is drawn */

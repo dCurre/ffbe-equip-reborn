@@ -207,12 +207,25 @@
   align-self: center;
 }
 
-/* the edit button on the top right corner of the card, over the name's line */
-.edit {
+/* the edit button on the top right corner of the card, over the name's line; the favourite one beside it */
+.edit,
+.favourite {
   position: absolute;
   top: 8px;
   right: 8px;
   z-index: 1;
+}
+
+.favourite {
+  right: 40px;
+}
+
+.favourite.on {
+  color: var(--color-accent);
+}
+
+.unit.owned .unit-name {
+  padding-right: 66px;
 }
 
 

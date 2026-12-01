@@ -24,6 +24,7 @@ export function letterChoicesOf(names: readonly string[]): Choice[] {
 /** The filters of the Units page: what is chosen, and which units pass it (the search is not one). */
 export class UnitFilters {
   readonly onlyOwned = signal(false);
+  readonly onlyFavourites = signal(false);
   readonly onlySevenStar = signal(false);
   readonly onlyTimeLimited = signal(false);
   readonly onlyTmrMoogles = signal(false);
@@ -51,7 +52,13 @@ export class UnitFilters {
   readonly baseRarities: Signal<string[]>;
   readonly maxRarities: Signal<string[]>;
 
-  private readonly checkboxes = [this.onlyOwned, this.onlySevenStar, this.onlyTimeLimited, this.onlyTmrMoogles];
+  private readonly checkboxes = [
+    this.onlyOwned,
+    this.onlyFavourites,
+    this.onlySevenStar,
+    this.onlyTimeLimited,
+    this.onlyTmrMoogles,
+  ];
   private readonly selections = [
     this.selectedBase,
     this.selectedMax,
@@ -110,6 +117,7 @@ export class UnitFilters {
   passes(unit: GameUnit, mine: OwnedUnit | undefined): boolean {
     if (this.onlyOwned() && !isOwned(mine)) return false;
     if (this.onlyOwned() && this.onlySevenStar() && !(!isNV(unit) && mine?.sevenStar)) return false;
+    if (this.onlyFavourites() && !mine?.favourite) return false;
     if (this.onlyTimeLimited() && unit.summon_type !== 'event') return false;
     const bases = this.selectedBase();
     if (bases.length && !bases.includes(String(unit.min_rarity))) return false;

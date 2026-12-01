@@ -19,6 +19,21 @@ export interface TrustItem extends Item {
   stmrUnit?: string;
 }
 
+/**
+ * The units as they can be owned: a Global unit also reaches what only its [JP] version has (a higher rarity, the NV+ of
+ * a unit born NV), as FFBE Offline gives it to the Global unit.
+ */
+export function withVersionForms(units: Readonly<Record<string, GameUnit>>): Record<string, GameUnit> {
+  const result = { ...units };
+  for (const version of Object.values(units)) {
+    const unit = version.variantOf ? result[version.variantOf] : undefined;
+    if (!unit) continue;
+    if (rarityValue(version) > rarityValue(unit)) result[unit.id] = { ...unit, max_rarity: version.max_rarity };
+    else if (version.nvPlus && isNV(unit)) result[unit.id] = { ...unit, nvPlus: true };
+  }
+  return result;
+}
+
 /** A rarity to draw: an NV / NVA crystal picture, then the stars (`filled` of the base, up to `total` with empty ones). */
 export interface RarityParts {
   icon: SpriteName | null;
@@ -164,6 +179,21 @@ const tmrCopies = (nv: boolean, mine: Pick<OwnedUnit, 'number' | 'sevenStar' | '
 /** The awakened copies, 7* and NV: the ones an STMR can come from. */
 const awakenedCopies = (mine: Pick<OwnedUnit, 'sevenStar' | 'nv'>): number => (mine.sevenStar ?? 0) + (mine.nv ?? 0);
 
+/**
+ * How many of the owned copies have the TMR / STMR unlocked, out of the ones that can (every copy for the TMR, the
+ * awakened ones for the STMR): from the unit only, whatever is in the inventory.
+ */
+export function unlockedTrust(mine: OwnedUnit | undefined) {
+  const counter = (copies: number, toFarm = 0) => ({ unlocked: Math.max(0, copies - toFarm), copies });
+  return {
+    tmr: counter(mine ? totalCopies(mine) : 0, mine?.farmable),
+    stmr: counter(mine ? awakenedCopies(mine) : 0, mine?.farmableStmr),
+  };
+}
+
+/** The copies still to farm: never less than none, nor more than the copies there are. */
+const toFarm = (count: number, copies: number): number => Math.max(0, Math.min(count, copies));
+
 /** Takes the unit out of the collection when nothing is owned or left to farm. */
 function dropIfEmpty(owned: OwnedUnits, id: string): void {
   const mine = owned[id];
@@ -173,15 +203,13 @@ function dropIfEmpty(owned: OwnedUnits, id: string): void {
 }
 
 /**
- * One more copy of a unit: the TMR (and the NV STMR) of the extra copy can still be farmed unless already farmed. With an
- * `exLevel` the copy is an NV one at that EX level (the pill of that level), whatever the base of the unit; with a `rarity`
- * (`"1"` … `"7"`, the other pills) it is a copy of that rarity, else one of the lowest rarity.
+ * One more copy of a unit: its TMR (and its STMR, for an awakened one) is still to farm, whatever the inventory holds. With
+ * an `exLevel` the copy is an NV one at that EX level (the pill of that level), whatever the base of the unit; with a
+ * `rarity` (`"1"` … `"7"`, the other pills) it is a copy of that rarity, else one of the lowest rarity.
  */
 export function addOne(
   owned: OwnedUnits,
   unit: GameUnit,
-  farmedTmr: Readonly<Record<string, number>>,
-  farmedStmr: Readonly<Record<string, number>>,
   exLevel?: number,
   rarity?: string,
 ): void {
@@ -206,16 +234,8 @@ export function addOne(
     mine.number += 1;
     mine.base[at] = (mine.base[at] ?? 0) + 1;
   }
-  const count = tmrCopies(nv, mine);
-  // the NV copy of a unit that was not born NV comes from copies already counted: no new TMR to farm
-  if (nvUnit || !nv) {
-    // a 7* is worth two copies
-    mine.farmable += Math.min(sevenStar ? 2 : 1, Math.max(0, count - (farmedTmr[unit.id] ?? 0)));
-  }
-  if (nv || sevenStar) {
-    const awakened = nv ? count : awakenedCopies(mine);
-    if ((farmedStmr[unit.id] ?? 0) < awakened) mine.farmableStmr = (mine.farmableStmr ?? 0) + 1;
-  }
+  mine.farmable += 1;
+  if (nv || sevenStar) mine.farmableStmr = (mine.farmableStmr ?? 0) + 1;
 }
 
 /** A copy of any rarity can be removed; an NV unit has its copies in `nv` only (as in an import). */
@@ -227,16 +247,14 @@ export const canAwaken = (unit: GameUnit, mine: OwnedUnit | undefined): boolean 
   unit.max_rarity === '7' && (mine?.number ?? 0) >= 1;
 
 /**
- * One copy less (the reverse of `addOne`): the TMR / STMR still to farm cannot be more than the copies left minus the ones
- * already farmed. The unit leaves the collection when nothing is left. The lowest copy goes first: a base one, then a 7*
- * one, then an NV one. With an `exLevel` it is an NV copy of that EX level that goes, with a `rarity` a copy of that
- * rarity (nothing happens when there is none).
+ * One copy less (the reverse of `addOne`): a copy still to farm goes first, so what is unlocked stays. The unit leaves the
+ * collection when nothing is left. The lowest copy goes first: a base one, then a 7* one, then an NV one. With an
+ * `exLevel` it is an NV copy of that EX level that goes, with a `rarity` a copy of that rarity (nothing happens when there
+ * is none).
  */
 export function removeOne(
   owned: OwnedUnits,
   unit: GameUnit,
-  farmedTmr: Readonly<Record<string, number>>,
-  farmedStmr: Readonly<Record<string, number>>,
   exLevel?: number,
   rarity?: string,
 ): void {
@@ -265,13 +283,8 @@ export function removeOne(
     takeBaseCopies(mine, unit, 1, rarity);
     mine.number -= 1;
   }
-  const count = tmrCopies(nv, mine);
-  mine.farmable =Math.min(mine.farmable, Math.max(0, count - (farmedTmr[unit.id] ?? 0)));
-  if (nv || sevenStar) {
-    // an STMR comes from the awakened copies; the NV ones keep the limit they had (`count`)
-    const awakened = nv ? count : awakenedCopies(mine);
-    mine.farmableStmr = Math.min(mine.farmableStmr ?? 0, Math.max(0, awakened - (farmedStmr[unit.id] ?? 0)));
-  }
+  mine.farmable = toFarm(mine.farmable - 1, totalCopies(mine));
+  if (nv || sevenStar) mine.farmableStmr = toFarm((mine.farmableStmr ?? 0) - 1, awakenedCopies(mine));
   dropIfEmpty(owned, unit.id);
 }
 
@@ -437,43 +450,49 @@ export function maxTrust(unit: GameUnit, mine: Pick<UnitEdit, 'number' | 'sevenS
 }
 
 /**
- * After copies are removed: the TMR / STMR items owned cannot be more than the copies left allow, all gone when the unit is
- * (`mine` undefined). Changes `items` in place.
+ * Takes out of the inventory the TMR / STMR items of the copies that are gone and had them unlocked, and no others:
+ * `before` is what the unit had unlocked before the change, `mine` the unit now (undefined: gone). `byHand` is how the
+ * user changed the quantities in the same step (the edit dialog): what was taken out that way is not taken twice. Changes
+ * `items` in place.
  */
-export function limitTrust(
+export function removeLostTrust(
   items: ItemInventory,
-  unit: GameUnit,
+  before: ReturnType<typeof unlockedTrust>,
   mine: OwnedUnit | undefined,
-  tmr: TrustItem | undefined,
-  stmr: TrustItem | undefined,
+  trust: Record<'tmr' | 'stmr', Pick<TrustItem, 'id'> | undefined>,
+  byHand: { tmr: number; stmr: number } = { tmr: 0, stmr: 0 },
 ): void {
-  const max = mine
-    ? maxTrust(unit, { number: mine.number, sevenStar: mine.sevenStar ?? 0, nv: mine.nv ?? 0 })
-    : { tmr: 0, stmr: 0 };
-  for (const [item, limit] of [
-    [tmr, max.tmr],
-    [stmr, max.stmr],
-  ] as const) {
-    if (!item) continue;
+  const after = unlockedTrust(mine);
+  for (const kind of ['tmr', 'stmr'] as const) {
+    const item = trust[kind];
+    const lost = before[kind].unlocked + Math.min(0, byHand[kind]) - after[kind].unlocked;
+    if (!item || lost <= 0) continue;
     const owned = items[item.id];
-    const kept = Math.min(typeof owned === 'number' ? owned : 0, limit);
-    if (kept) items[item.id] = kept;
+    const left = (typeof owned === 'number' ? owned : 0) - lost;
+    if (left > 0) items[item.id] = left;
     else delete items[item.id];
+    // the enhanced copies are part of the count: none stays beyond it
+    const enhanced = items.enchantments?.[item.id];
+    if (enhanced && enhanced.length > left) {
+      if (left > 0) enhanced.length = left;
+      else delete items.enchantments[item.id];
+    }
   }
 }
 
 /**
- * Applies the edit dialog to the unit; the unit is removed from `owned` when nothing is left. The TMR / STMR still to farm are
- * not edited: they are the copies owned minus the ones already farmed (`farmed`, from the inventory).
+ * Applies the edit dialog to the unit; the unit is removed from `owned` when nothing is left. The copies added are to farm
+ * and the ones removed are taken from those first; `unlocked` is how many more TMR / STMR the user says were farmed.
  */
 export function applyEdit(
   owned: OwnedUnits,
   unit: GameUnit,
   edit: UnitEdit,
   moogles: number[],
-  farmed: { tmr: number; stmr: number } = { tmr: 0, stmr: 0 },
+  unlocked: { tmr: number; stmr: number } = { tmr: 0, stmr: 0 },
 ): void {
   const mine = (owned[unit.id] ??= { number: 0, farmable: 0, sevenStar: 0, farmableStmr: 0 });
+  const before = { tmr: totalCopies(mine), stmr: awakenedCopies(mine) };
   const max = String(unit.max_rarity);
   const nvUnit = isNV(unit);
   mine.number = nvUnit ? 0 : edit.number; // an NV unit has its copies in `nv` only
@@ -490,9 +509,12 @@ export function applyEdit(
     }
   }
   if (max === '7' || isNVA(unit)) mine.sevenStar = edit.sevenStar;
-  mine.farmable = Math.max(0, tmrCopies(nvUnit, mine) - farmed.tmr);
-  // shortcut: the STMR of a 7* is counted per awakened copy, not per fusion that used copies up; fine until fusions are tracked
-  if (is7StarOrNV(unit)) mine.farmableStmr = Math.max(0, awakenedCopies(mine) - farmed.stmr);
+  const copies = totalCopies(mine);
+  mine.farmable = toFarm(mine.farmable + copies - before.tmr - unlocked.tmr, copies);
+  if (is7StarOrNV(unit)) {
+    const awakened = awakenedCopies(mine);
+    mine.farmableStmr = toFarm((mine.farmableStmr ?? 0) + awakened - before.stmr - unlocked.stmr, awakened);
+  }
   if (moogles.length > 0) mine.tmrMoogles = moogles;
   else delete mine.tmrMoogles;
   dropIfEmpty(owned, unit.id);

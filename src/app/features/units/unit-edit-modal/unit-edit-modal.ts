@@ -6,7 +6,7 @@ import { Alert } from '../../../shared/components/alert/alert';
 import { Modal } from '../../../shared/components/modal/modal';
 import { ExLevel } from '../../../shared/components/ex-level/ex-level';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
-import { applyEdit, copiesByRarity, copyKey, GameUnit, maxTrust, num, parseMoogles, RarityCopies, UnitEdit } from '../unit-model';
+import { applyEdit, copiesByRarity, copyKey, GameUnit, maxTrust, num, parseMoogles, RarityCopies, removeLostTrust, UnitEdit, unlockedTrust } from '../unit-model';
 import { STRINGS } from '../../../strings/en';
 
 /** Edits what the user owns of one unit: the copies, the TMR / STMR owned, the NV extras and the TMR moogles. */
@@ -34,6 +34,8 @@ export class UnitEditModal {
   protected copies: Record<string, number> = {};
   /** the TMR / STMR of the unit in the inventory */
   protected owned = { tmr: 0, stmr: 0 };
+  /** what `owned` held when the dialog opened: only a change of it unlocks (or locks) the TMR / STMR of the unit */
+  private opened = { tmr: 0, stmr: 0 };
 
   /** Opens the dialog on a unit, with what the user owns of it. */
   show(unit: GameUnit): void {
@@ -41,6 +43,7 @@ export class UnitEditModal {
       tmr: this.inventory.count(this.tmr()[unit.id]?.id ?? ''),
       stmr: this.inventory.count(this.stmr()[unit.id]?.id ?? ''),
     };
+    this.opened = { ...this.owned };
     const mine: Partial<OwnedUnit> = this.inventory.units()[unit.id] ?? {};
     const byRarity = copiesByRarity(unit, this.inventory.units()[unit.id]);
     this.rarities = byRarity.map((copy) => ({ ...copy, key: copyKey(copy) }));
@@ -73,19 +76,22 @@ export class UnitEditModal {
       fragments: num(this.edit.fragments),
     };
     const max = maxTrust(unit, values);
-    const farmed = {
-      tmr: Math.min(Math.max(0, num(this.owned.tmr)), max.tmr),
-      stmr: Math.min(Math.max(0, num(this.owned.stmr)), max.stmr),
-    };
-    for (const [item, count] of [
-      [this.tmr()[unit.id], farmed.tmr],
-      [this.stmr()[unit.id], farmed.stmr],
-    ] as const) {
-      if (!item) continue;
-      if (count) this.inventory.items()[item.id] = count;
-      else delete this.inventory.items()[item.id];
+    const trust = { tmr: this.tmr()[unit.id], stmr: this.stmr()[unit.id] };
+    const items = this.inventory.items();
+    // only a quantity the user changed is written (no more than the copies allow, or than there already was)
+    const change = { tmr: 0, stmr: 0 };
+    for (const kind of ['tmr', 'stmr'] as const) {
+      const item = trust[kind];
+      const typed = Math.max(0, num(this.owned[kind]));
+      if (!item || typed === this.opened[kind]) continue;
+      const count = Math.min(typed, Math.max(max[kind], this.opened[kind]));
+      change[kind] = count - this.opened[kind];
+      if (count) items[item.id] = count;
+      else delete items[item.id];
     }
-    applyEdit(this.inventory.units(), unit, values, moogles, farmed);
+    const before = unlockedTrust(this.inventory.units()[unit.id]);
+    applyEdit(this.inventory.units(), unit, values, moogles, change);
+    removeLostTrust(items, before, this.inventory.units()[unit.id], trust, change);
     if (unit.max_rarity === 'NV' && unit.fragmentId) this.inventory.consumables()[unit.fragmentId] = values.fragments;
     this.open.set(false);
     this.saved.emit();

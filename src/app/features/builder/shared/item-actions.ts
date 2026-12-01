@@ -44,6 +44,8 @@ export class ItemActions {
         const { total, available } = this.dataStorage.getOwnedNumber(item);
         return { total, available };
       },
+      ownedEnhancements: (itemId) =>
+        this.inventory.status() === 'loaded' ? (this.inventory.items().enchantments?.[itemId] ?? []) : [],
     };
   });
 
@@ -123,7 +125,7 @@ export class ItemActions {
     const { item, enhancements } = event;
     let resolved: any = item;
     if (item.type !== 'esper') {
-      const base = this.dataStorage.allItemVersions[item.id]?.[0] ?? item;
+      const base = this.dataStorage.allItemVersions[item.id]?.[0] ?? item['originalItem'] ?? item;
       resolved = findBestItemVersion(
         build.build,
         base,
@@ -350,7 +352,7 @@ export class ItemActions {
     const item = this.enhancingItem();
     if (!item) return;
     const build = this.s.build();
-    const base = this.dataStorage.allItemVersions[item.id]?.[0] ?? item;
+    const base = this.dataStorage.allItemVersions[item.id]?.[0] ?? item['originalItem'] ?? item;
     const best = findBestItemVersion(
       build.build,
       base,

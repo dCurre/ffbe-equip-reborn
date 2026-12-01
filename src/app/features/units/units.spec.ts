@@ -78,9 +78,9 @@ describe('Units page', () => {
     expect(sevenStar?.textContent?.replace(/\s+/g, ' ')).toContain('1/1(1)');
   });
 
-  it('shows the TMR still to farm and the buttons to change the collection', () => {
+  it('shows the copies that unlocked the TMR and the buttons to change the collection', () => {
     const rain = page.querySelector('.unit.owned') as HTMLElement;
-    expect(rain.querySelector('.trust-counter.tmr')?.textContent?.replace(/\s+/g, '')).toBe('TMR0/1');
+    expect(rain.querySelector('.trust-counter.tmr')?.textContent?.replace(/\s+/g, '')).toBe('TMR1/2'); // two copies, one still to farm
     expect(rain.querySelector('.edit')).not.toBeNull();
   });
 

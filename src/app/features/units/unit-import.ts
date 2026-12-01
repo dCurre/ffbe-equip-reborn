@@ -1,6 +1,7 @@
+import { originalUnitId } from '../../../core/constants/game-ids';
 import { isNV } from '../../../core/constants/unit-restrictions';
 import { OwnedUnits } from '../../shared/services/inventory';
-import { GameUnit, TrustItem } from './unit-model';
+import { GameUnit, TrustItem, withVersionForms } from './unit-model';
 
 /** A unit of the file exported from the game (see the "FFBE sync" instructions). */
 export interface ImportedUnit {
@@ -10,6 +11,7 @@ export interface ImportedUnit {
   stmr?: number;
   tmrId?: string;
   exRank?: number;
+  favourite?: boolean;
 }
 
 const STATS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
@@ -59,6 +61,8 @@ export const consumablesFromFile = (file: { itemId: string; itemQty: string }[])
 
 const TMR_MOOGLE = '904000103';
 const PRISM = '904000115';
+/** The NVA ids that do not end with 17, because another unit of the same character has that one: Fina and Delita. */
+const OTHER_NVA: Record<string, string> = { '100000367': '100000302', '253000227': '253000205' };
 
 /** What the importer knows about the game data, to turn the game ids into the ids of this site. */
 export interface ImportContext {
@@ -80,8 +84,10 @@ export function importUnits(
   file: ImportedUnit[],
   { server, releasedUnits, units, items }: ImportContext,
 ): ImportResult {
+  const ownable = withVersionForms(units);
   const baseBySpecificId: Record<string, string> = {};
-  for (const unit of releasedUnits) {
+  for (const released of releasedUnits) {
+    const unit = ownable[released.id] ?? released;
     const idBase = unit.id.substring(0, unit.id.length - 1);
     const min = isNV(unit) ? 7 : Number(unit.min_rarity);
     const max = unit.max_rarity === 'NV' ? 7 : Number(unit.max_rarity);
@@ -102,14 +108,24 @@ export function importUnits(
       const base = unit.tmrId && baseByTmrId[unit.tmrId];
       if (base) (entry(base).tmrMoogles ??= []).push(unit.tmr / 10);
     } else if (!unit.id.startsWith('9')) {
-      let base = baseBySpecificId[unit.id];
+      const id = originalUnitId(unit.id);
+      let base = baseBySpecificId[id];
       let nva = false;
+      let nvPlus = false;
       if (!base) {
-        if (unit.id.endsWith('17')) {
-          base = baseBySpecificId[unit.id.substring(0, unit.id.length - 2) + '07'];
+        const awakened = baseBySpecificId[id.substring(0, id.length - 2) + '07'];
+        if (id.endsWith('17') && ownable[awakened]?.max_rarity === 'NV') {
+          base = awakened;
+          nva = true;
+        } else if (id.endsWith('27') && awakened && isNV(units[awakened])) {
+          base = awakened; // the NV+ copy of a unit born NV
+          nvPlus = !!ownable[awakened].nvPlus;
+        }
+        if (ownable[OTHER_NVA[id]]) {
+          base = OTHER_NVA[id];
           nva = true;
         }
-        if (server === 'GL' && unit.id === '100000327') {
+        if (server === 'GL' && id === '100000327') {
           base = '100000315'; // the GL Dark Fina NVA does not follow the id standard
           nva = true;
         }
@@ -122,21 +138,23 @@ export function importUnits(
       }
       const mine = entry(base);
       mine.exRank ??= 0;
+      if (unit.favourite === true) mine.favourite = true; // one favourite copy is enough
       if (unit.tmr < 1000) mine.farmable++;
       if (nva || isNV(units[base])) {
         mine.nv = (mine.nv ?? 0) + 1;
+        if (nvPlus) mine.nvPlus = (mine.nvPlus ?? 0) + 1;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
         const ex = Math.min(3, Math.max(0, unit.exRank ?? 0)); // the EX level of each awakened copy
         mine.exCopies ??= [0, 0, 0, 0];
         mine.exCopies[ex]++;
         mine.exRank = Math.max(mine.exRank, ex);
-      } else if (unit.id.endsWith('7')) {
+      } else if (id.endsWith('7')) {
         mine.sevenStar!++;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
       } else {
         mine.number++;
         // the id ends with the rarity of the copy: the breakdown of the base copies
-        const rarity = unit.id.slice(-1);
+        const rarity = id.slice(-1);
         mine.base ??= {};
         mine.base[rarity] = (mine.base[rarity] ?? 0) + 1;
       }

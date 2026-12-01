@@ -46,6 +46,22 @@
   </div>
 
   @if (mission(); as stage) {
+    @if (objectives().length) {
+      <ul class="objectives" [attr.aria-label]="t.stageMissions">
+        @for (objective of objectives(); track $index) {
+          <li>
+            <span class="mark">
+              @if (objective.done) {
+                <app-icon name="check" role="img" [title]="t.completed" [attr.aria-label]="t.completed" />
+              } @else {
+                &middot;
+              }
+            </span>
+            {{ objective.text }}
+          </li>
+        }
+      </ul>
+    }
     @if (monsters.error()) {
       <p class="message">{{ t.errorWhileLoadingMonsters }}</p>
     } @else if (monsters.hasValue()) {

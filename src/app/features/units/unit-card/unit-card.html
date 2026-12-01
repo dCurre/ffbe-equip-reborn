@@ -1,4 +1,18 @@
 <div [class]="'unit ' + card().classes">
+  @if (!readOnly() && card().owned) {
+    <button
+      app-button
+      type="button"
+      class="action-button favourite"
+      [class.on]="card().favourite"
+      [attr.aria-pressed]="card().favourite"
+      [attr.aria-label]="t.markAsFavourite"
+      [title]="t.markAsFavourite"
+      (click)="favourite.emit()"
+    >
+      <app-icon [name]="card().favourite ? 'favourite' : 'favourite-empty'" />
+    </button>
+  }
   @if (!readOnly()) {
     <button app-button type="button" class="action-button edit" [title]="t.editUnitValues" (click)="edit.emit()">
       <app-icon name="edit" />

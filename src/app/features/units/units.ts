@@ -60,13 +60,15 @@ import {
   exCounts,
   raiseEx,
   canAwaken,
-  limitTrust,
+  removeLostTrust,
+  unlockedTrust,
   removeOne,
   sortAlphabetically,
   sortByTrustName,
   StmrSource,
   TrustItem,
   useStmrSource,
+  withVersionForms,
 } from './unit-model';
 import { buildCard, firstCards, Group, HistoryEntry, historyGroups, letterGroups, rarityGroups } from './unit-cards';
 import { letterChoicesOf, UnitFilters } from './unit-filters';
@@ -165,23 +167,6 @@ export class Units {
     for (const item of this.items()) {
       if (item.tmrUnit) tmr[item.tmrUnit] = item;
       if (item.stmrUnit && !stmr[item.stmrUnit]) stmr[item.stmrUnit] = item;
-    }
-    return { tmr, stmr };
-  });
-
-  /** TMRs and STMRs of each unit that were farmed (the number of that item in the inventory). */
-  private readonly farmed = computed(() => {
-    const tmr: Record<string, number> = {};
-    const stmr: Record<string, number> = {};
-    if (this.readOnly()) {
-      for (const [id, unit] of Object.entries(this.linked())) {
-        tmr[id] = unit.farmed ?? 0;
-        stmr[id] = unit.farmedStmr ?? 0;
-      }
-    } else {
-      this.inventory.items();
-      for (const [unit, item] of Object.entries(this.trust().tmr)) tmr[unit] = this.inventory.count(item.id);
-      for (const [unit, item] of Object.entries(this.trust().stmr)) stmr[unit] = this.inventory.count(item.id);
     }
     return { tmr, stmr };
   });
@@ -285,8 +270,9 @@ export class Units {
         this.staticData.get<TrustItem[]>('data', true),
       ]);
       // a [JP] version of a unit (`variantOf`) is not another unit to own: it only shows in the builder and the search
-      const list = Object.values(units).filter((unit) => !unit.braveShifted && !unit.variantOf);
-      this.allUnits.set(units);
+      const ownable = withVersionForms(units);
+      const list = Object.values(ownable).filter((unit) => !unit.braveShifted && !unit.variantOf);
+      this.allUnits.set(ownable);
       this.released.set(
         list.filter((unit) => released[unit.id]).map((unit) => ({ ...unit, summon_type: released[unit.id].type })),
       );
@@ -318,7 +304,6 @@ export class Units {
   private readonly cards = computed(() => {
     const cards = new Map<string, Card>();
     const { tmr, stmr } = this.trust();
-    const farmed = this.farmed();
     const owned = this.owned();
     const readOnly = this.readOnly();
     for (const unit of this.released()) {
@@ -328,8 +313,6 @@ export class Units {
         readOnly,
         tmr: tmr[id],
         stmr: stmr[id],
-        farmedTmr: farmed.tmr[id] ?? 0,
-        farmedStmr: farmed.stmr[id] ?? 0,
         fragments: fragmentId ? (this.inventory.consumables()[fragmentId] ?? 0) : 0,
       });
       cards.set(id, card);
@@ -372,18 +355,18 @@ export class Units {
   /** One more copy: where the pill of `copy` says, or one of the lowest rarity (the "+" button). */
   protected add(unit: GameUnit, copy?: RarityCopies): void {
     if (this.readOnly()) return;
-    const { tmr, stmr } = this.farmed();
-    addOne(this.inventory.units(), unit, tmr, stmr, copy?.ex, copy?.ex === undefined ? copy?.rarity : undefined);
+    addOne(this.inventory.units(), unit, copy?.ex, copy?.ex === undefined ? copy?.rarity : undefined);
     this.changed();
   }
 
   protected remove(unit: GameUnit, copy?: RarityCopies): void {
     if (this.readOnly()) return;
-    const farmed = this.farmed();
     const rarity = copy?.ex === undefined ? copy?.rarity : undefined;
-    removeOne(this.inventory.units(), unit, farmed.tmr, farmed.stmr, copy?.ex, rarity);
+    const before = unlockedTrust(this.inventory.units()[unit.id]);
+    removeOne(this.inventory.units(), unit, copy?.ex, rarity);
     const { tmr, stmr } = this.trust();
-    limitTrust(this.inventory.items(), unit, this.inventory.units()[unit.id], tmr[unit.id], stmr[unit.id]);
+    const trust = { tmr: tmr[unit.id], stmr: stmr[unit.id] };
+    removeLostTrust(this.inventory.items(), before, this.inventory.units()[unit.id], trust);
     this.changed();
   }
 
@@ -392,6 +375,14 @@ export class Units {
     if (this.readOnly() || !mine || !(mine.nv && exCounts(mine)[3] < mine.nv)) return;
     raiseEx(mine);
     this.changed();
+  }
+
+  protected toggleFavourite(unit: GameUnit): void {
+    const mine = this.inventory.units()[unit.id];
+    if (this.readOnly() || !mine) return;
+    if (mine.favourite) delete mine.favourite;
+    else mine.favourite = true;
+    this.inventory.changed('units');
   }
 
   protected farmedTmr(unit: GameUnit): void {
@@ -437,7 +428,7 @@ export class Units {
   // --- Exports ---
 
   protected exportCsv(): void {
-    const csv = collectionCsv(Object.values(this.allUnits()), this.owned(), this.farmed());
+    const csv = collectionCsv(Object.values(this.allUnits()), this.owned());
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'FFBE_Equip - Unit collection.csv');
   }
 
@@ -452,7 +443,7 @@ export class Units {
 
   /** The link is a snapshot of the collection at the moment of the click (it is not updated afterwards). */
   protected async shareCollection(): Promise<void> {
-    const snapshot = sharedCollection(this.released(), this.owned(), this.farmed());
+    const snapshot = sharedCollection(this.released(), this.owned());
     try {
       const id = await this.linkStore.save(snapshot);
       const url = new URL('units', document.baseURI);

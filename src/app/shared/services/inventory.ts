@@ -23,6 +23,7 @@ export interface OwnedUnit {
   /** the highest EX level of the NV copies */
   exRank?: number;
   tmrMoogles?: number[];
+  favourite?: boolean;
 }
 
 export type OwnedUnits = Record<string, OwnedUnit>;
