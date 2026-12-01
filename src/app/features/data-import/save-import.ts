@@ -24,6 +24,34 @@ export interface GameSave {
   exvius_equipment_growth?: { items?: Record<string, { item_id: string; abilities?: { id: string }[] }> };
 }
 
+/** The ids of the game one kind of entry can have: the ones the site has too, and the ones it knows by another id. */
+export interface IdTable {
+  same: readonly string[];
+  other: Readonly<Record<string, string>>;
+}
+
+/** `gameIds.json`, written by `tools/ids/sync.mjs`. */
+export interface GameIds {
+  units: IdTable;
+  items: IdTable;
+}
+
+/**
+ * The entries of a save under the ids of the site. An id the table does not list is not imported, even if the site has it:
+ * in the game it can be another unit or item.
+ */
+export function toSiteIds<T extends { id: string }>(
+  entries: readonly T[],
+  { same, other }: IdTable,
+): { known: T[]; unknown: number } {
+  const unchanged = new Set(same);
+  const known = entries.flatMap((entry) => {
+    const id = other[entry.id] ?? (unchanged.has(entry.id) ? entry.id : undefined);
+    return id ? [{ ...entry, id }] : [];
+  });
+  return { known, unknown: entries.length - known.length };
+}
+
 const ITEM_TYPE_CONSUMABLE = 20;
 const ITEM_TYPE_MATERIA = 22;
 
@@ -93,8 +121,8 @@ export const challengesFromSave = (save: GameSave): Record<string, number[]> =>
 
 /**
  * The equipment, materia and vision cards of the save in the format of the inventory file (what is equipped on a unit is
- * already counted in the inventory of the save). The ids the site does not know (new or custom items) are dropped by
- * `importInventory`, and a later save imports them once the site knows them.
+ * already counted in the inventory of the save). The ids the site does not know (new or custom items) are left out by
+ * `toSiteIds`, and a later save imports them once `gameIds.json` lists them.
  */
 export const itemsFromSave = (save: GameSave): ImportedItem[] => [
   ...(save.inventory?.equipment ?? []).map((i) => ({ id: String(i.item_id), count: i.count })),

@@ -8,6 +8,7 @@ import {
   hasFavourites,
   hasTrustProgress,
   itemsFromSave,
+  toSiteIds,
   unitsFromSave,
 } from './save-import';
 
@@ -90,6 +91,12 @@ describe('detectImportKind', () => {
     expect(hasFavourites(save)).toBe(true);
     expect(hasFavourites({ roster: [{ master_id: '100000107', level: 1 }] })).toBe(false);
     expect(unitsFromSave(save)[0].favourite).toBe(true);
+  });
+
+  it('gives the entries of a save the ids of the site, and leaves out the ids the table does not list', () => {
+    const table = { same: ['100000102'], other: { '800000105': '100000105' } };
+    const entries = [{ id: '100000102' }, { id: '800000105' }, { id: '401008507' }];
+    expect(toSiteIds(entries, table)).toEqual({ known: [{ id: '100000102' }, { id: '100000105' }], unknown: 1 });
   });
 
   it('tells an empty list and what is not a list of the game', () => {
