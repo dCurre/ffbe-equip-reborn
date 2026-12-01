@@ -79,6 +79,12 @@ export interface BattleHints {
  * `dungeonMonsters.json`: the monsters of each mission, as indexes in `monsters`. `battles` is there for the stages
  * of more than one battle: the monsters of each one in order, else the hints of the wiki, else only how many they are.
  */
+/** The bonus objectives of each stage: the positions of their texts, in the order of the game. */
+export interface MissionChallenges {
+  texts: string[];
+  missions: Record<string, number[]>;
+}
+
 export interface DungeonMonsters {
   monsters: Monster[];
   missions: Record<string, number[]>;

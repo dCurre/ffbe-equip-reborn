@@ -17,6 +17,16 @@ describe('UnitFilters', () => {
     expect(filters.active()).toBe(0);
   });
 
+  it('shows only the favourite units', () => {
+    const filters = new UnitFilters(signal([]));
+    const unit = { id: '1', min_rarity: '5', max_rarity: '7' } as never;
+    filters.onlyFavourites.set(true);
+    expect(filters.passes(unit, { number: 1, farmable: 0 })).toBe(false);
+    expect(filters.passes(unit, { number: 1, farmable: 0, favourite: true })).toBe(true);
+    filters.clear();
+    expect(filters.passes(unit, undefined)).toBe(true);
+  });
+
   it('keeps one letter at a time', () => {
     const filters = new UnitFilters(signal([]));
     filters.pickLetter(['R']);

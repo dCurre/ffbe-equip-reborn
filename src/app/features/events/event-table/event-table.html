@@ -4,7 +4,7 @@
     <app-combobox [options]="types()" [(value)]="type" [emptyLabel]="t.allTypes" />
     <app-combobox [options]="allSeries()" [(value)]="series" [emptyLabel]="t.allSeries" />
   }
-  @if (cleared.error()) {
+  @if (cleared.error() || challenges.error()) {
     <span role="status">{{ t.errorWhileLoadingCompleted }}</span>
   }
   @if (monsters.error()) {
@@ -142,6 +142,7 @@
               <app-event-detail
                 [event]="row.event"
                 [cleared]="completed()"
+                [challenges]="challenges.hasValue() ? challenges.value() : {}"
                 [stage]="stage()"
                 (stageSelected)="show(row.key, $event)"
                 (closed)="show(null, null)"

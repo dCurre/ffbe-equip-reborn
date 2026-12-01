@@ -152,6 +152,7 @@ export const STRINGS = {
     quests: 'Quests',
     completed: 'Completed',
     errorWhileLoadingCompleted: 'Error while loading your completed stages',
+    stageMissions: 'Missions',
     reruns: 'Released again',
     dungeon: 'Dungeon',
     mission: 'Stage',
@@ -497,7 +498,7 @@ export const STRINGS = {
       'The equipment, materia and vision cards you own: for My inventory and the "Only owned" builds.',
     fullSave: 'Full save',
     saveOfFfbeOffline:
-      'Save of FFBE Offline (the full export of the game): the unit collection, the consumables, the inventory, the Espers and the completed stages are read from it.',
+      'Save of FFBE Offline (the full export of the game): the unit collection, the consumables, the inventory, the Espers and the completed stages and missions are read from it.',
     espers: PAGES.espers,
     theEspersYouOwn: 'The Espers you own, with their rarity, level and board.',
     theFileIsEmpty: 'The file is empty: there is nothing to import',
@@ -511,6 +512,8 @@ export const STRINGS = {
     savingYourEspers: 'Saving your Espers',
     completedStages: 'Completed stages',
     savingYourCompletedStages: 'Saving your completed stages',
+    completedMissions: 'Completed missions',
+    savingYourCompletedMissions: 'Saving your completed missions',
   },
   driveErrors: {
     yourGoogleSessionHas:
@@ -713,6 +716,7 @@ export const STRINGS = {
     addAllEquipmentAnd: 'Add all equipment and materia to inventory?',
     removeAllEquipmentAnd: 'Remove all equipment and materia from inventory?',
     onlyOwned: 'Only owned',
+    hasEnhancement: 'Has enhancement',
     onlyFor: 'Only for',
     available: 'Available',
     onlyTimeLimitedUnits: 'Only time limited units',
@@ -1028,6 +1032,7 @@ export const STRINGS = {
     killerBuffs: 'Killer buffs',
   },
   unitCard: {
+    markAsFavourite: 'Favourite',
     timeLimitedUnit: 'Time limited unit',
     copiesOwned: 'copies owned',
     copyPillHelp: 'Click to add a copy here, hold or right-click to remove one',
@@ -1165,6 +1170,8 @@ export const STRINGS = {
     turnOffEveryFilter: 'Turn off every filter',
     showOnlyTheUnits: 'Show only the units you own',
     amongTheUnitsYou: 'Among the units you own, only those awakened to 7★',
+    favourites: 'Favourites',
+    showOnlyTheFavourites: 'Show only your favourite units',
     showOnlyTheTime: 'Show only the time limited units',
     showOnlyTheUnits2: 'Show only the units you have TMR Moogles for',
     ownedUnits: 'Owned units',

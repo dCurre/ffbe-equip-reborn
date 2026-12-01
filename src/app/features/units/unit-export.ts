@@ -1,11 +1,5 @@
 import type { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
-import { GameUnit, sortByRarity } from './unit-model';
-
-/** The TMR and STMR farmed, by unit id. */
-export interface FarmedTrust {
-  tmr: Readonly<Record<string, number>>;
-  stmr: Readonly<Record<string, number>>;
-}
+import { GameUnit, sortByRarity, unlockedTrust } from './unit-model';
 
 /** A unit of a shared collection: what the owner owned, and how many TMR / STMR were farmed. */
 export interface LinkedUnit extends OwnedUnit {
@@ -14,17 +8,18 @@ export interface LinkedUnit extends OwnedUnit {
 }
 
 const CSV_HEADER =
-  'Unit Id; Unit Name;Min Rarity;Max Rarity;Number Owned (not 7*); 7* Number owned;Number of TMR owned;Number of STMR owned;Number of TMR still farmable;Number of STMR still obtainable\n';
+  'Unit Id; Unit Name;Min Rarity;Max Rarity;Number Owned (not 7*); 7* Number owned;Number of TMR unlocked;Number of STMR unlocked;Number of TMR still farmable;Number of STMR still obtainable\n';
 
 /** The owned units as CSV, the highest rarity first. */
-export function collectionCsv(units: readonly GameUnit[], owned: OwnedUnits, { tmr, stmr }: FarmedTrust): string {
+export function collectionCsv(units: readonly GameUnit[], owned: OwnedUnits): string {
   let csv = CSV_HEADER;
   for (const unit of sortByRarity(units)) {
     const mine = owned[unit.id];
     if (!mine) continue;
+    const { tmr, stmr } = unlockedTrust(mine);
     csv +=
       `"${unit.id}";"${unit.name}";${unit.min_rarity};${unit.max_rarity};${mine.number};${mine.sevenStar ?? 0};` +
-      `${tmr[unit.id] ?? 0};${stmr[unit.id] ?? 0};${mine.farmable};${mine.farmableStmr ?? 0}\n`;
+      `${tmr.unlocked};${stmr.unlocked};${mine.farmable};${mine.farmableStmr ?? 0}\n`;
   }
   return csv;
 }
@@ -45,25 +40,22 @@ export function collectionText(units: readonly GameUnit[], owned: OwnedUnits): s
   return [...sections].map(([rarity, names]) => `Base ${rarity}★  \n${names.join(', ')}`).join('\n\n');
 }
 
-/** What a shared link keeps of the collection: the copies and the TMR / STMR farmed, nothing still to farm. */
-export function sharedCollection(
-  units: readonly GameUnit[],
-  owned: OwnedUnits,
-  { tmr, stmr }: FarmedTrust,
-): Record<string, LinkedUnit> {
+/** What a shared link keeps of the collection: the copies and the TMR / STMR unlocked, nothing still to farm. */
+export function sharedCollection(units: readonly GameUnit[], owned: OwnedUnits): Record<string, LinkedUnit> {
   const shared: Record<string, LinkedUnit> = {};
   for (const unit of units) {
     const mine = owned[unit.id];
     if (!mine) continue;
-    const copy: LinkedUnit = { number: mine.number, farmable: 0, farmed: tmr[unit.id] ?? 0 };
+    const { tmr, stmr } = unlockedTrust(mine);
+    const copy: LinkedUnit = { number: mine.number, farmable: 0, farmed: tmr.unlocked };
     if (mine.sevenStar) {
       copy.sevenStar = mine.sevenStar;
-      copy.farmedStmr = stmr[unit.id] ?? 0;
+      copy.farmedStmr = stmr.unlocked;
     }
     if (mine.nv) {
       copy.nv = mine.nv;
       if (mine.exRank) copy.exRank = mine.exRank;
-      copy.farmedStmr = stmr[unit.id] ?? 0;
+      copy.farmedStmr = stmr.unlocked;
     }
     shared[unit.id] = copy;
   }

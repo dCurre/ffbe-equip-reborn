@@ -5,7 +5,7 @@ import { TabBar, TabItem } from '../../../shared/components/tab-bar/tab-bar';
 import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
 import { StaticData } from '../../../shared/services/static-data';
 import { STRINGS } from '../../../strings/en';
-import { DungeonMonsters, GameEvent, stageLabel } from '../events-model';
+import { DungeonMonsters, GameEvent, MissionChallenges, stageLabel } from '../events-model';
 import { MissionMonsters } from '../mission-monsters/mission-monsters';
 
 /**
@@ -27,11 +27,16 @@ export class EventDetail {
   readonly stage = input<number | null>(null);
   /** the stages the user completed: their tabs have a check */
   readonly cleared = input<ReadonlySet<number>>(new Set());
+  /** the positions of the bonus objectives the user completed, by stage */
+  readonly challenges = input<Readonly<Record<string, readonly number[]>>>({});
   readonly stageSelected = output<number>();
   readonly closed = output<void>();
 
   protected readonly monsters = resource({
     loader: () => this.staticData.get<DungeonMonsters>('dungeonMonsters'),
+  });
+  private readonly allObjectives = resource({
+    loader: () => this.staticData.get<MissionChallenges>('missionChallenges'),
   });
   private readonly dungeons = computed(() => (this.event().dungeons ?? []).filter((d) => d.missions.length));
   protected readonly dungeon = computed(
@@ -40,6 +45,14 @@ export class EventDetail {
   protected readonly mission = computed(
     () => this.dungeon()?.missions.find((m) => m.id === this.stage()) ?? this.dungeon()?.missions[0],
   );
+  /** the bonus objectives of the stage shown, the completed ones marked */
+  protected readonly objectives = computed(() => {
+    const stage = this.mission()?.id;
+    if (stage === undefined || !this.allObjectives.hasValue()) return [];
+    const { texts, missions } = this.allObjectives.value();
+    const done = this.challenges()[stage] ?? [];
+    return (missions[stage] ?? []).map((text, position) => ({ text: texts[text], done: done.includes(position) }));
+  });
   /** the tabs are keyed by the first stage of the dungeon: choosing one opens that stage */
   protected readonly dungeonTabs = computed<TabItem<string>[]>(() =>
     this.dungeons().map((d) => ({

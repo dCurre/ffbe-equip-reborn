@@ -84,6 +84,11 @@ export class EventTable {
     loader: async () => new Set(await this.userData.read<number[]>('clearedMissions', [])),
   });
   protected readonly completed = computed(() => (this.cleared.hasValue() ? this.cleared.value() : new Set<number>()));
+  /** the bonus objectives completed in each stage, by their position */
+  protected readonly challenges = resource({
+    params: () => (this.userData.loggedIn() ? this.serverContext.server() : undefined),
+    loader: () => this.userData.read<Record<string, number[]>>('clearedChallenges', {}),
+  });
   /** the monsters (over 2 MB) are downloaded at the first search */
   protected readonly monsters = resource({
     params: () => (this.query().trim() ? true : undefined),

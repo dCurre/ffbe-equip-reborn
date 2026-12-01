@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { detectImportKind } from './import-kind';
 import {
+  challengesFromSave,
   clearedFromSave,
   consumablesFromSaveFile,
   espersFromSave,
+  hasFavourites,
+  hasTrustProgress,
   itemsFromSave,
   unitsFromSave,
 } from './save-import';
@@ -47,6 +50,46 @@ describe('detectImportKind', () => {
     expect(consumablesFromSaveFile(save)).toEqual([{ itemId: '290050100', itemQty: '142' }]);
     expect(clearedFromSave(save)).toEqual([]);
     expect(clearedFromSave({ ...save, progress: { cleared_missions: ['8991101', 'x', null] } })).toEqual([8991101]);
+  });
+
+  it('reads the TMR / STMR progress and the enhanced equipment of the save', () => {
+    const save = {
+      roster: [{ master_id: '100000107', level: 1, affinity_points: ['', '1000'] }],
+      inventory: { equipment: [{ item_id: 1100000702, count: 0 }] },
+      exvius_equipment_growth: {
+        items: { '1520000000': { item_id: '1100000702', abilities: [{ kind: 24, id: '410415' }] } },
+      },
+    };
+    expect(hasTrustProgress(save)).toBe(true);
+    expect(hasTrustProgress({ roster: [{ master_id: '100000107', level: 1 }] })).toBe(false);
+    expect(unitsFromSave(save)).toEqual([{ id: '100000107', level: 1, tmr: 0, stmr: 1000, exRank: 0 }]);
+    expect(itemsFromSave(save)).toEqual([
+      { id: '1100000702', count: 0 },
+      { id: '1100000702', count: 1, enhancements: ['410415'] },
+    ]);
+  });
+
+  it('reads the completed missions of the save as their positions in the stage', () => {
+    const save = {
+      roster: [],
+      progress: {
+        cleared_challenges: {
+          '1110201': ['11102010', '11102013'],
+          '10970101': ['109701011', '109701014'], // a stage that counts from 1
+          '9460201': [],
+          '9460202': 'x',
+        },
+      },
+    };
+    expect(challengesFromSave(save)).toEqual({ '1110201': [0, 3], '10970101': [0, 3] });
+    expect(challengesFromSave({ roster: [] })).toEqual({});
+  });
+
+  it('reads the favourite units of the save', () => {
+    const save = { roster: [{ master_id: '100000107', level: 1, favourite: 1 }] };
+    expect(hasFavourites(save)).toBe(true);
+    expect(hasFavourites({ roster: [{ master_id: '100000107', level: 1 }] })).toBe(false);
+    expect(unitsFromSave(save)[0].favourite).toBe(true);
   });
 
   it('tells an empty list and what is not a list of the game', () => {
