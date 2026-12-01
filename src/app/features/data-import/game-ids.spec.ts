@@ -35,6 +35,12 @@ describe('the ids of FFBE Offline (gameIds.json)', () => {
     }
   });
 
+  it('translates only to units the import accepts', () => {
+    const releasedUnits = Object.values(units).filter((unit) => !unit.braveShifted && released[unit.id]);
+    const file = Object.values(ids.units.other).map((id) => ({ id, level: 1, tmr: 1000 }));
+    expect(importUnits(file, { server: 'GL', releasedUnits, units, items }).messages).toEqual([]);
+  });
+
   it('imports the copies and the Japan forms of a save, never another unit with the same id', () => {
     // Rain (a copy), Rain -Revenge of the Lost Nation- NV+, Shiloh NV+, then Kaito 7★, which on the site is Yoshikiri
     const save = ['800000105', '891000001', '342000327', '401008507'].map((id) => ({ id, level: 1, tmr: 1000 }));

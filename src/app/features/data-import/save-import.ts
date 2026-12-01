@@ -1,5 +1,6 @@
 import { ImportedEsper } from '../espers/esper-import';
 import { ImportedItem } from '../inventory/inventory-model';
+import { ItemInventory } from '../../shared/services/inventory';
 import { ImportedUnit } from '../units/unit-import';
 
 /** A unit of the roster of a full save (the one of FFBE Offline). */
@@ -118,6 +119,51 @@ export const challengesFromSave = (save: GameSave): Record<string, number[]> =>
       return digits.length ? [[stage, digits.map((digit) => digit - first)]] : [];
     }),
   );
+
+/** The parts of the inventory the save has (an empty list is a part: the user owns nothing of it). */
+const inventoryParts = (save: GameSave) => ({
+  equipment: save.inventory?.equipment != null,
+  materia: save.inventory?.items != null,
+  cards: save.vision_cards != null,
+  enhanced: save.exvius_equipment_growth?.items != null,
+});
+
+export const hasInventory = (save: GameSave): boolean => Object.values(inventoryParts(save)).some(Boolean);
+
+/** Adds to the inventory read from the save what the site has of the parts the save does not have: nothing is erased. */
+export function keepMissingParts(
+  save: GameSave,
+  imported: ItemInventory,
+  site: ItemInventory,
+  data: readonly { id: string; type: string }[],
+  cards: readonly { id: string }[],
+): ItemInventory {
+  const has = inventoryParts(save);
+  const materia = new Set(data.filter((item) => item.type === 'materia').map((item) => item.id));
+  const cardIds = new Set(cards.map((card) => card.id));
+  const result = {
+    ...imported,
+    enchantments: { ...imported.enchantments },
+    visionCardsLevels: { ...imported.visionCardsLevels },
+  };
+  const counts = result as unknown as Record<string, number>;
+  const add = (id: string, count: number) => {
+    if (count > 0) counts[id] = (counts[id] ?? 0) + count;
+  };
+  for (const [id, count] of Object.entries(site)) {
+    if (typeof count !== 'number' || !/^\d+$/.test(id)) continue;
+    const enhanced = site.enchantments[id] ?? [];
+    if (!has.enhanced && enhanced.length) {
+      result.enchantments[id] = enhanced;
+      add(id, enhanced.length);
+    }
+    const part = cardIds.has(id) ? 'cards' : materia.has(id) ? 'materia' : 'equipment';
+    if (has[part]) continue;
+    add(id, count - enhanced.length);
+    if (site.visionCardsLevels[id]) result.visionCardsLevels[id] = site.visionCardsLevels[id];
+  }
+  return result;
+}
 
 /**
  * The equipment, materia and vision cards of the save in the format of the inventory file (what is equipped on a unit is

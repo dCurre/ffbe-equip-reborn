@@ -78,11 +78,18 @@ export interface ImportResult {
   messages: string[];
 }
 
-/** The unit collection of the file replaces the one of the user: the ids of the game are each rarity of a unit. */
-export function importUnits(
-  file: ImportedUnit[],
-  { server, releasedUnits, units, items }: ImportContext,
-): ImportResult {
+/** What a copy with an id of the game is on the site. */
+export interface UnitCopy {
+  base: string;
+  kind: 'base' | 'sevenStar' | 'nv' | 'nvPlus';
+}
+
+/** Reads the ids of the game (each rarity of a unit has its own): undefined for an id the data does not know. */
+export function unitIdReader({
+  server,
+  releasedUnits,
+  units,
+}: Omit<ImportContext, 'items'>): (id: string) => UnitCopy | undefined {
   const ownable = withVersionForms(units);
   const baseBySpecificId: Record<string, string> = {};
   for (const released of releasedUnits) {
@@ -92,6 +99,38 @@ export function importUnits(
     const max = unit.max_rarity === 'NV' ? 7 : Number(unit.max_rarity);
     for (let rarity = min; rarity <= max; rarity++) baseBySpecificId[idBase + rarity] = unit.id;
   }
+  return (id) => {
+    let base = baseBySpecificId[id];
+    let nva = false;
+    let nvPlus = false;
+    if (!base) {
+      const awakened = baseBySpecificId[id.substring(0, id.length - 2) + '07'];
+      if (id.endsWith('17') && ownable[awakened]?.max_rarity === 'NV') {
+        base = awakened;
+        nva = true;
+      } else if (id.endsWith('27') && awakened && isNV(units[awakened])) {
+        base = awakened; // the NV+ copy of a unit born NV
+        nvPlus = !!ownable[awakened].nvPlus;
+      }
+      if (ownable[OTHER_NVA[id]]) {
+        base = OTHER_NVA[id];
+        nva = true;
+      }
+      if (server === 'GL' && id === '100000327') {
+        base = '100000315'; // the GL Dark Fina NVA does not follow the id standard
+        nva = true;
+      }
+    }
+    if (!base) return undefined;
+    if (nva || isNV(units[base])) return { base, kind: nvPlus ? 'nvPlus' : 'nv' };
+    return { base, kind: id.endsWith('7') ? 'sevenStar' : 'base' };
+  };
+}
+
+/** The unit collection of the file replaces the one of the user. */
+export function importUnits(file: ImportedUnit[], context: ImportContext): ImportResult {
+  const { items } = context;
+  const read = unitIdReader(context);
   const baseByTmrId: Record<string, string> = {};
   for (const item of items) if (item.tmrUnit) baseByTmrId[item.id] = item.tmrUnit;
 
@@ -108,46 +147,27 @@ export function importUnits(
       if (base) (entry(base).tmrMoogles ??= []).push(unit.tmr / 10);
     } else if (!unit.id.startsWith('9')) {
       const { id } = unit;
-      let base = baseBySpecificId[id];
-      let nva = false;
-      let nvPlus = false;
-      if (!base) {
-        const awakened = baseBySpecificId[id.substring(0, id.length - 2) + '07'];
-        if (id.endsWith('17') && ownable[awakened]?.max_rarity === 'NV') {
-          base = awakened;
-          nva = true;
-        } else if (id.endsWith('27') && awakened && isNV(units[awakened])) {
-          base = awakened; // the NV+ copy of a unit born NV
-          nvPlus = !!ownable[awakened].nvPlus;
-        }
-        if (ownable[OTHER_NVA[id]]) {
-          base = OTHER_NVA[id];
-          nva = true;
-        }
-        if (server === 'GL' && id === '100000327') {
-          base = '100000315'; // the GL Dark Fina NVA does not follow the id standard
-          nva = true;
-        }
-      }
-      if (!base) {
+      const copy = read(id);
+      if (!copy) {
         messages.push(
           `unknown unit id : ${unit.id}. FFBE Equip Reborn data probably was not updated yet. Ignoring this unit.`,
         );
         continue;
       }
+      const { base, kind } = copy;
       const mine = entry(base);
       mine.exRank ??= 0;
       if (unit.favourite === true) mine.favourite = true; // one favourite copy is enough
       if (unit.tmr < 1000) mine.farmable++;
-      if (nva || isNV(units[base])) {
+      if (kind === 'nv' || kind === 'nvPlus') {
         mine.nv = (mine.nv ?? 0) + 1;
-        if (nvPlus) mine.nvPlus = (mine.nvPlus ?? 0) + 1;
+        if (kind === 'nvPlus') mine.nvPlus = (mine.nvPlus ?? 0) + 1;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
         const ex = Math.min(3, Math.max(0, unit.exRank ?? 0)); // the EX level of each awakened copy
         mine.exCopies ??= [0, 0, 0, 0];
         mine.exCopies[ex]++;
         mine.exRank = Math.max(mine.exRank, ex);
-      } else if (id.endsWith('7')) {
+      } else if (kind === 'sevenStar') {
         mine.sevenStar!++;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
       } else {
