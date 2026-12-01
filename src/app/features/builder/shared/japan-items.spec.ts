@@ -29,7 +29,7 @@ describe('the equipment of the Japan version', () => {
 
   it('has its items marked: they are not in the Global data', () => {
     const marked = new Set(data.filter((item) => item.server === 'JP').map((item) => item.id));
-    expect(marked.size).toBe(595);
+    expect(marked.size).toBe(599);
     expect(japanOnly).toBeDefined();
   });
 
