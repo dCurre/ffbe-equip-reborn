@@ -422,21 +422,6 @@ describe('unit import', () => {
     expect(messages).toEqual([]);
   });
 
-  it('reads the ids FFBE Offline added as the unit they are a copy of', () => {
-    const copies = [unit('100000102', '2', '6'), unit('100045207', 'NV', 'NV', { nvPlus: true })];
-    const { owned, messages } = importUnits(
-      [
-        { id: '800000105', level: 1, tmr: 1000 },
-        { id: '891000000', level: 1, tmr: 1000 },
-        { id: '891000001', level: 1, tmr: 1000 },
-      ],
-      { ...context, releasedUnits: copies, units: Object.fromEntries(copies.map((u) => [u.id, u])) },
-    );
-    expect(owned['100000102']).toMatchObject({ number: 1, base: { 5: 1 } });
-    expect(owned['100045207']).toMatchObject({ nv: 2, nvPlus: 1 });
-    expect(messages).toEqual([]);
-  });
-
   it('turns the NV+ id of a unit born NV into an NV+ copy', () => {
     const plus = unit('100000407', 'NV', 'NV', { nvPlus: true });
     const { owned, messages } = importUnits(

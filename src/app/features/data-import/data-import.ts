@@ -33,7 +33,9 @@ import {
   GameSave,
   hasFavourites,
   hasTrustProgress,
+  GameIds,
   itemsFromSave,
+  toSiteIds,
   unitsFromSave,
 } from './save-import';
 import { STRINGS } from '../../strings/en';
@@ -123,6 +125,7 @@ export class DataImport {
   private enchantments: Enchantments = {};
   private espers: EsperInfo[] = [];
   private boards: Record<string, EsperBoard> = {};
+  private gameIds: GameIds | null = null;
 
   // what the chosen file would import
   private pendingUnits: ReturnType<typeof importUnits>['owned'] | null = null;
@@ -161,10 +164,11 @@ export class DataImport {
         this.staticData.get<Record<string, EsperBoard>>('esperBoards'),
       ]);
     }
+    if (kind === 'save' && !this.gameIds) this.gameIds = await this.staticData.get<GameIds>('gameIds');
   }
 
   /** The items the site does not know (new or custom) are ignored: a later save imports them once they are known. */
-  private readInventory(file: ImportedItem[]): RecapLine {
+  private readInventory(file: ImportedItem[], unknown = 0): RecapLine {
     const { inventory, messages } = importInventory(
       file,
       this.items as unknown as Item[],
@@ -174,7 +178,8 @@ export class DataImport {
       this.serverContext.server(),
     );
     this.pendingInventory = inventory;
-    return { label: STRINGS.dataImport.inventory, found: file.length - messages.length, ignored: messages.length };
+    const found = file.length - messages.length;
+    return { label: STRINGS.dataImport.inventory, found, ignored: messages.length + unknown };
   }
 
   /** Forgets the file: nothing is imported. */
@@ -218,7 +223,8 @@ export class DataImport {
         break;
       case 'save': {
         const save = data as GameSave;
-        recap.push({ ...this.readUnits(unitsFromSave(save)), source: 'roster' });
+        const roster = toSiteIds(unitsFromSave(save), this.gameIds!.units);
+        recap.push({ ...this.readUnits(roster.known, roster.unknown), source: 'roster' });
         const trusted = hasTrustProgress(save);
         // without TMR / STMR progress in the save, what the site already knows of it stays (never above the copies owned)
         for (const [id, unit] of Object.entries(this.pendingUnits ?? {})) {
@@ -233,7 +239,8 @@ export class DataImport {
         }
         this.pendingEspers = espersFromSave(save);
         recap.push({ ...this.espersLine(this.pendingEspers), source: 'beasts' });
-        recap.push({ ...this.readInventory(itemsFromSave(save)), source: 'inventory, vision_cards' });
+        const items = toSiteIds(itemsFromSave(save), this.gameIds!.items);
+        recap.push({ ...this.readInventory(items.known, items.unknown), source: 'inventory, vision_cards' });
         const consumables = consumablesFromSaveFile(save);
         this.pendingConsumables = consumablesFromFile(consumables);
         recap.push({ label: STRINGS.dataImport.consumables, found: consumables.length, ignored: 0, source: 'inventory' });
@@ -262,7 +269,7 @@ export class DataImport {
   }
 
   /** The units of the file as the collection of the site; what the site does not know is counted, not imported. */
-  private readUnits(file: ImportedUnit[]): RecapLine {
+  private readUnits(file: ImportedUnit[], unknown = 0): RecapLine {
     const { owned, messages } = importUnits(file, {
       server: this.serverContext.server(),
       releasedUnits: this.released,
@@ -271,7 +278,7 @@ export class DataImport {
     });
     this.pendingUnits = owned;
     const found = Object.values(owned).reduce((sum, u) => sum + totalCopies(u), 0);
-    return { label: STRINGS.dataImport.units, found, ignored: messages.length };
+    return { label: STRINGS.dataImport.units, found, ignored: messages.length + unknown };
   }
 
   private espersLine(file: ImportedEsper[]): RecapLine {

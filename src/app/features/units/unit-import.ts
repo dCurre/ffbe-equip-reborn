@@ -1,4 +1,3 @@
-import { originalUnitId } from '../../../core/constants/game-ids';
 import { isNV } from '../../../core/constants/unit-restrictions';
 import { OwnedUnits } from '../../shared/services/inventory';
 import { GameUnit, TrustItem, withVersionForms } from './unit-model';
@@ -108,7 +107,7 @@ export function importUnits(
       const base = unit.tmrId && baseByTmrId[unit.tmrId];
       if (base) (entry(base).tmrMoogles ??= []).push(unit.tmr / 10);
     } else if (!unit.id.startsWith('9')) {
-      const id = originalUnitId(unit.id);
+      const { id } = unit;
       let base = baseBySpecificId[id];
       let nva = false;
       let nvPlus = false;
