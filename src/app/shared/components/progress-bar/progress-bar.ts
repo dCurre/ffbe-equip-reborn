@@ -1,4 +1,5 @@
 import { booleanAttribute, Component, input } from '@angular/core';
+import { STRINGS } from '../../../strings/en';
 
 /** A bar that fills from 0 to 100 with the percentage written in it. */
 @Component({
@@ -8,7 +9,7 @@ import { booleanAttribute, Component, input } from '@angular/core';
 })
 export class ProgressBar {
   readonly value = input.required<number>();
-  readonly label = input('Progress');
+  readonly label = input<string>(STRINGS.progressBar.progress);
   /** The bar turns sky blue when the work is done. */
   readonly finished = input(false);
   /** A thin bar without the number (the value is somewhere else). */

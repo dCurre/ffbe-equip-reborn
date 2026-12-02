@@ -1,3 +1,4 @@
+import type { BuildItem } from './build-types.js';
 import { baseStats } from '../constants/base-lists.js';
 import { itemEnhancementAbilities } from '../constants/item-enhancement-abilities.js';
 
@@ -22,7 +23,7 @@ export const simpleAddCombineProperties = [
   'lbDamage',
 ];
 
-export function combineTwoItems(item1, item2) {
+export function combineTwoItems(item1: BuildItem, item2: BuildItem) {
   var sum: any = JSON.parse(JSON.stringify(item1));
   for (var index = simpleAddCombineProperties.length; index--;) {
     var stat: any = simpleAddCombineProperties[index];
@@ -81,7 +82,7 @@ export function combineTwoItems(item1, item2) {
   return sum;
 }
 
-export function addToStat(skill, stat, value) {
+export function addToStat(skill: Record<string, any>, stat: string, value: number) {
   if (!skill[stat]) {
     skill[stat] = value;
   } else {
@@ -89,7 +90,7 @@ export function addToStat(skill, stat, value) {
   }
 }
 
-export function addKiller(skill, race, physicalPercent, magicalPercent) {
+export function addKiller(skill: Record<string, any>, race: string, physicalPercent: number, magicalPercent: number) {
   if (!skill.killers) {
     skill.killers = [];
   }
@@ -121,7 +122,7 @@ export function addKiller(skill, race, physicalPercent, magicalPercent) {
   }
 }
 
-export function addResist(item, values) {
+export function addResist(item: BuildItem, values: any) {
   if (!item.resist) {
     item.resist = [];
   }
@@ -130,7 +131,7 @@ export function addResist(item, values) {
   }
 }
 
-export function addEvade(item, evade) {
+export function addEvade(item: BuildItem, evade: Record<string, any>) {
   if (!item.evade) {
     item.evade = {};
   }
@@ -150,7 +151,7 @@ export function addEvade(item, evade) {
   }
 }
 
-export function addEqStatBonus(item, doubleHandType, values) {
+export function addEqStatBonus(item: BuildItem, doubleHandType: string, values: any) {
   if (!item[doubleHandType]) {
     item[doubleHandType] = {};
   }
@@ -161,7 +162,7 @@ export function addEqStatBonus(item, doubleHandType, values) {
   }
 }
 
-export function addLbPerTurn(item, lbPerTurn) {
+export function addLbPerTurn(item: BuildItem, lbPerTurn: Record<string, any>) {
   if (!item.lbPerTurn) {
     item.lbPerTurn = { min: 0, max: 0 };
   }
@@ -169,7 +170,7 @@ export function addLbPerTurn(item, lbPerTurn) {
   item.lbPerTurn.max += lbPerTurn.max;
 }
 
-export function applyEnhancements(item, enhancements, itemEnchantments) {
+export function applyEnhancements(item: BuildItem, enhancements: any[] | undefined, itemEnchantments: any) {
   if (enhancements) {
     var result: any = JSON.parse(JSON.stringify(item));
     result.enhancements = enhancements.slice();
@@ -182,9 +183,9 @@ export function applyEnhancements(item, enhancements, itemEnchantments) {
           enhancementValue = itemEnchantments[enhancement].enchant;
         }
       } else if (enhancement === 'special_1') {
-        enhancementValue = itemEnhancementAbilities[enhancement][item.id];
+        enhancementValue = (itemEnhancementAbilities as Record<string, any>)[enhancement][item.id!];
       } else {
-        enhancementValue = itemEnhancementAbilities[enhancement];
+        enhancementValue = (itemEnhancementAbilities as Record<string, any>)[enhancement];
       }
       if (enhancementValue) {
         result = combineTwoItems(result, enhancementValue);

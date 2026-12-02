@@ -2,8 +2,12 @@
   <div [class]="kind">
     @for (group of groups()[kind]; track group.percent) {
       <app-value-group class="group" [class.selected]="isSelected(kind, group.races)">
-        @for (race of group.races; track $index) {
-          <app-icon [name]="'killer-' + kind + '-' + race" size="var(--killer-size, 40px)" />
+        @if (nameAllRaces() && group.races.length === races) {
+          <span>{{ kind === 'physical' ? t.allRacesPhysical : t.allRacesMagical }}</span>
+        } @else {
+          @for (race of group.races; track $index) {
+            <app-icon [name]="'killer-' + kind + '-' + race" size="var(--killer-size, 40px)" />
+          }
         }
         @if (group.percent > 300) {
           <span value class="over" [title]="t.only300TakenInto">{{ group.percent }}%</span>

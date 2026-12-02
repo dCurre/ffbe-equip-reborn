@@ -13,12 +13,13 @@ import {
   statBonus,
   statValue,
 } from '../esper-model';
+import { EsperLimitBreak } from '../esper-limit-break/esper-limit-break';
 import { STRINGS } from '../../../strings/en';
 
 /** The name, rarity, level, SP and stats of the Esper being viewed. */
 @Component({
   selector: 'app-esper-header',
-  imports: [Panel, ResistList, KillerList, ProgressBar],
+  imports: [Panel, ResistList, KillerList, ProgressBar, EsperLimitBreak],
   templateUrl: './esper-header.html',
   styleUrl: './esper-header.css',
 })

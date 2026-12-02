@@ -1,9 +1,11 @@
+import type { BuildItem, ItemEntry, Comparison, TreeNode, DepthFunction, NodeComparison } from './build-types.js';
+import type { EnemyStats } from './enemy-stats.js';
 import { includeAll, matches } from '../array-utils.js';
 import { getValue, isTwoHanded } from './item-values.js';
 
 export class TreeComparator {
   // Owned entries first, then the higher defense value; 0 when they tie
-  static compareOwnedThenDefense(entry1, entry2) {
+  static compareOwnedThenDefense(entry1: ItemEntry, entry2: ItemEntry) {
     if (entry1.owned && !entry2.owned) {
       return -1;
     } else if (!entry1.owned && entry2.owned) {
@@ -17,15 +19,15 @@ export class TreeComparator {
   }
 
   static insertItemIntoTree(
-    treeItem,
-    newTreeItem,
-    involvedStats,
-    enemyStats,
-    desirableElements,
-    desirableItemIds,
-    maxDepth,
-    comparisonFunction,
-    depthFunction,
+    treeItem: TreeNode,
+    newTreeItem: TreeNode,
+    involvedStats: string[],
+    enemyStats: EnemyStats,
+    desirableElements: string[] | null,
+    desirableItemIds: string[] | null,
+    maxDepth: number,
+    comparisonFunction: NodeComparison,
+    depthFunction: DepthFunction,
     includeSingleWielding = true,
     includeDualWielding = true,
     currentDepth = 0,
@@ -114,7 +116,7 @@ export class TreeComparator {
         treeItem.equivalents.push(newTreeItem.equivalents[0]);
 
         treeItem.equivalents.sort(
-          (entry1, entry2) =>
+          (entry1: ItemEntry, entry2: ItemEntry) =>
             TreeComparator.compareOwnedThenDefense(entry1, entry2) || entry2.available - entry1.available,
         );
         //console.log("Inserted " + newTreeItem.entry.name + "("+ newTreeItem.hp + " - " + newTreeItem.def +") as equivalent of " + treeItem.entry.name + "("+ treeItem.hp + " - " + treeItem.def +")");
@@ -123,8 +125,8 @@ export class TreeComparator {
         // entry is strictly better than treeItem
         var parentDepth: any = currentDepth - depthFunction(treeItem, 0);
         newTreeItem.parent = treeItem.parent;
-        var index: any = treeItem.parent.children.indexOf(treeItem);
-        treeItem.parent.children[index] = newTreeItem;
+        var index: any = treeItem.parent!.children.indexOf(treeItem);
+        treeItem.parent!.children[index] = newTreeItem;
         newTreeItem.children = [treeItem];
         treeItem.parent = newTreeItem;
         TreeComparator.cutUnderMaxDepth(newTreeItem, maxDepth, depthFunction, depthFunction(newTreeItem, parentDepth));
@@ -137,7 +139,7 @@ export class TreeComparator {
     return true;
   }
 
-  static cutUnderMaxDepth(treeItem, maxDepth, depthFunction, currentDepth) {
+  static cutUnderMaxDepth(treeItem: TreeNode, maxDepth: number, depthFunction: DepthFunction, currentDepth: number) {
     if (currentDepth >= maxDepth) {
       treeItem.children = [];
     } else {
@@ -152,7 +154,7 @@ export class TreeComparator {
     }
   }
 
-  static combineComparison(comparisionStatus) {
+  static combineComparison(comparisionStatus: Comparison[]) {
     var result: any = 'equivalent';
     for (var index: any = comparisionStatus.length; index--;) {
       if (comparisionStatus[index] == 'sameLevel') {
@@ -177,7 +179,7 @@ export class TreeComparator {
     return result;
   }
 
-  static compareByValue(item1, item2, valuePath, coef1 = 1, coef2 = 1) {
+  static compareByValue(item1: BuildItem, item2: BuildItem, valuePath: string, coef1 = 1, coef2 = 1) {
     var value1: any = getValue(item1, valuePath, 0) * coef1;
     var value2: any = getValue(item2, valuePath, 0) * coef2;
     if (value1 > value2) {
@@ -189,7 +191,7 @@ export class TreeComparator {
     }
   }
 
-  static compareByDoublehand(item1, item2, stat) {
+  static compareByDoublehand(item1: BuildItem, item2: BuildItem, stat: string) {
     var valueTDH1: any = getValue(item1, 'singleWielding.' + stat);
     var valueTDH2: any = getValue(item2, 'singleWielding.' + stat);
     var valueDH1: any = getValue(item1, 'singleWieldingOneHanded.' + stat);
@@ -223,7 +225,7 @@ export class TreeComparator {
     }
   }
 
-  static compareByNumberOfHandsNeeded(item1, item2) {
+  static compareByNumberOfHandsNeeded(item1: BuildItem, item2: BuildItem) {
     if (isTwoHanded(item1)) {
       if (isTwoHanded(item2)) {
         return 'equivalent';
@@ -239,7 +241,7 @@ export class TreeComparator {
     }
   }
 
-  static compareByKillers(item1, item2, applicableKillerType, enemyRaces) {
+  static compareByKillers(item1: BuildItem, item2: BuildItem, applicableKillerType: string, enemyRaces: string[]) {
     if (enemyRaces.length) {
       var applicableKillers1: any = {};
       if (item1.killers) {
@@ -306,7 +308,7 @@ export class TreeComparator {
     }
   }
 
-  static compareByElementCoef(item1, item2) {
+  static compareByElementCoef(item1: BuildItem, item2: BuildItem) {
     if (item1.elementType === 'neutral') {
       if (item2.elementType === 'neutral') {
         return 'equivalent';
@@ -336,7 +338,7 @@ export class TreeComparator {
     }
   }
 
-  static compareByEquipedElementCondition(item1, item2, desirableElements) {
+  static compareByEquipedElementCondition(item1: BuildItem, item2: BuildItem, desirableElements: string[]) {
     if (desirableElements.length == 0) {
       return 'equivalent';
     } else {
@@ -380,18 +382,18 @@ export class TreeComparator {
     }
   }
 
-  static compareByDesirableItemIdsCondition(item1, item2, desirableItemIds) {
+  static compareByDesirableItemIdsCondition(item1: BuildItem, item2: BuildItem, desirableItemIds: string[]) {
     if (desirableItemIds.length == 0) {
       return 'equivalent';
     } else {
-      if (desirableItemIds.includes(item1.id)) {
-        if (desirableItemIds.includes(item2.id)) {
+      if (desirableItemIds.includes(item1.id!)) {
+        if (desirableItemIds.includes(item2.id!)) {
           return 'sameLevel';
         } else {
           return 'strictlyWorse';
         }
       } else {
-        if (desirableItemIds.includes(item2.id)) {
+        if (desirableItemIds.includes(item2.id!)) {
           return 'strictlyBetter';
         } else {
           return 'equivalent';
@@ -400,7 +402,7 @@ export class TreeComparator {
     }
   }
 
-  static compareBySkillEnhancement(item1, item2, skillId) {
+  static compareBySkillEnhancement(item1: BuildItem, item2: BuildItem, skillId: string) {
     if (!item1.skillEnhancement && !item2.skillEnhancement) {
       return 'equivalent';
     } else {
@@ -433,9 +435,9 @@ export class TreeComparator {
         enh2 = item2.skillEnhancement[skillId];
       }
 
-      if (enh1 < enh2 || enhPhysMod1 < enhPhysMod2 || enhMagMod1 < enhMagMod2) {
+      if (enh1 < enh2 || enhPhysMod1 < enhPhysMod2! || enhMagMod1 < enhMagMod2) {
         return 'strictlyBetter';
-      } else if (enh1 > enh2 || enhPhysMod1 > enhPhysMod2 || enhMagMod1 > enhMagMod2) {
+      } else if (enh1 > enh2 || enhPhysMod1 > enhPhysMod2! || enhMagMod1 > enhMagMod2) {
         return 'strictlyWorse';
       } else {
         return 'equivalent';
@@ -443,7 +445,7 @@ export class TreeComparator {
     }
   }
 
-  static compareByAllAilments(item1, item2, ailments) {
+  static compareByAllAilments(item1: BuildItem, item2: BuildItem, ailments: Record<string, number>) {
     let item1CoversAllAilments = TreeComparator.itemCoversAilmentsNeeds(item1, ailments);
     let item2CoversAllAilments = TreeComparator.itemCoversAilmentsNeeds(item2, ailments);
     if (item1CoversAllAilments) {
@@ -461,11 +463,11 @@ export class TreeComparator {
     }
   }
 
-  static itemCoversAilmentsNeeds(item, ailments) {
+  static itemCoversAilmentsNeeds(item: BuildItem, ailments: Record<string, number>) {
     if (item.resist) {
       return (
-        item.resist.filter((r) => ailments[r.name] && ailments[r.name] <= r.percent).length ==
-        Object.keys(ailments).length
+        item.resist.filter((r: { name: string; percent: number }) => ailments[r.name] && ailments[r.name] <= r.percent)
+          .length == Object.keys(ailments).length
       );
     } else {
       return false;
@@ -473,7 +475,7 @@ export class TreeComparator {
   }
 
   // Return true if the two arrays share at least one value
-  static matches(array1, array2) {
+  static matches(array1: string[], array2: string[]) {
     var match: any = false;
     for (var index: any = array1.length; index--;) {
       if (array2.includes(array1[index])) {
@@ -483,7 +485,7 @@ export class TreeComparator {
     return match;
   }
 
-  static includeAll(array1, array2) {
+  static includeAll(array1: string[], array2: string[]) {
     for (var index in array2) {
       if (!array1.includes(array2[index])) {
         return false;

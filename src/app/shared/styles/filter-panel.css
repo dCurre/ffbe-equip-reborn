@@ -1,0 +1,31 @@
+/* The filters of a collection (My Units, My Inventory): a label, then its buttons. The page defines `--soft-text`. */
+.filter-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.filter-label {
+  font-size: 0.8em;
+  font-weight: bold;
+  color: var(--soft-text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* a filter is a button that is pressed or not, joined to the next ones like the buttons of the groups below */
+.chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 11px;
+  margin: 0 0 -1px -1px;
+  border-radius: 0;
+}

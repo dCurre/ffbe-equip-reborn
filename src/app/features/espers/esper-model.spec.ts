@@ -111,7 +111,12 @@ describe('esper model', () => {
   });
 
   it('a Galvanite node adds its Stat Break killer to the Esper, and takes it away', () => {
-    const node = { position: [4, 4], cost: { SP: 350, Galvanite: 1 }, children: [], limitKillers: [{ name: 'bird', physical: 10, magical: 10 }] };
+    const node = {
+      position: [4, 4],
+      cost: { SP: 350, Galvanite: 1 },
+      children: [],
+      limitKillers: [{ name: 'bird', physical: 10, magical: 10 }],
+    };
     const withNode = { ...board, nodes: [...board.nodes, node] } as unknown as EsperBoard;
     const esper = newEsper(info, 1, withNode);
     toggleNode(withNode, esper, 4, 4);

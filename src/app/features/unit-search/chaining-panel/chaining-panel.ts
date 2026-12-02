@@ -1,5 +1,6 @@
-import { Component, computed, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { chainFamilySkillName } from '../../../../core/constants/game-ids';
+import { Checkbox } from '../../../shared/components/checkbox/checkbox';
 import { Choice, ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
 import { FilterHeading } from '../../../shared/components/filter-heading/filter-heading';
 import { iconInfo } from '../../../shared/components/icon/icon-map';
@@ -15,13 +16,16 @@ const CHAIN_CELL_WIDTH = CHAIN_ICON_WIDTH + 14;
 /** Filters the units by the chaining family of their skills and how many times it is cast. */
 @Component({
   selector: 'app-chaining-panel',
-  imports: [Panel, ChoiceGroup, FilterHeading],
+  imports: [Checkbox, Panel, ChoiceGroup, FilterHeading],
   templateUrl: './chaining-panel.html',
-  styleUrls: ['../../../shared/styles/search-page.css', './chaining-panel.css'],
+  styleUrls: ['../../../shared/styles/filter-options.css', './chaining-panel.css'],
 })
 export class ChainingPanel {
   protected readonly t = STRINGS.chainingPanel;
   readonly skillFilter = model.required<SkillFilter>();
+  /** passed to the panel, to open and close it */
+  readonly foldLabel = input('');
+  readonly open = model(true);
 
   protected readonly skillTypes: Choice[] = [
     { label: STRINGS.chainingPanel.active, value: 'actives' },
@@ -52,6 +56,8 @@ export class ChainingPanel {
   ];
 
   protected readonly family = computed(() => [this.skillFilter().chainFamily]);
+
+  protected readonly count = computed(() => [String(this.skillFilter().multicastCount)]);
 
   protected change(change: Partial<SkillFilter>): void {
     this.skillFilter.update((filter) => ({ ...filter, ...change }));

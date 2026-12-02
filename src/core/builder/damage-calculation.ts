@@ -1,3 +1,5 @@
+import type { Slot, Formula, BaseValues, GoalVariance, DamageContext } from './build-types.js';
+import type { UnitBuild } from './unit-build.js';
 import { EnemyStats } from './enemy-stats.js';
 import { operatorsInFormula } from './damage/damage-data.js';
 import { getDamageMultiplier } from './damage/damage-helpers.js';
@@ -18,19 +20,19 @@ import {
 } from './damage/damage-effects.js';
 
 export function calculateBuildValueWithFormula(
-  itemAndPassives,
-  unitBuild,
-  enemyStats,
-  formula,
-  goalVariance,
+  itemAndPassives: Slot[],
+  unitBuild: UnitBuild,
+  enemyStats: EnemyStats,
+  formula: Formula,
+  goalVariance: GoalVariance,
   canSwitchWeapon = true,
   ignoreConditions = false,
 ) {
   // save initial bufs
-  var atkBuff: any = unitBuild.baseValues.atk.buff;
-  var defBuff: any = unitBuild.baseValues.def.buff;
-  var magBuff: any = unitBuild.baseValues.mag.buff;
-  var sprBuff: any = unitBuild.baseValues.spr.buff;
+  var atkBuff: any = unitBuild.baseValues.atk!.buff;
+  var defBuff: any = unitBuild.baseValues.def!.buff;
+  var magBuff: any = unitBuild.baseValues.mag!.buff;
+  var sprBuff: any = unitBuild.baseValues.spr!.buff;
   var lbDamageBuff: any = unitBuild.baseValues.lbDamage;
   var result: any = innerCalculateBuildValueWithFormula(
     itemAndPassives,
@@ -42,23 +44,23 @@ export function calculateBuildValueWithFormula(
     ignoreConditions,
   );
   // restore initial buffs
-  unitBuild.baseValues.atk.buff = atkBuff;
-  unitBuild.baseValues.def.buff = defBuff;
-  unitBuild.baseValues.mag.buff = magBuff;
-  unitBuild.baseValues.spr.buff = sprBuff;
+  unitBuild.baseValues.atk!.buff = atkBuff;
+  unitBuild.baseValues.def!.buff = defBuff;
+  unitBuild.baseValues.mag!.buff = magBuff;
+  unitBuild.baseValues.spr!.buff = sprBuff;
   unitBuild.baseValues.lbDamage = lbDamageBuff;
   return result;
 }
 
 export function innerCalculateBuildValueWithFormula(
-  itemAndPassives,
-  unitBuild,
-  enemyStats,
-  formula,
-  goalVariance,
-  canSwitchWeapon,
-  ignoreConditions,
-  context?,
+  itemAndPassives: Slot[],
+  unitBuild: UnitBuild,
+  enemyStats: EnemyStats,
+  formula: Formula,
+  goalVariance: GoalVariance,
+  canSwitchWeapon: boolean,
+  ignoreConditions: boolean,
+  context?: DamageContext,
 ) {
   if (!context) {
     context = {
@@ -74,28 +76,28 @@ export function innerCalculateBuildValueWithFormula(
         lastStackingSkillId: 'any',
       },
       killerBuff: {},
-    };
+    } as unknown as DamageContext;
     for (var i = 0; i < itemAndPassives.length; i++) {
-      if (itemAndPassives[i] && itemAndPassives[i].skillEnhancement) {
-        var skills: any = Object.keys(itemAndPassives[i].skillEnhancement);
+      if (itemAndPassives[i] && itemAndPassives[i]!.skillEnhancement) {
+        var skills: any = Object.keys(itemAndPassives[i]!.skillEnhancement);
         for (var j = skills.length; j--;) {
           if (!context.skillEnhancement[skills[j]]) {
-            context.skillEnhancement[skills[j]] = itemAndPassives[i].skillEnhancement[skills[j]];
+            context.skillEnhancement[skills[j]] = itemAndPassives[i]!.skillEnhancement[skills[j]];
           } else {
-            context.skillEnhancement[skills[j]] += itemAndPassives[i].skillEnhancement[skills[j]];
+            context.skillEnhancement[skills[j]] += itemAndPassives[i]!.skillEnhancement[skills[j]];
           }
         }
       }
     }
     if (unitBuild.baseValues.killerBuffs && unitBuild.baseValues.killerBuffs.length) {
-      unitBuild.baseValues.killerBuffs.forEach((killerData) => {
+      unitBuild.baseValues.killerBuffs.forEach((killerData: NonNullable<BaseValues['killerBuffs']>[number]) => {
         if (killerData.physical) {
-          if (!context.killerBuff.physical) context.killerBuff.physical = {};
-          context.killerBuff.physical[killerData.name] = killerData.physical;
+          if (!context!.killerBuff.physical) context!.killerBuff.physical = {};
+          context!.killerBuff.physical[killerData.name] = killerData.physical;
         }
         if (killerData.magical) {
-          if (!context.killerBuff.magical) context.killerBuff.magical = {};
-          context.killerBuff.magical[killerData.name] = killerData.magical;
+          if (!context!.killerBuff.magical) context!.killerBuff.magical = {};
+          context!.killerBuff.magical[killerData.name] = killerData.magical;
         }
       });
     }
@@ -109,12 +111,12 @@ export function innerCalculateBuildValueWithFormula(
       max: 0,
       switchWeapons: false,
     };
-    for (var i = 0, len = formula.skills.length; i < len; i++) {
+    for (var i = 0, len = formula.skills!.length; i < len; i++) {
       var skillValue: any = innerCalculateBuildValueWithFormula(
         itemAndPassives,
         unitBuild,
         enemyStats,
-        formula.skills[i],
+        formula.skills![i],
         goalVariance,
         canSwitchWeapon,
         ignoreConditions,
@@ -182,7 +184,7 @@ export function innerCalculateBuildValueWithFormula(
       itemAndPassives,
       unitBuild,
       enemyStats,
-      formula.value1,
+      formula.value1!,
       goalVariance,
       canSwitchWeapon,
       ignoreConditions,
@@ -196,7 +198,7 @@ export function innerCalculateBuildValueWithFormula(
           itemAndPassives,
           unitBuild,
           enemyStats,
-          formula.value2,
+          formula.value2!,
           goalVariance,
           canSwitchWeapon,
           ignoreConditions,
@@ -209,7 +211,7 @@ export function innerCalculateBuildValueWithFormula(
           itemAndPassives,
           unitBuild,
           enemyStats,
-          formula.value2,
+          formula.value2!,
           goalVariance,
           canSwitchWeapon,
           ignoreConditions,
@@ -223,7 +225,7 @@ export function innerCalculateBuildValueWithFormula(
         itemAndPassives,
         unitBuild,
         enemyStats,
-        formula.value2,
+        formula.value2!,
         goalVariance,
         canSwitchWeapon,
         ignoreConditions,
@@ -283,7 +285,7 @@ export function innerCalculateBuildValueWithFormula(
         itemAndPassives,
         unitBuild,
         enemyStats,
-        formula.condition,
+        formula.condition!,
         goalVariance,
         canSwitchWeapon,
         ignoreConditions,
@@ -297,7 +299,7 @@ export function innerCalculateBuildValueWithFormula(
       itemAndPassives,
       unitBuild,
       enemyStats,
-      formula.formula,
+      formula.formula!,
       goalVariance,
       canSwitchWeapon,
       ignoreConditions,

@@ -3,6 +3,7 @@ import { Icon } from '../../../shared/components/icon/icon';
 import { Button } from '../button/button';
 import { ExLevel } from '../ex-level/ex-level';
 import { RarityStars } from '../rarity-stars/rarity-stars';
+import { STRINGS } from '../../../strings/en';
 
 export interface Choice {
   value: string;
@@ -60,6 +61,14 @@ export class ChoiceGroup {
 
   protected iconId(choice: Choice): string {
     return `${this.iconType()}-${choice.icon ?? choice.value}`;
+  }
+
+  /** the title is the name of a picture button too: an excludable choice says there what the next click does */
+  protected tooltip(choice: Choice): string | null {
+    const name = choice.tooltip ?? (choice.label === undefined ? null : choice.value);
+    if (!this.excludable()) return name;
+    if (this.isExcluded(choice.value)) return STRINGS.choiceGroup.excluded(name ?? choice.value);
+    return this.isSelected(choice.value) ? STRINGS.choiceGroup.clickToExclude(name ?? choice.value) : name;
   }
 
   protected toggle(value: string): void {

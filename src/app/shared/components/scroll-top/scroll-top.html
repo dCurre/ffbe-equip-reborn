@@ -1,5 +1,11 @@
 @if (visible()) {
-  <button type="button" [class.raised]="raised()" [title]="t.scrollBackToThe" (click)="scrollToTop()">
+  <button
+    type="button"
+    [class.raised]="raised()"
+    [class.going-down]="goingDown()"
+    [title]="t.scrollBackToThe"
+    (click)="scrollToTop()"
+  >
     <span></span>
   </button>
 }

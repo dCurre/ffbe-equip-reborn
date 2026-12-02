@@ -1,17 +1,103 @@
-footer {
-  margin: 15px 0;
-  text-align: center;
+/* at the bottom of the window also on a short page (app.css makes the page a column) */
+:host {
+  display: block;
+  margin-top: auto;
 }
 
-/* the links wrap on a narrow screen: the template has no spaces between the links, so the browser has no place to break the line */
-footer div {
+footer {
+  margin-top: 30px;
+  padding: 24px 15px;
+  border-top: 1px solid var(--color-border);
+}
+
+p {
+  margin: 0 0 4px;
+}
+
+.name {
+  margin-bottom: 8px;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.disclaimer {
+  font-size: 0.9em;
+  color: color-mix(in srgb, currentcolor 70%, transparent);
+}
+
+nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
 }
 
-footer a {
-  font-size: 0.9em;
-  white-space: nowrap;
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.github,
+.support {
+  padding-inline: 16px;
+  font-weight: 700;
+}
+
+.github {
+  border-color: var(--color-text);
+}
+
+.support {
+  border-color: var(--color-support-border);
+}
+
+nav a:hover,
+nav a:focus {
+  color: var(--color-button-text);
+  text-decoration: none;
+}
+
+.separator {
+  align-self: stretch;
+  margin-block: 8px;
+  border-left: 1px solid var(--color-border);
+}
+
+nav .quiet {
+  padding-inline: 8px;
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+}
+
+nav .quiet:hover,
+nav .quiet:focus {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/* a phone: the links in two columns and tall enough to tap */
+@media (max-width: 600px) {
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  nav a {
+    min-height: 44px;
+  }
+
+  /* less room at the sides: the label of each button stays on one line */
+  .github,
+  .support {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .separator {
+    display: none;
+  }
 }

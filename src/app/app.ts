@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { SiteFooter } from './layout/site-footer/site-footer';
 import { BannerName, SiteHeader } from './layout/site-header/site-header';
 import { PageChrome } from './shared/services/page-chrome';
 import { ScrollTop } from './shared/components/scroll-top/scroll-top';
@@ -10,7 +11,7 @@ import { Inventory } from './shared/services/inventory';
 import { Theme, ThemeName } from './shared/services/theme';
 
 @Component({
-  imports: [RouterOutlet, ScrollTop, SiteHeader, Toasts],
+  imports: [RouterOutlet, ScrollTop, SiteFooter, SiteHeader, Toasts],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.css',

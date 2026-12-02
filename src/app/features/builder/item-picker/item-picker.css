@@ -34,13 +34,13 @@ label {
 }
 
 .types button.active {
-  background-color: var(--color-button-selected-background);
+  background-color: var(--color-primary);
 }
 
 
 /* what belongs to the unit (TMR, STMR, Vision Card): a light gold, not to cover the rows */
 .tr.ofUnit {
-  background-color: rgba(212, 175, 55, 0.16);
+  background-color: var(--color-own-item-row);
 }
 
 .tr.excluded {
@@ -52,7 +52,7 @@ label {
 }
 
 .flag .on {
-  color: #d9534f;
+  color: var(--color-excluded-flag);
 }
 
 .flag span {
@@ -70,23 +70,23 @@ label {
 }
 
 .levels button.available {
-  background-color: #337ab7;
-  color: #fff;
+  background-color: var(--color-primary);
+  color: var(--color-on-accent);
 }
 
 .levels button.notEnough {
-  background-color: indianred;
-  color: #fff;
+  background-color: var(--color-level-missing);
+  color: var(--color-on-accent);
 }
 
 .badge {
   padding: 3px 7px;
-  background-color: #555;
+  background-color: var(--color-count-badge);
   border-radius: 10px;
 }
 
 .badge.notEnough {
-  background-color: indianred;
+  background-color: var(--color-count-badge-missing);
 }
 
 .custom {

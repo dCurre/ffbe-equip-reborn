@@ -1,0 +1,21 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 15px;
+  padding: 50px 15px 15px;
+}
+
+/* the title on a line of its own */
+h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 1.3em;
+  font-weight: bold;
+  color: var(--color-link);
+}
+
+@media (max-width: 600px) {
+  :host {
+    padding-top: 20px;
+  }
+}

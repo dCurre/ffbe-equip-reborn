@@ -1,6 +1,7 @@
 import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { containsText, searchTokens } from '../../game/helpers/item';
 import type { UnitData } from '../../game/models/unit.model';
+import type { RarityPair } from '../../shared/components/rarity-filter/rarity-filter';
 import { searchName } from '../../shared/helpers/search-name';
 import { isOwned } from '../../shared/services/inventory';
 import type { Item } from '../../game/helpers/item';
@@ -387,6 +388,19 @@ function matchesSkill(unit: SearchUnit, full: SkillUnit, filter: SkillFilter): b
   return matchesChain(unit, filter) && (filter.multicastCount === 1 || matchesMulticast(full, filter));
 }
 
+/** An NVA unit is found by both its bases: NV and the one it was born with. */
+const basesOf = (unit: SearchUnit): string[] => (unit.NVA ? [unit.minRarity, unit.NVA.baseRarity] : [unit.minRarity]);
+
+/** A unit that reaches NV+ is under it, not under NV. */
+const maxOf = (unit: SearchUnit): string => (unit.nvPlus ? 'NV+' : unit.maxRarity);
+
+/** The base and max of the released units, for the rarity filter. */
+export function rarityPairs(units: readonly SearchUnit[], released: Record<string, unknown>): RarityPair[] {
+  return units
+    .filter((unit) => released[unit.id])
+    .flatMap((unit) => basesOf(unit).map((base) => [base, maxOf(unit)] as const));
+}
+
 /** The units that have what the search asks for. */
 export function filterUnits(state: UnitSearchState, context: SearchContext): Result[] {
   const result: Result[] = [];
@@ -394,14 +408,8 @@ export function filterUnits(state: UnitSearchState, context: SearchContext): Res
   for (const unit of context.searchUnits) {
     if (!context.released[unit.id]) continue;
     if (state.onlyOwned && !isOwnedUnit(unit, context)) continue;
-    if (
-      state.baseRarity.length &&
-      !state.baseRarity.includes(unit.minRarity) &&
-      !state.baseRarity.includes(unit.NVA?.baseRarity as string)
-    )
-      continue;
-    // "NV+" picks the NV units that can be enhanced; "NV" still picks all of them
-    if (state.maxRarity.length && !state.maxRarity.some((r) => (r === 'NV+' ? unit.nvPlus : r === unit.maxRarity))) continue;
+    if (state.baseRarity.length && !basesOf(unit).some((base) => state.baseRarity.includes(base))) continue;
+    if (state.maxRarity.length && !state.maxRarity.includes(maxOf(unit))) continue;
     const full = context.units[unit.id];
     if (state.skillFilter.chainFamily !== 'none' && !matchesSkill(unit, full, state.skillFilter)) continue;
     if (state.roles.length && !state.roles.some((role) => full.roles?.includes(role))) continue;
@@ -637,6 +645,20 @@ export function skillsToDisplay(unit: SkillUnit, state: UnitSearchState): string
   return result;
 }
 
+/** Is this line of a skill one of those that put the skill among the ones shown? */
+export function matchesEffect(
+  state: UnitSearchState,
+  skill: { chainFamily?: string; chainTag?: boolean },
+  entry: SkillEntry,
+  type: string,
+): boolean {
+  const casts = state.skillFilter.multicastCount;
+  if (casts > 1 && entry.effect?.multicast?.time === casts) return true;
+  // under a multicast the chaining skills show their damage as the others do
+  const single = { ...state, skillFilter: { ...state.skillFilter, multicastCount: 1 } };
+  return mustDisplaySkill(state, [entry], type) || mustDisplayForChain(single, skill, [entry], type);
+}
+
 // --- The text the search box looks into ---
 
 function skillSearchText(skill: Skill): string {
@@ -681,8 +703,8 @@ export function stateToHash(state: UnitSearchState): string {
   if (state.baseRarity.length) saved['baseRarity'] = state.baseRarity;
   if (state.maxRarity.length) saved['maxRarity'] = state.maxRarity;
   if (state.skillFilter.chainFamily !== 'none') saved['skillFilter'] = state.skillFilter;
-  saved['fullyDisplayedUnits'] = state.fullyDisplayedUnits;
-  return window.btoa(JSON.stringify(saved));
+  if (state.fullyDisplayedUnits.length) saved['fullyDisplayedUnits'] = state.fullyDisplayedUnits;
+  return Object.keys(saved).length ? window.btoa(JSON.stringify(saved)) : '';
 }
 
 export function stateFromHash(hash: string): UnitSearchState {

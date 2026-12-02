@@ -33,7 +33,7 @@ export class StaticData {
     const timer = setTimeout(() => this.toast.show(`${STRINGS.app.downloading} ${url}`, 'warn'), SLOW_AFTER_MS);
     try {
       const response = await fetch(url);
-      if (!response.ok) throw new Error(`Cannot download ${url} (${response.status})`);
+      if (!response.ok) throw new Error(STRINGS.staticData.cannotDownload(url, response.status));
       return (await response.json()) as T;
     } catch (error) {
       this.cache.delete(url); // a failed download must be retried, not remembered

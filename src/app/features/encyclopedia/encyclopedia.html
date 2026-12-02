@@ -1,26 +1,53 @@
 <app-page-content>
+  <app-search-bar
+    [ready]="ready()"
+    [failed]="failed()"
+    [failedText]="t.loadFailed"
+    [searched]="hasFilter()"
+    (retry)="load()"
+  >
+    @if (ready()) {
+      <app-search-box [initial]="search()" [placeholder]="t.enterSearchTextWill" (search)="search.set($event)" />
+    }
+    <div class="flags">
+      @if (loggedIn()) {
+        <app-checkbox [(checked)]="onlyOwned">{{ t.onlyShowOwnedItems }}</app-checkbox>
+      }
+      <app-checkbox [(checked)]="excludeJapan">{{ t.excludeJpItems }}</app-checkbox>
+    </div>
+    <app-active-filters [filters]="filters()" (removed)="removeFilter($event)" (cleared)="clearFilters()" />
+  </app-search-bar>
+
   <div class="page">
     <div class="filters-column" [class.hidden-on-phone]="showingResults()">
       <app-tab-panel [tabs]="tabs()" [active]="tab()" (selected)="tab.set($event)">
         <div class="tab-content">
           @if (tab() === 'item') {
-            <app-panel>
-              <div panelHeading class="heading">
-                <span>{{ t.equipmentTypes }}</span>
-                <a class="link" (click)="selectTypes(weapons)">{{ t.selectAllWeapons }}</a>
-                <a class="link" (click)="selectTypes(armors)">{{ t.selectAllArmors }}</a>
-                @if (unit()) {
-                  <a class="link" (click)="selectTypes(weapons, true)">{{ t.selectUnitWeapons }}</a>
-                  <a class="link" (click)="selectTypes(armors, true)">{{ t.selectUnitArmors }}</a>
-                }
-                @if (types().length) {
-                  <a class="link" (click)="types.set([])">{{ t.unselectAll }}</a>
-                }
-              </div>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.equipmentTypes)"
+              [open]="folds.isOpen('types', true)"
+              (openChange)="folds.setOpen('types', $event)"
+            >
+              <app-filter-heading
+                panelHeading
+                [title]="t.equipmentTypes"
+                [clearable]="types().length > 0"
+                (cleared)="types.set([])"
+              >
+                <app-choice-group
+                  [choices]="typeGroupChoices()"
+                  [selected]="fullTypeGroups()"
+                  (selectedChange)="pickTypeGroups($event)"
+                />
+              </app-filter-heading>
               <app-choice-group [choices]="typeChoices" iconType="equipment" [(selected)]="types" />
             </app-panel>
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.removeAccess)"
+              [open]="folds.isOpen('access', accessToRemove().length > 0)"
+              (openChange)="folds.setOpen('access', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.removeAccess"
@@ -38,38 +65,33 @@
               (chosen)="types.set([])"
             />
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.desiredStatFilterAnd)"
+              [open]="folds.isOpen('stat', true)"
+              (openChange)="folds.setOpen('stat', $event)"
+            >
               <div panelHeading class="heading">
                 <span>{{ t.desiredStatFilterAnd }}</span>
                 @if (stat().length) {
-                  <a class="link" (click)="stat.set([])">{{ t.unselect }}</a>
+                  <button app-button variant="link" type="button" class="link" (click)="stat.set([])">
+                    {{ t.unselect }}
+                  </button>
                 }
                 <span class="spacer"></span>
-                <button
-                  app-button
-                  type="button"
-                  class="toggle"
-                  [class.active]="percentageStat()"
-                  [title]="t.includeStatModifiersIn"
-                  (click)="percentageStat.set(!percentageStat())"
-                >
-                  %
-                </button>
-                <button
-                  app-button
-                  type="button"
-                  class="toggle"
-                  [class.active]="staticStats()"
-                  [title]="t.includeStaticStatsIn"
-                  (click)="staticStats.set(!staticStats())"
-                >
-                  {{ t.static }}
-                </button>
+                <app-choice-group
+                  [choices]="statModeChoices"
+                  [selected]="statModes()"
+                  (selectedChange)="setStatModes($event)"
+                />
               </div>
               <app-choice-group [choices]="statChoices" iconType="sort" [single]="true" [(selected)]="stat" />
             </app-panel>
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.additionalStatFilter)"
+              [open]="folds.isOpen('additionalStat', additionalStat().length > 0)"
+              (openChange)="folds.setOpen('additionalStat', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.additionalStatFilter"
@@ -85,39 +107,99 @@
             </app-panel>
           }
           @if (tab() === 'effects') {
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.elements)"
+              [open]="folds.isOpen('elements', true)"
+              (openChange)="folds.setOpen('elements', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.elements"
                 [clearable]="elements().length > 0"
-                (cleared)="elements.set([])"
-              >
-                <app-choice-group [choices]="elementsConnector" [single]="true" [(selected)]="elementsLogic" />
-              </app-filter-heading>
+                (cleared)="removeFilter('elements')"
+              />
               <app-choice-group [choices]="elementChoices" iconType="element" [(selected)]="elements" />
+              <!-- under the pictures: what appears never moves the button just clicked -->
+              @if (elements().length) {
+                <div class="options">
+                  @if (elements().length > 1) {
+                    <div class="row">
+                      <span class="row-name">{{ t.match }}</span>
+                      <app-choice-group [choices]="elementsConnector" [single]="true" [(selected)]="elementsLogic" />
+                    </div>
+                  }
+                  <label class="row threshold">
+                    <span class="row-name">{{ t.atLeast }}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="10"
+                      [attr.aria-label]="t.minimumResistPercent"
+                      [title]="t.minimumResistPercent"
+                      [value]="elementsMin() || ''"
+                      (input)="setMin(elementsMin, $event)"
+                    />
+                    %
+                  </label>
+                  <div class="row">
+                    <span class="row-name">{{ t.foundIn }}</span>
+                    <app-choice-group [choices]="elementsFromChoices" [(selected)]="elementsFrom" />
+                  </div>
+                </div>
+              }
             </app-panel>
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.statusAilment)"
+              [open]="folds.isOpen('ailments', ailments().length > 0)"
+              (openChange)="folds.setOpen('ailments', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.statusAilment"
                 [clearable]="ailments().length > 0"
-                (cleared)="ailments.set([])"
-              >
-                <app-choice-group [choices]="ailmentsConnector" [single]="true" [(selected)]="ailmentsLogic" />
-              </app-filter-heading>
+                (cleared)="removeFilter('ailments')"
+              />
               <app-choice-group [choices]="ailmentChoices" iconType="ailment" [(selected)]="ailments" />
+              @if (ailments().length) {
+                <div class="options">
+                  @if (ailments().length > 1) {
+                    <div class="row">
+                      <span class="row-name">{{ t.match }}</span>
+                      <app-choice-group [choices]="ailmentsConnector" [single]="true" [(selected)]="ailmentsLogic" />
+                    </div>
+                  }
+                  <label class="row threshold">
+                    <span class="row-name">{{ t.atLeast }}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="10"
+                      [attr.aria-label]="t.minimumPercent"
+                      [value]="ailmentsMin() || ''"
+                      (input)="setMin(ailmentsMin, $event)"
+                    />
+                    %
+                  </label>
+                  <div class="row">
+                    <span class="row-name">{{ t.foundIn }}</span>
+                    <app-choice-group [choices]="ailmentsFromChoices" [(selected)]="ailmentsFrom" />
+                  </div>
+                </div>
+              }
             </app-panel>
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.killers)"
+              [open]="folds.isOpen('killers', hasKillers())"
+              (openChange)="folds.setOpen('killers', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.killers"
                 [clearable]="hasKillers()"
-                (cleared)="physicalKillers.set([]); magicalKillers.set([])"
-              >
-                <app-choice-group [choices]="killersConnector" [single]="true" [(selected)]="killersLogic" />
-              </app-filter-heading>
+                (cleared)="removeFilter('killers')"
+              />
               <app-choice-group
                 [choices]="physicalKillerChoices"
                 iconType="killer-physical"
@@ -128,47 +210,78 @@
                 iconType="killer-magical"
                 [(selected)]="magicalKillers"
               />
+              @if (hasKillers()) {
+                <div class="options">
+                  @if (physicalKillers().length + magicalKillers().length > 1) {
+                    <div class="row">
+                      <span class="row-name">{{ t.match }}</span>
+                      <app-choice-group [choices]="killersConnector" [single]="true" [(selected)]="killersLogic" />
+                    </div>
+                  }
+                  <label class="row threshold">
+                    <span class="row-name">{{ t.atLeast }}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="10"
+                      [attr.aria-label]="t.minimumPercent"
+                      [value]="killersMin() || ''"
+                      (input)="setMin(killersMin, $event)"
+                    />
+                    %
+                  </label>
+                </div>
+              }
             </app-panel>
           }
         </div>
       </app-tab-panel>
     </div>
 
-    <div class="results-column">
-      <app-panel [class.filters-view]="!showingResults()">
-        <div panelHeading class="top">
-          @if (ready()) {
-            <app-search-box [initial]="search()" [placeholder]="t.enterSearchTextWill" (search)="search.set($event)" />
-          }
-          <app-active-filters [filters]="filters()" (removed)="removeFilter($event)" (cleared)="clearFilters()" />
-          <app-results-heading [count]="results().length" [filtered]="hasFilter()">
-            @if (loggedIn()) {
-              <app-checkbox [(checked)]="onlyOwned">{{ t.onlyShowOwnedItems }}</app-checkbox>
-            }
-            <app-checkbox [(checked)]="showNotReleased">{{ t.showUnreleasedItems }}</app-checkbox>
-          </app-results-heading>
-        </div>
-        <div #table class="items" [class]="'items ' + dimmedStats()" [class.notSorted]="!selectedStat()">
-          <div class="tbody">
-            @for (item of visible(); track item) {
-              <app-item-line
-                class="tr"
-                [item]="item"
+    <div class="results-column" [class.hidden-on-phone]="!showingResults()">
+      <app-results-heading [count]="results().length" [filtered]="hasFilter()" />
+      <div #resultsBox [class]="dimmedStats()">
+        @if (selected(); as item) {
+          <app-split-view
+            class="compact"
+            [opened]="opened()"
+            [style.--columns]="selectedStat() ? 1 : 0"
+            (back)="picked.set(undefined)"
+          >
+            <div list>
+              <app-item-list
+                [items]="visible()"
                 [stat]="selectedStat()"
+                [owned]="ownedCount"
+                [selected]="item"
                 [units]="units()"
-                [enchantments]="enchantments()"
-                [accessToRemove]="accessToRemove()"
-                [owned]="ownedCount(item)"
+                (picked)="pick($event)"
               />
-            }
+              <div #end class="end"></div>
+            </div>
+            <app-item-detail
+              [item]="item"
+              [stat]="selectedStat()"
+              [units]="units()"
+              [enchantments]="enchantments()"
+              [accessToRemove]="accessToRemove()"
+              [owned]="ownedCount(item)"
+            />
+          </app-split-view>
+        }
+        @if (ready() && hasFilter() && !results().length) {
+          <div class="no-result">
+            <p>{{ t.noItem }}</p>
+            <button app-button type="button" (click)="clearFilters(); clearSearch()">{{ t.clearAll }}</button>
           </div>
-        </div>
-        <div #end class="end"></div>
-      </app-panel>
+        }
+      </div>
     </div>
   </div>
-
-  <app-site-footer />
 </app-page-content>
 
-<app-results-switch [(showingResults)]="showingResults" />
+<app-results-bar
+  [(showingResults)]="showingResults"
+  [count]="hasFilter() && ready() ? results().length : undefined"
+  [filters]="filters().length"
+/>

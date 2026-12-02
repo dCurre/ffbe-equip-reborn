@@ -1,5 +1,5 @@
 import { baseStats } from '../../../../core/constants/base-lists';
-import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
+import { is7StarOrNV, maxLevelByRarity, type Rarity } from '../../../../core/constants/unit-restrictions';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import { UnitForm } from '../../../../core/builder/unit-form';
@@ -13,6 +13,10 @@ import { STRINGS } from '../../../strings/en';
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 export const MAX_POTS = 1.5;
+
+/** The level a unit starts from: the top of its rarity up to 6★, 120 for 7★ and NV (NV+ can go to 130). */
+export const topLevel = (unit: { max_rarity: Rarity }): number =>
+  Number(unit.max_rarity) <= 6 ? maxLevelByRarity[unit.max_rarity] : 120;
 
 /** The EX awakening a unit starts from: its highest level (the old page always started from the top). */
 export const highestEx = (build: UnitBuild): number => build.unit?.exAwakening?.length ?? 3;
@@ -33,17 +37,10 @@ export class UnitLoader {
     this.s.unitId.set(id);
     if (!id) return;
     const units = this.s.units();
-    let data: BuilderUnit | undefined;
-    let skillsId = id;
-    if (id.endsWith('-6')) {
-      skillsId = id.slice(0, -2);
-      data = units[skillsId]?.['6_form'];
-    } else if (id.endsWith('-7')) {
-      skillsId = id.slice(0, -2);
-      data = units[skillsId]?.['7_form'];
-    } else {
-      data = units[id];
-    }
+    // `<unit>-<rarity>`: the unit at a lower rarity
+    const form = /-(\d)$/.exec(id)?.[1];
+    const skillsId = form ? id.slice(0, -2) : id;
+    let data = form ? units[skillsId]?.[`${Number(form)}_form`] : units[id];
     if (!data) return;
     // the Global data gives many forms the max rarity of the whole unit: a form has the rarity it was chosen by
     if (skillsId !== id) data = { ...data, max_rarity: id.slice(-1) as Rarity };
@@ -54,7 +51,7 @@ export class UnitLoader {
       return;
     }
     const previous = this.s.build();
-    const same = previous.unit && previous.unit.id === data.id && previous.unit.sixStarForm === data.sixStarForm;
+    const same = previous.unit && previous.unit.id === data.id && previous.unit.max_rarity === data.max_rarity;
     const oldValues = previous.baseValues;
     const oldLevel = previous.level;
     const build = new UnitBuild();
@@ -90,11 +87,11 @@ export class UnitLoader {
     }
     if (unitData.materiaSlots || unitData.materiaSlots === 0) {
       for (let i = 4 - unitData.materiaSlots; i--;)
-        build.fixItem({ name: 'Unavailable slot', type: 'unavailable', placeHolder: true }, 9 - i);
+        build.fixItem({ name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true }, 9 - i);
     }
     if (!unitData.equip.includes('visionCard')) {
       if (unitData['6_form']) unitData.equip.push('visionCard');
-      else build.fixItem({ name: 'Unavailable slot', type: 'unavailable', placeHolder: true }, 10);
+      else build.fixItem({ name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true }, 10);
     }
     this.s.build.set(build);
     // the reduction of the overcap and the forced TMR are for the 7★ and NV units
@@ -103,9 +100,9 @@ export class UnitLoader {
       this.s.forceTmrAbility.set(false); // its checkbox is hidden: left on, it would still force the TMR
     }
     this.dataStorage.setUnitBuild(build);
-    this.s.level.set(String(build.level || 120));
+    if (!build.level) build.level = topLevel(unitData);
+    this.s.level.set(String(build.level));
     this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
-    if (this.s.showLevel() && !build.level) build.level = 120;
     if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     this.resetStats(build, !!same);
     const goal = choiceFromFormula(null, null, this.s.unitWithSkills(), {
@@ -137,10 +134,10 @@ export class UnitLoader {
     this.s.unitId.set(`${unit.id}${unit.sixStarForm ? '-6' : ''}${unit.sevenStarForm ? '-7' : ''}`);
     this.s.tick.update((n) => n + 1); // the form is another unit: what depends on it must see it from here on
     // the other form starts without a level: the stats need the default of the page (as `updateUnitLevelDisplay`)
-    if (this.s.showLevel() && !build.level) build.level = 120;
+    if (!build.level) build.level = topLevel(unit as BuilderUnit);
     if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     build.updateStats(); // the EX awakening may have changed while the other form was shown
-    this.s.level.set(String(build.level || 120));
+    this.s.level.set(String(build.level));
     this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     this.resetStats(build, true);
     this.s.customFormula.set(null);

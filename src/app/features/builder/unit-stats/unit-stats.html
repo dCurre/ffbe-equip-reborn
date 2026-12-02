@@ -1,12 +1,12 @@
 <div class="stats-grid">
   @for (stat of mainStats; track stat) {
     <app-input-group [label]="stat.toUpperCase()" [class.no-buff]="stat === 'mp'">
-      <span class="base" [title]="stat.toUpperCase() + ' base stat'">{{ s.build().getStat(stat) }}</span>
+      <span class="base" [title]="t.baseStatOf(stat.toUpperCase())">{{ s.build().getStat(stat) }}</span>
       <app-number-field
         withIcon
         [min]="0"
         [tone]="potClass(stat)"
-        [title]="stat.toUpperCase() + ' pots'"
+        [title]="t.potsOf(stat.toUpperCase())"
         [value]="s.pots()[stat]"
         (valueChange)="setPot(stat, $event)"
       >
@@ -19,7 +19,7 @@
           withIcon
           [min]="0"
           [suffix]="stat === 'hp' ? '' : '%'"
-          [title]="stat === 'hp' ? 'HP barrier' : stat.toUpperCase() + ' buff'"
+          [title]="stat === 'hp' ? t.hpBarrier : t.buffOf(stat.toUpperCase())"
           [value]="s.buffs()[stat]"
           (valueChange)="setBuff(stat, $event)"
         >

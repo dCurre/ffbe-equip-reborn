@@ -7,6 +7,7 @@ import { Alert } from '../../../shared/components/alert/alert';
 import { Icon } from '../../../shared/components/icon/icon';
 import { ServerContext } from '../../../shared/services/server-context';
 import { calculateSp, EsperInfo, OwnedEsper, Stat, statBonus, statValue } from '../esper-model';
+import { EsperLimitBreak } from '../esper-limit-break/esper-limit-break';
 import { STRINGS } from '../../../strings/en';
 import { esperIcon } from '../../../game/helpers/esper-icon';
 
@@ -23,7 +24,7 @@ export interface EsperRow {
 /** The stats of all the owned Espers, sortable by column. */
 @Component({
   selector: 'app-esper-table',
-  imports: [Alert, Icon, ResistList, KillerList, RouterLink],
+  imports: [Alert, Icon, ResistList, KillerList, RouterLink, EsperLimitBreak],
   templateUrl: './esper-table.html',
   styleUrl: './esper-table.css',
 })

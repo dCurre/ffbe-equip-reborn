@@ -1,8 +1,8 @@
 <app-modal
   [heading]="t.exportAsImage"
   [wide]="true"
-  confirmLabel="Download"
-  closeLabel="Close"
+  [confirmLabel]="t.download"
+  [closeLabel]="t.close"
   [(open)]="open"
   (confirmed)="download()"
 >

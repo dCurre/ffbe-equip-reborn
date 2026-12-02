@@ -1,5 +1,12 @@
 button {
-  margin: 0 5px 5px 0;
+  margin: 0 8px 5px 0;
+}
+
+/* an icon alone: the padding makes it big enough to tap, without making the line taller */
+.offline-link {
+  display: inline-block;
+  margin: -4px 0;
+  padding: 4px 5px;
 }
 
 .kinds-hint {
@@ -15,14 +22,28 @@ button {
 
 .recap li {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
   padding: 3px 0;
 }
 
+.recap app-icon {
+  flex: none;
+}
+
 .recap .label {
-  min-width: 120px;
+  flex: 0 0 130px;
   font-weight: bold;
+}
+
+/* on a narrow screen it wraps inside its own column, beside the label */
+.recap .detail {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
 }
 
 .recap .ignored {
@@ -30,10 +51,23 @@ button {
 }
 
 .recap .source {
-  opacity: 0.6;
-  font-size: 0.85em;
+  opacity: 0.8;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 
 .working {
   margin: 0 0 8px;
+}
+
+/* on a phone there is no room for three columns: the details go under the label, past the icon */
+@media (max-width: 480px) {
+  .recap li {
+    flex-wrap: wrap;
+  }
+
+  .recap .detail {
+    flex-basis: 100%;
+    padding-left: 23px;
+  }
 }

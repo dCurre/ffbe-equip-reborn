@@ -1,5 +1,8 @@
-/** Marks the words in the text of an element with the CSS Custom Highlight API (`::highlight(search)`), without touching the DOM. */
-export function highlightText(root: HTMLElement, words: readonly string[]): void {
+/**
+ * Marks the words in the text of an element with the CSS Custom Highlight API (`::highlight(<name>)`), without touching
+ * the DOM. A word that starts with a digit is not marked inside a longer number, except in the search.
+ */
+export function highlightText(root: HTMLElement, words: readonly string[], name = 'search'): void {
   const highlights = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
   if (!highlights || typeof Highlight === 'undefined') return; // an older browser: no highlight
   const ranges: Range[] = [];
@@ -10,6 +13,7 @@ export function highlightText(root: HTMLElement, words: readonly string[]): void
       const text = (node.textContent ?? '').toLowerCase();
       for (const needle of needles) {
         for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
+          if (name !== 'search' && /^\d/.test(needle) && /[\d.]/.test(text.charAt(at - 1))) continue;
           const range = new Range();
           range.setStart(node, at);
           range.setEnd(node, at + needle.length);
@@ -18,5 +22,5 @@ export function highlightText(root: HTMLElement, words: readonly string[]): void
       }
     }
   }
-  highlights.set('search', new Highlight(...ranges));
+  highlights.set(name, new Highlight(...ranges));
 }

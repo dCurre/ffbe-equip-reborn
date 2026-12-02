@@ -2,21 +2,14 @@
   display: block;
 }
 
-.toggle {
-  padding: 3px 8px;
+/* the two checkboxes one under the other */
+.flags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.toggle.active {
-  color: var(--color-button-selected-text);
-  background-color: var(--color-button-selected-background);
-}
-
-.items {
-  width: 100%;
-  table-layout: fixed;
-}
-
-/* the stats that are not asked for are dimmed in the rows */
+/* the stats that are not asked for are dimmed in the detail */
 .dim-hp ::ng-deep .detail .hp,
 .dim-mp ::ng-deep .detail .mp,
 .dim-atk ::ng-deep .detail .atk,
@@ -24,37 +17,4 @@
 .dim-mag ::ng-deep .detail .mag,
 .dim-spr ::ng-deep .detail .spr {
   opacity: 0.5;
-}
-
-/* a row is a small grid, as on the old site: picture, name, value (and owned) on top, the special and the access under the name */
-.tr {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto auto;
-}
-
-/* a cell never makes the page wider than the screen (the round button is fixed at the right edge) */
-.tr ::ng-deep .td {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.tr ::ng-deep .td.type {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.tr ::ng-deep .td.inventory {
-  grid-column: 4;
-  grid-row: 1;
-}
-
-.tr ::ng-deep .td.special,
-.tr ::ng-deep .td.access {
-  grid-column: 2 / -1;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.tr ::ng-deep .td.special.empty {
-  display: none;
 }

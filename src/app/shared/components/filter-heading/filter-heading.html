@@ -1,6 +1,6 @@
 <span>{{ title() }}</span>
 @if (clearable()) {
-  <a (click)="cleared.emit()">{{ t.unselectAll }}</a>
+  <button app-button variant="link" type="button" (click)="cleared.emit()">{{ t.unselectAll }}</button>
 }
 <span class="spacer"></span>
 <ng-content />

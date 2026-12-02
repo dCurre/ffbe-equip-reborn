@@ -1,7 +1,7 @@
 <app-modal
-  [heading]="items().enhancingDefault() ? 'Default weapon enhancement' : 'Item enhancements'"
-  [confirmLabel]="items().enhancingDefault() ? 'Set as default' : 'Pin this item'"
-  closeLabel="Close"
+  [heading]="items().enhancingDefault() ? t.defaultWeaponEnhancement : t.itemEnhancements"
+  [confirmLabel]="items().enhancingDefault() ? t.setAsDefault : t.pinThisItem"
+  [closeLabel]="t.close"
   [(open)]="items().enhancingOpen"
   (confirmed)="items().pinEnhanced()"
 >

@@ -1,3 +1,5 @@
+import type { BuildItem, Slot, DamageContext } from './build-types.js';
+import type { UnitBuild } from './unit-build.js';
 import { getValue, isTwoHanded } from './item-values.js';
 import { baseStats } from '../constants/base-lists.js';
 import { percentValues } from '../constants/stat-values.js';
@@ -5,7 +7,12 @@ import { shieldList, weaponList } from '../constants/item-types.js';
 
 export const valuesToNotRoundDown = ['lbPerTurn', 'chainMastery', 'evoMag', 'lbDamage'];
 
-export function getStatCalculatedValue(context, itemAndPassives, stat, unitBuild) {
+export function getStatCalculatedValue(
+  context: DamageContext,
+  itemAndPassives: Slot[],
+  stat: string,
+  unitBuild: UnitBuild,
+) {
   if (context.savedValues[stat]) {
     return context.savedValues[stat];
   } else {
@@ -15,16 +22,16 @@ export function getStatCalculatedValue(context, itemAndPassives, stat, unitBuild
   }
 }
 
-export function getEquipmentStatBonus(itemAndPassives, stat, doCap = true) {
+export function getEquipmentStatBonus(itemAndPassives: Slot[], stat: string, doCap = true) {
   if (
     (baseStats.includes(stat) || stat == 'accuracy') &&
     itemAndPassives[0] &&
-    weaponList.includes(itemAndPassives[0].type)
+    weaponList.includes(itemAndPassives[0].type!)
   ) {
     let normalStack = 0;
     let twoHanded = isTwoHanded(itemAndPassives[0]);
-    let dualWield = itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type);
-    let oneWeapon = !itemAndPassives[1] || shieldList.includes(itemAndPassives[1].type);
+    let dualWield = itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type!);
+    let oneWeapon = !itemAndPassives[1] || shieldList.includes(itemAndPassives[1].type!);
     for (var index = itemAndPassives.length; index--;) {
       var item: any = itemAndPassives[index];
       if (item) {
@@ -62,7 +69,7 @@ export function getEquipmentStatBonus(itemAndPassives, stat, doCap = true) {
   }
 }
 
-export function getEsperStatBonus(itemAndPassives, stat, esper) {
+export function getEsperStatBonus(itemAndPassives: Slot[], stat: string, esper: BuildItem) {
   var statsBonus: any = 100;
   if (baseStats.includes(stat)) {
     for (var index = itemAndPassives.length; index--;) {
@@ -71,8 +78,8 @@ export function getEsperStatBonus(itemAndPassives, stat, esper) {
         if (item.esperStatsBonus.all && item.esperStatsBonus.all[stat]) {
           statsBonus += item.esperStatsBonus.all[stat];
         }
-        if (esper && item.esperStatsBonus[esper.id] && item.esperStatsBonus[esper.id][stat]) {
-          statsBonus += item.esperStatsBonus[esper.id][stat];
+        if (esper && item.esperStatsBonus[esper.id!] && item.esperStatsBonus[esper.id!][stat]) {
+          statsBonus += item.esperStatsBonus[esper.id!][stat];
         }
       }
     }
@@ -80,7 +87,13 @@ export function getEsperStatBonus(itemAndPassives, stat, esper) {
   return Math.min(3, statsBonus / 100);
 }
 
-export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0, ignoreBuffs = false) {
+export function calculateStatValue(
+  itemAndPassives: Slot[],
+  stat: string,
+  unitBuild: UnitBuild,
+  berserk = 0,
+  ignoreBuffs = false,
+) {
   var equipmentStatBonus: any = getEquipmentStatBonus(itemAndPassives, stat, true);
   var esperStatBonus: any = 1;
   if (itemAndPassives[11]) {
@@ -98,16 +111,16 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
     }
     if (!ignoreBuffs) {
       if (stat === 'hp') {
-        buffValue = unitBuild.baseValues[stat].buff;
+        buffValue = unitBuild.baseValues[stat]!.buff;
       } else if (stat === 'atk' && berserk) {
-        buffValue = ((unitBuild.baseValues[stat].buff + berserk) * baseValue) / 100;
+        buffValue = ((unitBuild.baseValues[stat]!.buff! + berserk) * baseValue) / 100;
       } else {
         buffValue = (unitBuild.baseValues[stat].buff * baseValue) / 100;
       }
     }
   } else if (stat == 'lbPerTurn') {
-    baseValue = unitBuild.baseValues['lbFillRate'].total;
-    buffValue = (unitBuild.baseValues['lbFillRate'].buff * baseValue) / 100;
+    baseValue = unitBuild.baseValues['lbFillRate']!.total;
+    buffValue = (unitBuild.baseValues['lbFillRate']!.buff * baseValue) / 100;
   }
 
   var calculatedValue: any = baseValue + buffValue;
@@ -141,7 +154,7 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
         );
       } else if (equipedIndex < 2 && 'atk' == stat) {
         calculatedValue += calculatePercentStateValueForIndex(
-          itemAndPassives[equipedIndex],
+          itemAndPassives[equipedIndex]!,
           baseValue,
           currentPercentIncrease,
           stat,
@@ -166,12 +179,12 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
     calculatedValue = calculatedValue / 100 + 4;
     const build = unitBuild.build;
     // two weapons: a shield in the left hand is not dual wielding
-    if (build[0] && build[1] && weaponList.includes(build[1].type)) {
+    if (build[0] && build[1] && weaponList.includes(build[1].type!)) {
       if (hasShiftItemWith(unitBuild, 'improvedDW')) {
         calculatedValue = calculatedValue + 2;
       }
       // the passives of the unit count too (Protruding Horns of Ibara), not only the items (a Vision Card)
-      if (itemAndPassives.some((item) => item?.improvedTDW)) {
+      if (itemAndPassives.some((item: Slot) => item?.improvedTDW)) {
         calculatedValue = calculatedValue + 2;
       }
     }
@@ -185,7 +198,7 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
     var result: any = { right: 0, left: 0, total: 0, bonusPercent: currentPercentIncrease.value, overcap: realCap };
     var right: any = calculateFlatStateValueForIndex(itemAndPassives, 0, 1, stat);
     var left: any = calculateFlatStateValueForIndex(itemAndPassives, 1, 1, stat);
-    if (itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type)) {
+    if (itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type!)) {
       result.right = Math.floor(calculatedValue + right);
       result.left = Math.floor(calculatedValue + left);
       result.total = Math.floor(calculatedValue + right + left);
@@ -218,10 +231,10 @@ export function calculateStatValue(itemAndPassives, stat, unitBuild, berserk = 0
       bonusPercent: currentPercentIncrease.value,
       overcap: realCap,
     };
-    if (itemAndPassives[0] && weaponList.includes(itemAndPassives[0].type)) {
+    if (itemAndPassives[0] && weaponList.includes(itemAndPassives[0].type!)) {
       result.right = result.total;
     }
-    if (itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type)) {
+    if (itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type!)) {
       result.left = result.total;
     }
   }
@@ -236,10 +249,15 @@ function hasShiftItemWith(unitBuild: any, flag: 'improvedDW' | 'improvedTDW'): b
 
 // How many copies of the item are equipped
 function countEquipped(itemsAndPassives: any, item: any): number {
-  return itemsAndPassives.filter((other) => other && other.id == item.id).length;
+  return itemsAndPassives.filter((other: Slot) => other && other.id == item.id).length;
 }
 
-export function checkForNotStackableSkills(itemsAndPassives, stat, unitBuild, calculatedValue) {
+export function checkForNotStackableSkills(
+  itemsAndPassives: Slot[],
+  stat: string,
+  unitBuild: UnitBuild,
+  calculatedValue: number,
+) {
   // check if the itemAndPassives have a not stackable skill
   for (var equipedIndex = itemsAndPassives.length; equipedIndex--;) {
     if (itemsAndPassives[equipedIndex]) {
@@ -300,13 +318,13 @@ export function checkForNotStackableSkills(itemsAndPassives, stat, unitBuild, ca
 }
 
 export function calculateStateValueForIndex(
-  items,
-  index,
-  baseValue,
-  currentPercentIncrease,
-  equipmentStatBonus,
-  stat,
-  unitBuild?,
+  items: Slot[],
+  index: number,
+  baseValue: number,
+  currentPercentIncrease: { value: number },
+  equipmentStatBonus: number,
+  stat: string,
+  unitBuild?: UnitBuild,
 ) {
   let item = items[index];
   if (item) {
@@ -363,7 +381,7 @@ export function calculateStateValueForIndex(
   return 0;
 }
 
-export function getStatBonusCap(stat, unitBuild?) {
+export function getStatBonusCap(stat: string, unitBuild?: UnitBuild) {
   switch (stat) {
     case 'lbDamage':
       return 300;
@@ -402,7 +420,12 @@ export function getStatBonusCap(stat, unitBuild?) {
   }
 }
 
-export function calculateFlatStateValueForIndex(items, index, equipmentStatBonus, stat) {
+export function calculateFlatStateValueForIndex(
+  items: Slot[],
+  index: number,
+  equipmentStatBonus: number,
+  stat: string,
+) {
   if (index === 10) {
     return 0; // Vision Card flat stats are added to the base value directly earlier in the calculation
   }
@@ -412,7 +435,13 @@ export function calculateFlatStateValueForIndex(items, index, equipmentStatBonus
   return 0;
 }
 
-export function calculatePercentStateValueForIndex(item, baseValue, currentPercentIncrease, stat, unitBuild?) {
+export function calculatePercentStateValueForIndex(
+  item: BuildItem,
+  baseValue: number,
+  currentPercentIncrease: { value: number },
+  stat: string,
+  unitBuild?: UnitBuild,
+) {
   let result = 0;
   if (item && item[percentValues[stat]]) {
     var itemPercentValue: any = item[percentValues[stat]];

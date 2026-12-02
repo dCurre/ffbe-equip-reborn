@@ -5,69 +5,103 @@ import {
   makeSureFormulaHaveSimpleConditions,
 } from '../../../../core/formula/formula-conditions';
 import { getMulticastSkillAbleToMulticast, hasMulticast } from '../../../../core/formula/formula-queries';
+import { STRINGS } from '../../../strings/en';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- formulas and skills are open data */
 
 /** The goals of the page that are a formula written once (damage of 1x a mechanism, a stat, ...). */
 export const formulaByGoal: Record<string, any> = {
-  physicalDamage: skill('physicalDamage', '1x physical ATK damage', {
+  physicalDamage: skill('physicalDamage', STRINGS.goal.skills.physicalDamage, {
     mechanism: 'physical',
     damageType: 'body',
     coef: 1,
   }),
-  magicalDamage: skill('magicalDamage', '1x magical MAG damage', { mechanism: 'magical', damageType: 'mind', coef: 1 }),
-  hybridDamage: skill('hybridDamage', '1x hybrid ATK/MAG damage', { mechanism: 'hybrid', coef: 1 }),
-  jumpDamage: skill('jumpDamage', '1x jump damage', { mechanism: 'physical', damageType: 'body', coef: 1, jump: true }),
-  magDamageWithPhysicalMechanism: skill('magDamageWithPhysicalMechanism', '1x physical MAG damage', {
-    mechanism: 'physical',
+  magicalDamage: skill('magicalDamage', STRINGS.goal.skills.magicalDamage, {
+    mechanism: 'magical',
     damageType: 'mind',
     coef: 1,
   }),
-  sprDamageWithPhysicalMechanism: skill('sprDamageWithPhysicalMechanism', '1x physical SPR damage', {
-    mechanism: 'physical',
-    damageType: 'mind',
-    coef: 1,
-    use: { stat: 'spr' },
-  }),
-  defDamageWithPhysicalMechanism: skill('defDamageWithPhysicalMechanism', '1x physical DEF damage', {
+  hybridDamage: skill('hybridDamage', STRINGS.goal.skills.hybridDamage, { mechanism: 'hybrid', coef: 1 }),
+  jumpDamage: skill('jumpDamage', STRINGS.goal.skills.jumpDamage, {
     mechanism: 'physical',
     damageType: 'body',
     coef: 1,
-    use: { stat: 'def' },
+    jump: true,
   }),
-  atkDamageWithMagicalMechanism: skill('atkDamageWithMagicalMechanism', '1x magical ATK damage', {
-    mechanism: 'magical',
-    damageType: 'body',
-    coef: 1,
-  }),
-  sprDamageWithMagicalMechanism: skill('sprDamageWithMagicalMechanism', '1x magical SPR damage', {
-    mechanism: 'magical',
-    damageType: 'mind',
-    coef: 1,
-    use: { stat: 'spr' },
-  }),
-  mpDamageWithMagicalMechanism: skill('mpDamageWithMagicalMechanism', '1x magical MP damage', {
-    mechanism: 'magical',
-    damageType: 'mind',
-    coef: 1,
-    use: { stat: 'mp' },
-  }),
-  mpMagPhysicalDamage: skill('mpMagPhysicalDamage', '1x physical MP + MAG damage', {
+  magDamageWithPhysicalMechanism: skill(
+    'magDamageWithPhysicalMechanism',
+    STRINGS.goal.skills.magDamageWithPhysicalMechanism,
+    {
+      mechanism: 'physical',
+      damageType: 'mind',
+      coef: 1,
+    },
+  ),
+  sprDamageWithPhysicalMechanism: skill(
+    'sprDamageWithPhysicalMechanism',
+    STRINGS.goal.skills.sprDamageWithPhysicalMechanism,
+    {
+      mechanism: 'physical',
+      damageType: 'mind',
+      coef: 1,
+      use: { stat: 'spr' },
+    },
+  ),
+  defDamageWithPhysicalMechanism: skill(
+    'defDamageWithPhysicalMechanism',
+    STRINGS.goal.skills.defDamageWithPhysicalMechanism,
+    {
+      mechanism: 'physical',
+      damageType: 'body',
+      coef: 1,
+      use: { stat: 'def' },
+    },
+  ),
+  atkDamageWithMagicalMechanism: skill(
+    'atkDamageWithMagicalMechanism',
+    STRINGS.goal.skills.atkDamageWithMagicalMechanism,
+    {
+      mechanism: 'magical',
+      damageType: 'body',
+      coef: 1,
+    },
+  ),
+  sprDamageWithMagicalMechanism: skill(
+    'sprDamageWithMagicalMechanism',
+    STRINGS.goal.skills.sprDamageWithMagicalMechanism,
+    {
+      mechanism: 'magical',
+      damageType: 'mind',
+      coef: 1,
+      use: { stat: 'spr' },
+    },
+  ),
+  mpDamageWithMagicalMechanism: skill(
+    'mpDamageWithMagicalMechanism',
+    STRINGS.goal.skills.mpDamageWithMagicalMechanism,
+    {
+      mechanism: 'magical',
+      damageType: 'mind',
+      coef: 1,
+      use: { stat: 'mp' },
+    },
+  ),
+  mpMagPhysicalDamage: skill('mpMagPhysicalDamage', STRINGS.goal.skills.mpMagPhysicalDamage, {
     mechanism: 'mpMagPhysicalDamage',
     damageType: 'body',
     coef: 1,
   }),
-  mpMagMagicalDamage: skill('mpMagMagicalDamage', '1x magical MP + MAG damage', {
+  mpMagMagicalDamage: skill('mpMagMagicalDamage', STRINGS.goal.skills.mpMagMagicalDamage, {
     mechanism: 'mpMagMagicalDamage',
     damageType: 'mind',
     coef: 1,
   }),
-  mpSprPhysicalDamage: skill('mpSprPhysicalDamage', '1x physical MP + SPR damage', {
+  mpSprPhysicalDamage: skill('mpSprPhysicalDamage', STRINGS.goal.skills.mpSprPhysicalDamage, {
     mechanism: 'mpSprPhysicalDamage',
     damageType: 'body',
     coef: 1,
   }),
-  mpSprMagicalDamage: skill('mpSprMagicalDamage', '1x magical MP + SPR damage', {
+  mpSprMagicalDamage: skill('mpSprMagicalDamage', STRINGS.goal.skills.mpSprMagicalDamage, {
     mechanism: 'mpSprMagicalDamage',
     damageType: 'mind',
     coef: 1,
@@ -106,38 +140,38 @@ function value(name: string): any {
 
 /** The goals offered first, with their names. */
 export const goalQuickSelect: [string, string][] = [
-  ['physicalDamage', 'Physical damage'],
-  ['magicalDamage', 'Magical damage'],
-  ['hybridDamage', 'Hybrid damage'],
-  ['jumpDamage', 'Jump damage'],
-  ['magDamageWithPhysicalMechanism', 'Physical type MAG damage'],
-  ['sprDamageWithPhysicalMechanism', 'Physical type SPR damage'],
-  ['defDamageWithPhysicalMechanism', 'Physical type DEF damage'],
-  ['atkDamageWithMagicalMechanism', 'Magical type ATK damage'],
-  ['sprDamageWithMagicalMechanism', 'Magical type SPR damage'],
-  ['mpDamageWithMagicalMechanism', 'Magical type MP damage'],
-  ['atkDamageWithFixedMechanism', 'Fixed type ATK damage'],
-  ['physicalDamageMultiCast', 'Physical damage Multicast'],
-  ['fixedDamageWithPhysicalMechanism', 'Physical type Fixed damage (1000)'],
-  ['summonerSkillMAG/SPRMechanism', 'Summoner Skill MAG/SPR'],
-  ['summonerSkillMAGMechanism', 'Summoner Skill MAG'],
-  ['summonerSkillSPRMechanism', 'Summoner Skill SPR'],
-  ['mpMagPhysicalDamage', 'Physical MP/MAG Scaling Damage'],
-  ['mpMagMagicalDamage', 'Magical MP/MAG Scaling Damage'],
-  ['mpSprPhysicalDamage', 'Magical MP/SPR Scaling Damage'],
-  ['mpSprMagicalDamage', 'Magical MP/MAG Scaling Damage'],
-  ['physicaleHp', 'Physical eHP (HP * DEF)'],
-  ['magicaleHp', 'Magical eHP (HP * SPR)'],
+  ['physicalDamage', STRINGS.goal.names.physicalDamage],
+  ['magicalDamage', STRINGS.goal.names.magicalDamage],
+  ['hybridDamage', STRINGS.goal.names.hybridDamage],
+  ['jumpDamage', STRINGS.goal.names.jumpDamage],
+  ['magDamageWithPhysicalMechanism', STRINGS.goal.names.magDamageWithPhysicalMechanism],
+  ['sprDamageWithPhysicalMechanism', STRINGS.goal.names.sprDamageWithPhysicalMechanism],
+  ['defDamageWithPhysicalMechanism', STRINGS.goal.names.defDamageWithPhysicalMechanism],
+  ['atkDamageWithMagicalMechanism', STRINGS.goal.names.atkDamageWithMagicalMechanism],
+  ['sprDamageWithMagicalMechanism', STRINGS.goal.names.sprDamageWithMagicalMechanism],
+  ['mpDamageWithMagicalMechanism', STRINGS.goal.names.mpDamageWithMagicalMechanism],
+  ['atkDamageWithFixedMechanism', STRINGS.goal.names.atkDamageWithFixedMechanism],
+  ['physicalDamageMultiCast', STRINGS.goal.names.physicalDamageMultiCast],
+  ['fixedDamageWithPhysicalMechanism', STRINGS.goal.names.fixedDamageWithPhysicalMechanism],
+  ['summonerSkillMAG/SPRMechanism', STRINGS.goal.names.summonerSkillMAGSPRMechanism],
+  ['summonerSkillMAGMechanism', STRINGS.goal.names.summonerSkillMAGMechanism],
+  ['summonerSkillSPRMechanism', STRINGS.goal.names.summonerSkillSPRMechanism],
+  ['mpMagPhysicalDamage', STRINGS.goal.names.mpMagPhysicalDamage],
+  ['mpMagMagicalDamage', STRINGS.goal.names.mpMagMagicalDamage],
+  ['mpSprPhysicalDamage', STRINGS.goal.names.mpSprPhysicalDamage],
+  ['mpSprMagicalDamage', STRINGS.goal.names.mpSprMagicalDamage],
+  ['physicaleHp', STRINGS.goal.names.physicaleHp],
+  ['magicaleHp', STRINGS.goal.names.magicaleHp],
   ['atk', 'ATK'],
   ['mag', 'MAG'],
   ['def', 'DEF'],
   ['spr', 'SPR'],
   ['hp', 'HP'],
   ['mp', 'MP'],
-  ['physicalEvasion', 'Physical evasion'],
-  ['magicalEvasion', 'Magical evasion'],
-  ['mpRefresh', 'MP/turn'],
-  ['heal', 'Heal'],
+  ['physicalEvasion', STRINGS.goal.names.physicalEvasion],
+  ['magicalEvasion', STRINGS.goal.names.magicalEvasion],
+  ['mpRefresh', STRINGS.goal.names.mpRefresh],
+  ['heal', STRINGS.goal.names.heal],
 ];
 
 /** The formula the monsters hit with, unless the user chooses another. */
@@ -191,7 +225,7 @@ const GOAL_KIND: Record<string, GoalKind> = {
   heal: 'stat',
 };
 
-const notSupported = (formula: any): string => (formula.notSupported ? ' - Not supported yet' : '');
+const notSupported = (formula: any): string => (formula.notSupported ? STRINGS.goal.notSupportedYet : '');
 
 /** The upgraded limit burst of a unit (a passive that replaces it), if it has one. */
 export function replacedLb(unit: any): any | undefined {
@@ -215,7 +249,7 @@ export function goalOptions(unit: any): GoalOption[] {
   if (lbFormula) {
     options.push({
       value: 'LB',
-      label: `${unit.lb.name} (Limit Burst)${notSupported(lbFormula)}`,
+      label: `${unit.lb.name}${STRINGS.goal.limitBurstSuffix}${notSupported(lbFormula)}`,
       disabled: !!lbFormula.notSupported,
       kind: 'lb',
       icon: 'img/icons/lb.png',
@@ -230,11 +264,11 @@ export function goalOptions(unit: any): GoalOption[] {
         if (formula) {
           options.push({
             value: 'LB_REPLACED',
-            label: `${effect.replaceLb.name} (Limit Burst)${notSupported(formula)}`,
+            label: `${effect.replaceLb.name}${STRINGS.goal.limitBurstSuffix}${notSupported(formula)}`,
             disabled: !!formula.notSupported,
             kind: 'lb',
             icon: 'img/icons/lb.png',
-            upgraded: 'Upgraded LB',
+            upgraded: STRINGS.goal.upgradedLb,
           });
         }
       }
@@ -256,7 +290,7 @@ export function goalOptions(unit: any): GoalOption[] {
     kind: formula.notSupported ? '' : kind,
     icon: `img/items/${skill.icon}`,
     upgraded: skill.ifUsedLastTurn
-      ? `if ${[...new Set<string>(skill.ifUsedLastTurn.map((x: any) => x.name))].sort().join(',')} used last turn`
+      ? STRINGS.goal.usedLastTurn([...new Set<string>(skill.ifUsedLastTurn.map((x: any) => x.name))].sort().join(','))
       : undefined,
   });
   for (let i = unit.actives.length; i--;) {
@@ -337,20 +371,20 @@ export function resolveGoal(choice: string, unit: any, multicastSkillIds: string
   if (choice === 'LB_REPLACED') {
     const lb = replacedLb(unit);
     if (!lb) return null;
-    const formula = formulaFromSkill(lb);
+    const formula = formulaFromSkill(lb)!;
     formula.lb = true;
     formula.replacedLb = true;
     return { goal: 'custom', formula };
   }
   if (choice.startsWith('SKILL_')) {
-    return { goal: 'custom', formula: formulaFromSkill(getSkillFromId(choice.substring(6), unit)) };
+    return { goal: 'custom', formula: formulaFromSkill(getSkillFromId(choice.substring(6), unit)!) };
   }
   if (choice.startsWith('MULTICAST_')) {
     const multicast = multicastEffect(getSkillFromId(choice.substring(10), unit));
     const skills: any[] = [];
     for (let i = 0; i < multicast.time; i++) {
       const skill = getSkillFromId(multicastSkillIds[i].substring(6), unit);
-      skills.push(formulaFromSkill(skill, true));
+      skills.push(formulaFromSkill(skill!, true));
     }
     return { goal: 'custom', formula: { type: 'multicast', skills } };
   }

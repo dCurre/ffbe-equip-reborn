@@ -17,6 +17,9 @@ export class GameData {
 
   /** the Espers of the source chosen in the page */
   espersFor(source: string): any[] {
-    return source === 'global' ? this.globalEspers : this.espers;
+    if (source === 'global') return this.globalEspers;
+    // owned equipment only: the default (max) Espers the user does not have stay out
+    if (source === 'owned' && this.ownedEsperIds) return this.espers.filter((esper) => this.ownedEsperIds!.has(esper.id));
+    return this.espers;
   }
 }

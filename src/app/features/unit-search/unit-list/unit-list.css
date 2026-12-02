@@ -1,0 +1,41 @@
+.head {
+  align-items: stretch;
+  padding-block: 4px;
+  background-color: var(--color-panel-heading);
+}
+
+.headName {
+  align-self: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.2;
+  white-space: normal;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.column.sorted {
+  border-bottom-color: var(--color-accent);
+}
+
+.role.dimmed {
+  opacity: 0.35;
+}

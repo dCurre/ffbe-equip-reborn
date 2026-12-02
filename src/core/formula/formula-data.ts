@@ -1,3 +1,4 @@
+import type { Formula } from '../builder/build-types.js';
 export const skillToken = 'SKILL';
 export const baseVariables = [
   'HP',
@@ -72,7 +73,7 @@ export const elementVariables = [
 ];
 export const operators = ['/', '*', '+', '-', '>', 'OR', 'AND', ';'];
 export const booleanResultOperators = ['>', 'OR', 'AND', ';'];
-export const operatorPrecedence = {
+export const operatorPrecedence: Record<string, number> = {
   '/': 4,
   '*': 4,
   '+': 3,
@@ -82,7 +83,7 @@ export const operatorPrecedence = {
   AND: 1,
   ';': 0,
 };
-export const attributeByVariable = {
+export const attributeByVariable: Record<string, string> = {
   HP: 'hp',
   MP: 'mp',
   ATK: 'atk',
@@ -168,7 +169,7 @@ export const simpleResistValues = [
 ];
 export const simpleVariousValues = ['evade.physical', 'accuracy', 'drawAttacks'];
 
-export const formulaByVariable = {
+export const formulaByVariable: Record<string, Formula> = {
   physicalDamage: {
     type: 'skill',
     id: '0',
@@ -291,7 +292,7 @@ export const formulaByVariable = {
     value: { mechanism: 'mpMagMagicalDamage', damageType: 'mind', coef: 1, use: { stat: 'mp' } },
   },
 };
-export const abbreviations = {
+export const abbreviations: Record<string, string> = {
   I_AILMENTS: 'I_POISON; I_BLIND; I_SLEEP; I_SILENCE; I_PARALYSIS; I_CONFUSION; I_DISEASE; I_PETRIFICATION',
   I_DISABLE: 'I_SLEEP; I_PARALYSIS; I_CONFUSION; I_PETRIFICATION',
   R_LIGHTNING: 'R_THUNDER',

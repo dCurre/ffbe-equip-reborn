@@ -1,6 +1,5 @@
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { ServerContext } from '../../shared/services/server-context';
 import { STRINGS } from '../../strings/en';
 
@@ -40,7 +39,7 @@ const MENU_BUTTONS = [
 /** The start page: the menu over a background of four layers that move with the mouse and the scroll. */
 @Component({
   selector: 'app-homepage',
-  imports: [RouterLink, SiteFooter],
+  imports: [RouterLink],
   templateUrl: './homepage.html',
   styleUrl: './homepage.css',
 })
@@ -53,8 +52,17 @@ export class Homepage {
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const stop = this.startParallax();
-      destroyRef.onDestroy(stop);
+      let stop = this.startParallax();
+      // a resize or a rotation changes the measures the parallax works with
+      const restart = () => {
+        stop();
+        stop = this.startParallax();
+      };
+      window.addEventListener('resize', restart);
+      destroyRef.onDestroy(() => {
+        window.removeEventListener('resize', restart);
+        stop();
+      });
     });
   }
 
@@ -63,7 +71,7 @@ export class Homepage {
     const menu = this.mainmenu().nativeElement;
     const width = menu.offsetWidth;
     const height = menu.offsetHeight;
-    if (width < PARALLAX_MIN_WIDTH) return () => {};
+    if (width < PARALLAX_MIN_WIDTH || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
     const layers: Layer[] = [
       { selector: '.layer-2', scroll: 0.15, mouse: 0.02 },
@@ -85,13 +93,12 @@ export class Homepage {
     });
     const last = layers[layers.length - 1];
     const border = menu.querySelector<HTMLElement>('.layer-border')!;
-    const next = menu.nextElementSibling as HTMLElement | null;
-    const lastLayerVisibleLimit = (next?.offsetTop ?? menu.offsetTop + height) - border.offsetHeight / 2;
+    const lastLayerVisibleLimit = menu.offsetTop + height - border.offsetHeight / 2;
     const maxScrollPosition = last.element.offsetTop;
 
     let pointerX = 0;
     let pointerY = 0;
-    let scrollTop = 0;
+    let scrollTop = window.scrollY;
     let lastRun = 0;
 
     const animate = () => {

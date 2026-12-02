@@ -1,88 +1,91 @@
-<div class="policy">
-  <p>
-    <a routerLink="/">{{ t.backToFfbeEquip }}</a>
-  </p>
+<app-page-content>
+  <app-page-column>
+    <p>
+      <a class="back" routerLink="/" [queryParams]="serverContext.linkParams()">{{ t.backToFfbeEquip }}</a>
+    </p>
 
-  <h1>{{ t.privacyPolicy }}</h1>
-  <p class="lastUpdated">{{ t.lastUpdatedNovember19 }}</p>
+    <h1>{{ t.privacyPolicy }}</h1>
+    <p class="lastUpdated">{{ t.lastUpdated }}</p>
+    <p>
+      {{ t.isAFreeUnofficial }}
+      <a href="https://github.com/dCurre" target="_blank" rel="noreferrer">{{ t.dcurre }}</a>.
+      {{ t.howItRuns }}
+    </p>
 
-  <p>
-    {{ t.ffbeEquipReborn }}<a href="https://ffbeequipreborn.com/">{{ t.siteUrl }}</a
-    >{{ t.isAFreeUnofficial }} <a href="https://github.com/dCurre" target="_blank" rel="noreferrer">{{ t.dcurre }}</a>{{
-      t.itIsAStatic
-    }}
-  </p>
+    <app-panel>
+      <h2 panelHeading>{{ t.usingTheSiteWithout }}</h2>
+      <p>{{ t.youCanUseThe }}</p>
+      <p>{{ t.yourBrowserStores }}</p>
+    </app-panel>
 
-  <h2>{{ t.usingTheSiteWithout }}</h2>
-  <p>
-    {{ t.youCanUseThe }}
-  </p>
-  <p>
-    {{ t.yourBrowserStoresTwo }} <code>{{ t.localstorage }}</code>{{ t.theThemeYouChose }}
-  </p>
+    <app-panel>
+      <h2 panelHeading>{{ t.loggingInWithGoogle }}</h2>
+      <p>
+        {{ t.loggingInIsOptional }} <code>{{ t.driveAppdata }}</code>. {{ t.accessToAHidden }}
+      </p>
+      <p>{{ t.yourDataIsStored }}</p>
+      <p>{{ t.toKeepYouLogged }}</p>
+    </app-panel>
 
-  <h2>{{ t.loggingInWithGoogle }}</h2>
-  <p>
-    {{ t.loggingInIsOptional }}<code>{{ t.driveAppdata }}</code
-    >{{ t.accessToAHidden }} <strong>{{ t.yourOwn }}</strong> {{ t.googleDriveThatOnly }}
-  </p>
-  <p>
-    {{ t.yourDataIsStored }}
-  </p>
-  <p>
-    {{ t.toKeepYouLogged }}
-  </p>
+    <app-panel>
+      <h2 panelHeading>{{ t.sharedLinks }}</h2>
+      <p>{{ t.whenYouAskFor }}</p>
+      <p>{{ t.anyoneWithTheLink }}</p>
+    </app-panel>
 
-  <h2>{{ t.deletingYourDataAnd }}</h2>
-  <ul>
-    <li>
-      {{ t.toRemoveTheSite
-      }}<a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">{{
-        t.myaccountGoogleComPermissions
-      }}</a
-      >{{ t.andRemoveFfbeEquip }}
-    </li>
-    <li>
-      {{ t.toDeleteTheData }}
-    </li>
-    <li>{{ t.toClearTheValues }}</li>
-  </ul>
+    <app-panel>
+      <h2 panelHeading>{{ t.deletingYourDataAnd }}</h2>
+      <ul>
+        <li>{{ t.toEndTheSession }}</li>
+        <li>
+          {{ t.toRemoveTheSite }}
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">{{
+            t.myaccountGoogleComPermissions
+          }}</a>.
+        </li>
+        <li>{{ t.toDeleteTheData }}</li>
+        <li>{{ t.toClearTheValues }}</li>
+      </ul>
+    </app-panel>
 
-  <h2>{{ t.thirdPartyServices }}</h2>
-  <p>
-    {{ t.theSiteReliesOn }}
-  </p>
-  <ul>
-    <li>
-      <strong>{{ t.githubPages }}</strong>{{ t.whichHostsTheSite
-      }}<a
-        href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
-        target="_blank"
-        rel="noreferrer"
-        >{{ t.githubPrivacyStatement }}</a
-      >).
-    </li>
-    <li>
-      <strong>{{ t.google }}</strong>{{ t.onlyIfYouLog
-      }}<a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{{ t.googlePrivacyPolicy }}</a
-      >).
-    </li>
-    <li>
-      <strong>{{ t.publicContentDeliveryNetworks }}</strong> {{ t.thatServeTheSite }}
-    </li>
-  </ul>
-  <p>
-    {{ t.bugReportsAndSuggestions }}
-  </p>
+    <app-panel>
+      <h2 panelHeading>{{ t.thirdPartyServices }}</h2>
+      <p>{{ t.theSiteReliesOn }}</p>
+      <ul>
+        <li>
+          <strong>{{ t.githubPages }}</strong>: {{ t.whichHostsTheSite }}
+          <a
+            href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+            target="_blank"
+            rel="noreferrer"
+            >{{ t.githubPrivacyStatement }}</a
+          >
+        </li>
+        <li>
+          <strong>{{ t.cloudflare }}</strong>: {{ t.whichRunsTheService }}
+          <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">{{
+            t.cloudflarePrivacyPolicy
+          }}</a>
+        </li>
+        <li>
+          <strong>{{ t.google }}</strong>: {{ t.onlyIfYouLog }}
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{{ t.googlePrivacyPolicy }}</a>
+        </li>
+      </ul>
+    </app-panel>
 
-  <h2>{{ t.changesToThisPolicy }}</h2>
-  <p>{{ t.ifThisPolicyChanges }}</p>
+    <app-panel>
+      <h2 panelHeading>{{ t.changesToThisPolicy }}</h2>
+      <p>{{ t.ifThisPolicyChanges }}</p>
+    </app-panel>
 
-  <h2>{{ t.contact }}</h2>
-  <p>
-    {{ t.forQuestionsAboutThis }}
-    <a routerLink="/contribute" [queryParams]="serverContext.linkParams()">{{ t.contribute }}</a> {{ t.page }}
-  </p>
-
-  <app-credits />
-</div>
+    <app-panel>
+      <h2 panelHeading>{{ t.contact }}</h2>
+      <p>
+        {{ t.forQuestionsAboutThis }}
+        <a routerLink="/contribute" [queryParams]="serverContext.linkParams()">{{ t.contribute }}</a> {{ t.page }}
+      </p>
+      <p>{{ t.bugReportsAndSuggestions }}</p>
+    </app-panel>
+  </app-page-column>
+</app-page-content>

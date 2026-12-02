@@ -1,0 +1,35 @@
+@for (row of rows(); track row.item) {
+  <button type="button" class="line row" [attr.aria-pressed]="selected() === row.item" (click)="picked.emit(row.item)">
+    <span class="entry">
+      @if (row.item.icon) {
+        <img [src]="'img/items/' + row.item.icon" loading="lazy" alt="" />
+      } @else {
+        <app-icon class="picture" [name]="'equipment-' + row.item.type" size="40" />
+      }
+      <span class="who">
+        <strong class="name" [title]="row.item.name">{{ row.item.name }}</strong>
+        @if (row.stats) {
+          <span class="stats" [title]="row.stats">{{ row.stats }}</span>
+        }
+        <span class="tags">
+          <app-icon [name]="'equipment-' + row.item.type" size="20" />
+          @if (row.item.rarity) {
+            <span>{{ row.item.rarity }}★</span>
+          }
+          @if (row.bonusFor) {
+            <span class="exclusiveBonus" [title]="row.bonusFor">{{ t.exclusiveBonus }}</span>
+          }
+          @if (row.owned !== null) {
+            <span class="owned" [class.none]="!row.owned" [title]="t.ownedTitle">{{ t.owned(row.owned) }}</span>
+          }
+        </span>
+      </span>
+    </span>
+    @if (stat()) {
+      <span class="cell">
+        <strong>{{ row.value }}</strong>
+        <small>{{ statName() }}</small>
+      </span>
+    }
+  </button>
+}

@@ -1,6 +1,9 @@
 ---
 name: ffbe-data-sources
-description: Where to find FFBE game data and rules and how to read each source: the wiki (exvius.fandom.com), the asset dump (DaddyRaegen/ffbe_asset_dump) and the game-data repos Elvlin/exvius-offline, TBMonkey/ffbe-gl-server and the aEnigmatic datamines (battle tables, monster names in other languages, monsters, bosses, enemies, English names, events with release dates, release packs). MUST use whenever the user mentions the wiki/Wikia/Fandom, an exvius.fandom.com link, how a game mechanic or formula works, the asset dump, DaddyRaegen, Elvlin or TBMonkey, or asks whether some data, icon, picture, monster/boss (mostri, nemici), event or release date exists, is missing or where to get it. Check here before saying data is missing; do not guess.
+description: >-
+  External FFBE sources (wiki exvius.fandom.com, asset dump, Elvlin, TBMonkey, datamines, Altema). Use for game
+  mechanics or formulas, or to find data, icons, monsters/bosses (mostri), events or release dates, and before
+  saying something is missing.
 ---
 
 # FFBE data sources
@@ -21,6 +24,7 @@ One entry point for every external source. Counts below are from 2026-11 and dri
 | The same battle tables, plus recorded real Global server responses | TBMonkey repo (`references/repos.md`) |
 
 For monsters read `references/monster-data.md` first: it has the decoded columns and what no source has.
+For the data and pictures already in `public/` (Events and Story pipeline, game art, Espers, NV+, merged servers) read `references/site-data.md`; for FFBE Offline ids and the save import, `references/offline-ids.md`.
 
 ## 1. Wiki (exvius.fandom.com)
 Normal page access returns HTTP 402: use the public MediaWiki API with curl.
@@ -72,12 +76,7 @@ Fallback without git: `https://api.github.com/repos/DaddyRaegen/ffbe_asset_dump/
 - Not useful: `DanUgore/ffbe_data` (2018 extract, consistent but older than everything above), `S0524/ffbe-offline-localization` (translation guide) and `CreamySeaman6/Exvius-Revival-Desktop` (launcher).
 
 ## 4. Altema Wiki (Japanese, last resort)
-Japanese FFBE wiki by Altema (`https://altema.jp/ffbe/`, confirmed 2026-11; Esper pages look like `/ffbe/genjyu/61` = Garuda). Use it **only** for data that exists in Japan only (a Japanese-only Esper, unit, item, skill or board): never look up on Altema something that Global also has (e.g. the 19 Global Espers, their icons or star variants); take it from the Global sources above. For a JP-only item it has the icon too (Esper icon `https://img.altema.jp/ffbe/genjyu/<page id>.jpg`, plain `curl` works on `img.altema.jp`; checked 2026-11: Garuda 61 and Bismarck 63 only have 164x163 icons with 2 or 3 stars, `_1/_2/_3` are the node tables). Use it when the sources above have nothing: official Japanese names, or the English name of a JP-only skill, Esper board, unit or item that the datamines list with a Japanese name only. Not for stats or formulas (the datamines are better). Read-only, one page per call, no crawling. `curl` and WebFetch get 403 (anti-bot, checked 2026-11): read it with the **camofox-browser** skill (Camoufox, anti-detection Firefox; worked 2026-11). Never fake a browser header. Steps, with `C=~/.agents/skills/camofox-browser/scripts/camofox.sh`:
-  1. `bash $C open https://altema.jp/ffbe/` starts the server on port 9377 (first run downloads Camoufox, ~2.5 GB, a few minutes). Needs `playwright-core` pinned to 1.56.1 in `~/.camofox-browser` (`npm pkg set overrides.playwright-core=1.56.1`, then `npm install`): the default 1.65 fails with `Browser.setDownloadOptions ... legacyInterceptor`. Redo it if the camofox package is updated.
-  2. Use `curl` on the API, not `camofox.sh snapshot` (the script reports "Failed to create tab" even when the tab exists): `POST localhost:9377/tabs` with `{"userId":"camofox-default","sessionKey":"x","url":"<url>"}` returns a `tabId`; `GET localhost:9377/tabs/<tabId>/snapshot?userId=camofox-default` returns JSON whose `snapshot` is the page text. Keep only the `row`, `heading` and `paragraph` lines.
-  3. Without the URL, search `https://html.duckduckgo.com/html/?q=site:altema.jp/ffbe+<name>` the same way (Google search fails) and read the `/url:` lines.
-  4. Stop the server when done (`$C stop`, then check that nothing listens on 9377; `taskkill` the PID if it does): no servers left running.
-  Alternative, not re-checked after the camofox run: Chrome DevTools browser (`new_page`, then `evaluate_script` on `document.body.innerText`); it fails if another Chrome already holds its profile. Pages are Japanese text: translate by hand and say that the English name is a translation, not an official one.
+Only for data that exists in Japan only, when the sources above have nothing (never for Global data, stats or formulas): read `references/altema.md` first.
 
 ## Datamine gists of aEnigmatic (best monster data)
 `https://api.github.com/users/aEnigmatic/gists?per_page=100&page=N` (about 390, many linked from the wiki pages): per mission the real stats, element, ailment and debuff resists, immunities, passives; most are Global (`.gl.py`). `tools/events/` downloads and reads them (`node tools/events/fetch.mjs`, then `events.mjs` and `monsters.mjs`; `check.mjs` tests the parsers; `banners.mjs` then takes the event banners `native/en/sd/area/event_<area>.png` and those of `event_art.json` from the release packs; the wiki image host refuses automated downloads, 403).

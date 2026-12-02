@@ -93,9 +93,9 @@ export class ItemActions {
     const owned = this.dataStorage.getOwnedNumber(item);
     if (owned.totalOwnedNumber > used || owned.total <= used) return null;
     const units = this.s.units();
-    if (item.tmrUnit) return `TMR you may want to farm. TMR of ${units[item.tmrUnit]?.name}`;
-    if (item.stmrUnit) return `STMR you can acquire. STMR of ${units[item.stmrUnit]?.name}`;
-    if (item.access?.includes('trial')) return 'Trial reward';
+    if (item.tmrUnit) return STRINGS.itemActions.tmrToFarm(units[item.tmrUnit]?.name);
+    if (item.stmrUnit) return STRINGS.itemActions.stmrToAcquire(units[item.stmrUnit]?.name);
+    if (item.access?.includes('trial')) return STRINGS.itemActions.trialReward;
     return null;
   }
 
@@ -130,7 +130,7 @@ export class ItemActions {
         build.build,
         base,
         this.dataStorage.itemWithVariation,
-        build.unit,
+        build.unit!,
         this.game.enchantments,
       );
       if (Array.isArray(enhancements) && enhancements.length) {
@@ -178,18 +178,12 @@ export class ItemActions {
       ) {
         slot = 1;
       } else {
-        this.toast.show(
-          STRINGS.itemActions.noMoreSlotAvailable,
-          'warn',
-        );
+        this.toast.show(STRINGS.itemActions.noMoreSlotAvailable, 'warn');
         return;
       }
     }
     if (isTwoHanded(item) && build.build[1 - slot]) {
-      this.toast.show(
-        STRINGS.itemActions.tryingToEquipA,
-        'error',
-      );
+      this.toast.show(STRINGS.itemActions.tryingToEquipA, 'error');
       return;
     }
     if (!isStackable(item) && [6, 7, 8, 9].some((i) => i !== slot && build.build[i]?.id === item.id)) {
@@ -208,7 +202,7 @@ export class ItemActions {
           build.build,
           other,
           this.dataStorage.itemWithVariation,
-          build.unit,
+          build.unit!,
           this.game.enchantments,
         );
         if (build.fixedItems[index]) build.fixedItems[index] = best;
@@ -258,7 +252,7 @@ export class ItemActions {
           build.build,
           item,
           this.dataStorage.itemWithVariation,
-          build.unit,
+          build.unit!,
           this.game.enchantments,
         );
         if (build.fixedItems[index]) build.fixedItems[index] = build.build[index];
@@ -298,7 +292,7 @@ export class ItemActions {
     const build = this.s.build();
     const item = build.build[slot];
     if (!item) return;
-    build.fixItem(findBestItemVersion(build.build, item, this.dataStorage.itemWithVariation, build.unit), slot);
+    build.fixItem(findBestItemVersion(build.build, item, this.dataStorage.itemWithVariation, build.unit!), slot);
     this.s.refresh();
   }
 
@@ -357,7 +351,7 @@ export class ItemActions {
       build.build,
       base,
       this.dataStorage.itemWithVariation,
-      build.unit,
+      build.unit!,
       this.game.enchantments,
     );
     this.fixItem(applyEnhancements(best, this.enhancementValues(), this.game.enchantments), this.pickerSlot);

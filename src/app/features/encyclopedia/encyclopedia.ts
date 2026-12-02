@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ailmentList, baseStats, elementList, killerList } from '../../../core/constants/base-lists';
 import {
@@ -29,28 +29,33 @@ import {
   sortItems,
   searchTokens,
   buildSearchString,
+  withExclusiveBonus,
 } from '../../game/helpers/item';
 import { TargetUnitPanel } from './target-unit-panel/target-unit-panel';
 import type { UnitData } from '../../game/models/unit.model';
-import { ItemLine } from '../../game/components/item-line/item-line';
+import { ItemList } from './item-list/item-list';
+import { ItemDetail } from './item-detail/item-detail';
+import { SplitView } from '../../shared/components/split-view/split-view';
 import { cardsAsItems, VisionCard } from '../../game/helpers/vision-cards';
 import { PageContent } from '../../layout/page-content/page-content';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
-import { SearchBox } from '../../shared/components/search-box/search-box';
+import { escapeClearsSearch, SearchBox } from '../../shared/components/search-box/search-box';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
 import { tabsWithCounts } from '../../shared/components/tab-bar/tab-bar';
-import { ActiveFilter, ActiveFilters } from '../unit-search/active-filters/active-filters';
+import { ActiveFilter, ActiveFilters } from '../../shared/components/active-filters/active-filters';
 import { highlightText } from '../../shared/helpers/highlight';
 import { Inventory } from '../../shared/services/inventory';
 import { StaticData } from '../../shared/services/static-data';
+import { oneOfEach } from '../inventory/inventory-model';
 import { Choice, ChoiceGroup } from '../../shared/components/choice-group/choice-group';
 import { Button } from '../../shared/components/button/button';
 import { Panel } from '../../shared/components/panel/panel';
 import { FilterHeading } from '../../shared/components/filter-heading/filter-heading';
 import { Checkbox } from '../../shared/components/checkbox/checkbox';
 import { ResultsHeading } from '../../shared/components/results-heading/results-heading';
-import { ResultsSwitch } from '../../shared/components/results-switch/results-switch';
+import { ResultsBar } from '../../shared/components/results-bar/results-bar';
 import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
+import { SearchBar } from '../../shared/components/search-bar/search-bar';
+import { Folds } from '../../shared/helpers/folds';
 import { STRINGS } from '../../strings/en';
 
 /** The filters as they are saved in the `#...` of the URL (base64 of this object; the old site wrote the same). */
@@ -67,10 +72,15 @@ interface SavedState {
   unit?: string;
   baseStats?: Record<string, string>;
   onlyShowOwnedItems?: boolean;
-  showNotReleasedYet?: boolean;
+  showJpItems?: boolean;
   elementsAnd?: boolean;
   ailmentsAnd?: boolean;
   killersAnd?: boolean;
+  ailmentsMin?: number;
+  killersMin?: number;
+  ailmentsFrom?: string[];
+  elementsMin?: number;
+  elementsFrom?: string[];
 }
 
 type Group = 'item' | 'stats' | 'effects';
@@ -100,11 +110,11 @@ const ACCESS_FILTERS = [
   { icon: 'unitExclusive', value: 'unitExclusive', tooltip: STRINGS.encyclopedia.itemsHavingAnAbility },
   { icon: 'premium', value: 'premium', tooltip: STRINGS.encyclopedia.itemsFromPremiumPaid },
   { icon: 'darkVision', value: 'darkVision', tooltip: STRINGS.encyclopedia.itemsFromDarkVision },
-].map((access) => ({ ...access, tooltip: `Filter out ${access.tooltip}` }));
+].map((access) => ({ ...access, tooltip: STRINGS.encyclopedia.filterOut(access.tooltip) }));
 
 const connector = (what: string): Choice[] => [
-  { value: 'or', label: STRINGS.encyclopedia.or, tooltip: `Show items having at least one of the selected ${what}` },
-  { value: 'and', label: STRINGS.encyclopedia.and, tooltip: `Show items having all of the selected ${what}` },
+  { value: 'or', label: STRINGS.encyclopedia.or, tooltip: STRINGS.encyclopedia.atLeastOneOf(what) },
+  { value: 'and', label: STRINGS.encyclopedia.and, tooltip: STRINGS.encyclopedia.allOf(what) },
 ];
 
 /** Search and filter every item of the game by type, element, stat, access, killer, ... */
@@ -112,7 +122,6 @@ const connector = (what: string): Choice[] => [
   selector: 'app-encyclopedia',
   imports: [
     PageContent,
-    SiteFooter,
     SearchBox,
     TabPanel,
     ActiveFilters,
@@ -122,13 +131,15 @@ const connector = (what: string): Choice[] => [
     Panel,
     Button,
     ChoiceGroup,
-    ItemLine,
-    ResultsSwitch,
+    ItemList,
+    ItemDetail,
+    SplitView,
+    ResultsBar,
+    SearchBar,
     TargetUnitPanel,
-    FormsModule,
   ],
   templateUrl: './encyclopedia.html',
-  styleUrls: ['../../shared/styles/search-page.css', './encyclopedia.css'],
+  styleUrls: ['../../shared/styles/search-page.css', '../../shared/styles/filter-options.css', './encyclopedia.css'],
 })
 export class Encyclopedia {
   protected readonly t = STRINGS.encyclopedia;
@@ -145,6 +156,7 @@ export class Encyclopedia {
   );
   protected readonly enchantments = signal<Record<string, { effects: string }>>({});
   protected readonly ready = signal(false);
+  protected readonly failed = signal(false);
 
   // --- Filters ---
   protected readonly search = signal('');
@@ -164,15 +176,25 @@ export class Encyclopedia {
   protected readonly elementsLogic = signal<readonly string[]>(['or']);
   protected readonly ailmentsLogic = signal<readonly string[]>(['or']);
   protected readonly killersLogic = signal<readonly string[]>(['or']);
+  /** the least % of a selected ailment or killer (0: any) */
+  protected readonly ailmentsMin = signal(0);
+  protected readonly killersMin = signal(0);
+  /** `inflict` and/or `resist` (none: both) */
+  protected readonly ailmentsFrom = signal<readonly string[]>([]);
+  /** the least % of a selected element resisted (0: any), and `imbue` and/or `resist` (none: both) */
+  protected readonly elementsMin = signal(0);
+  protected readonly elementsFrom = signal<readonly string[]>([]);
   protected readonly onlyOwned = signal(false);
-  protected readonly showNotReleased = signal(false);
+  /** checked by default; unchecked counts as a filter */
+  protected readonly excludeJapan = signal(true);
   protected readonly unitName = signal('');
   /** on a phone only the filters or the results are shown */
   protected readonly showingResults = signal(false);
+  protected readonly folds = new Folds();
 
   // --- What the filters offer ---
   protected readonly statChoices: Choice[] = ['hp', 'mp', 'atk', 'def', 'mag', 'spr', 'evade', 'inflict', 'resist'].map(
-    (value) => ({ value, tooltip: `Show items having ${value.toUpperCase()} stats` }),
+    (value) => ({ value, tooltip: STRINGS.encyclopedia.havingStats(value.toUpperCase()) }),
   );
   protected readonly typeChoices: Choice[] = typeList.map((value) => ({
     value,
@@ -185,32 +207,109 @@ export class Encyclopedia {
   protected readonly ailmentChoices: Choice[] = ailmentList.map((value) => ({ value, tooltip: ucFirst(value) }));
   protected readonly physicalKillerChoices: Choice[] = killerList.map((value) => ({
     value,
-    tooltip: `Physical ${value} killer`,
+    tooltip: STRINGS.encyclopedia.physicalKiller(value),
   }));
   protected readonly magicalKillerChoices: Choice[] = killerList.map((value) => ({
     value,
-    tooltip: `Magical ${value} killer`,
+    tooltip: STRINGS.encyclopedia.magicalKiller(value),
   }));
   protected readonly accessChoices: Choice[] = ACCESS_FILTERS;
   protected readonly additionalStatChoices: Choice[] = [
     ...baseStats.map((value) => ({ value, tooltip: value.toUpperCase() })),
-    { value: 'oneHanded', tooltip: 'One-handed weapons' },
-    { value: 'twoHanded', tooltip: 'Two-handed weapons' },
-    { value: 'lbDamage', tooltip: 'Increase LB damage' },
-    { value: 'evoMag', tooltip: 'Increase EVO MAG' },
-    { value: 'evokeDamageBoost', tooltip: 'Increase Esper and evoke damage' },
-    { value: 'accuracy', tooltip: 'Increase accuracy' },
+    { value: 'oneHanded', tooltip: STRINGS.encyclopedia.oneHandedWeapons },
+    { value: 'twoHanded', tooltip: STRINGS.encyclopedia.twoHandedWeapons },
+    { value: 'lbDamage', tooltip: STRINGS.encyclopedia.increaseLbDamage },
+    { value: 'evoMag', tooltip: STRINGS.encyclopedia.increaseEvoMag },
+    { value: 'evokeDamageBoost', tooltip: STRINGS.encyclopedia.increaseEvokeDamage },
+    { value: 'accuracy', tooltip: STRINGS.encyclopedia.increaseAccuracy },
   ];
   protected pickAdditionalStats(selected: readonly string[]): void {
     this.additionalStat.set(exclusiveHands(this.additionalStat(), selected));
   }
+  protected readonly statModeChoices: Choice[] = [
+    { value: 'percentage', label: '%', tooltip: STRINGS.encyclopedia.includeStatModifiersIn },
+    { value: 'static', label: STRINGS.encyclopedia.static, tooltip: STRINGS.encyclopedia.includeStaticStatsIn },
+  ];
+  protected readonly statModes = computed(() => [
+    ...(this.percentageStat() ? ['percentage'] : []),
+    ...(this.staticStats() ? ['static'] : []),
+  ]);
+  protected setStatModes(modes: readonly string[]): void {
+    this.percentageStat.set(modes.includes('percentage'));
+    this.staticStats.set(modes.includes('static'));
+  }
   protected readonly elementsConnector = connector('elements');
   protected readonly ailmentsConnector = connector('ailments');
   protected readonly killersConnector = connector('killers');
-  protected readonly weapons = weaponList;
-  protected readonly armors = [...shieldList, ...headList, ...bodyList];
+  protected readonly ailmentsFromChoices: Choice[] = [
+    { value: 'inflict', label: STRINGS.encyclopedia.inflict, tooltip: STRINGS.encyclopedia.inflictTooltip },
+    { value: 'resist', label: STRINGS.encyclopedia.resist, tooltip: STRINGS.encyclopedia.resistTooltip },
+  ];
+  protected readonly elementsFromChoices: Choice[] = [
+    { value: 'imbue', label: STRINGS.encyclopedia.imbue, tooltip: STRINGS.encyclopedia.imbueTooltip },
+    { value: 'resist', label: STRINGS.encyclopedia.resist, tooltip: STRINGS.encyclopedia.resistElementTooltip },
+  ];
+  protected setMin(min: { set(value: number): void }, event: Event): void {
+    const value = parseInt((event.target as HTMLInputElement).value, 10);
+    min.set(Number.isNaN(value) || value < 0 ? 0 : value);
+  }
 
   protected readonly unit = computed(() => this.unitList().find((u) => u.name === this.unitName()));
+
+  /** the pills that select a whole group of types at once (the unit's only when a unit is chosen) */
+  private readonly typeGroups = computed(() => {
+    const equip = this.unit()?.equip;
+    const armors = [...shieldList, ...headList, ...bodyList];
+    const groups: (Choice & { types: readonly string[] })[] = [
+      {
+        value: 'weapons',
+        label: STRINGS.encyclopedia.allWeapons,
+        tooltip: STRINGS.encyclopedia.everyWeapon,
+        types: weaponList,
+      },
+      {
+        value: 'armors',
+        label: STRINGS.encyclopedia.allArmors,
+        tooltip: STRINGS.encyclopedia.everyArmor,
+        types: armors,
+      },
+    ];
+    if (equip)
+      groups.push(
+        {
+          value: 'unitWeapons',
+          label: STRINGS.encyclopedia.unitWeapons,
+          tooltip: STRINGS.encyclopedia.everyUnitWeapon,
+          types: weaponList.filter((t) => equip.includes(t)),
+        },
+        {
+          value: 'unitArmors',
+          label: STRINGS.encyclopedia.unitArmors,
+          tooltip: STRINGS.encyclopedia.everyUnitArmor,
+          types: armors.filter((t) => equip.includes(t)),
+        },
+      );
+    return groups;
+  });
+  protected readonly typeGroupChoices = computed<Choice[]>(() =>
+    this.typeGroups().map(({ value, label, tooltip }) => ({ value, label, tooltip })),
+  );
+  /** a pill is on when every type of its group is selected */
+  protected readonly fullTypeGroups = computed(() =>
+    this.typeGroups()
+      .filter((group) => group.types.length > 0 && group.types.every((t) => this.types().includes(t)))
+      .map((group) => group.value),
+  );
+  /** the pill clicked selects its whole group, or unselects it when it was on */
+  protected pickTypeGroups(selected: readonly string[]): void {
+    const group = this.typeGroups().find((g) => selected.includes(g.value) !== this.fullTypeGroups().includes(g.value));
+    if (!group) return;
+    this.types.set(
+      selected.includes(group.value)
+        ? [...new Set([...this.types(), ...group.types])]
+        : this.types().filter((t) => !group.types.includes(t)),
+    );
+  }
 
   protected readonly selectedStat = computed(() => this.stat()[0] ?? '');
   /** the unit's base stat for the selected stat: what the % of the items is computed on */
@@ -224,6 +323,8 @@ export class Encyclopedia {
   protected readonly hasFilter = computed(
     () =>
       this.onlyOwned() ||
+      !this.excludeJapan() ||
+      !!this.unit() ||
       !!(this.selectedStat() || this.search().trim()) ||
       [
         this.types(),
@@ -252,16 +353,25 @@ export class Encyclopedia {
       elementsAnd: this.elementsLogic()[0] === 'and',
       ailmentsAnd: this.ailmentsLogic()[0] === 'and',
       killersAnd: this.killersLogic()[0] === 'and',
+      ailmentsMin: this.ailmentsMin(),
+      killersMin: this.killersMin(),
+      ailmentsFrom: this.ailmentsFrom(),
+      elementsMin: this.elementsMin(),
+      elementsFrom: this.elementsFrom(),
       unit: unit && { id: unit.id, variantOf: unit.variantOf, roles: unit.roles, sex: unit.sex },
-      showNotReleasedYet: this.showNotReleased(),
+      excludeJapan: this.excludeJapan(),
       onlyOwned: this.onlyOwned() && this.loggedIn() ? this.inventory.items() : undefined,
+      owned: this.loggedIn() ? this.inventory.items() : undefined,
     };
+    // after the filters, so a unit that misses the exclusive bonus still gets the plain version
     return sortItems(
-      filterItems(this.items(), query, {
-        baseStat: this.baseStat(),
-        percentageStat: this.percentageStat(),
-        staticStats: this.staticStats(),
-      }),
+      oneOfEach(
+        filterItems(this.items(), query, {
+          baseStat: this.baseStat(),
+          percentageStat: this.percentageStat(),
+          staticStats: this.staticStats(),
+        }),
+      ),
     );
   });
 
@@ -269,7 +379,16 @@ export class Encyclopedia {
   private readonly limit = linkedSignal<Item[], number>({ source: this.results, computation: () => PAGE_SIZE });
   protected readonly visible = computed(() => this.results().slice(0, this.limit()));
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
-  private readonly table = viewChild<ElementRef<HTMLElement>>('table');
+  private readonly resultsBox = viewChild<ElementRef<HTMLElement>>('resultsBox');
+  protected readonly picked = signal<Item | undefined>(undefined);
+  private readonly split = viewChild(SplitView);
+  /** the item of the detail: the one picked, else the first of the list */
+  protected readonly selected = computed(() => {
+    const picked = this.picked();
+    return picked && this.results().includes(picked) ? picked : this.visible()[0];
+  });
+  /** an item was picked: where there is room for one of the two only, the detail takes the place of the list */
+  protected readonly opened = computed(() => !!this.picked() && this.selected() === this.picked());
 
   protected readonly loggedIn = computed(() => this.inventory.status() === 'loaded');
   protected readonly dimmedStats = computed(() => {
@@ -286,35 +405,58 @@ export class Encyclopedia {
     const names = (choices: Choice[], values: readonly string[]): string =>
       values.map((v) => choices.find((c) => c.value === v)?.tooltip ?? v).join(', ');
     const upper = (values: readonly string[]): string => values.map((v) => v.toUpperCase()).join(', ');
-    const logic = (and: readonly string[]): string => (and[0] === 'and' ? ' (all)' : '');
+    const logic = (and: readonly string[]): string => (and[0] === 'and' ? STRINGS.encyclopedia.allSuffix : '');
+    const min = (value: number): string => (value ? STRINGS.encyclopedia.minSuffix(value) : '');
+    // both kinds checked is the same as none
+    const from = (kinds: readonly string[]): string => (kinds.length === 1 ? ` (${kinds[0]})` : '');
     const killers = [
-      ...this.physicalKillers().map((v) => `Physical ${v}`),
-      ...this.magicalKillers().map((v) => `Magical ${v}`),
+      ...this.physicalKillers().map((v) => STRINGS.encyclopedia.physical(v)),
+      ...this.magicalKillers().map((v) => STRINGS.encyclopedia.magical(v)),
     ];
     const list: (ActiveFilter & { group: Group })[] = [];
     const add = (key: string, group: Group, label: string, present: boolean): void => {
       if (present) list.push({ key, group, label });
     };
-    add('types', 'item', `Types: ${names(this.typeChoices, this.types())}`, this.types().length > 0);
-    add('accessToRemove', 'item', `Without: ${this.accessToRemove().join(', ')}`, this.accessToRemove().length > 0);
-    add('unit', 'stats', `Unit: ${this.unitName()}`, !!this.unit());
-    add('stat', 'stats', `Sorted by ${upper(this.stat())}`, this.stat().length > 0);
-    add('additionalStat', 'stats', `Also: ${this.additionalStat()
+    add(
+      'types',
+      'item',
+      `${STRINGS.encyclopedia.typesFilter}: ${names(this.typeChoices, this.types())}`,
+      this.types().length > 0,
+    );
+    add(
+      'accessToRemove',
+      'item',
+      `${STRINGS.encyclopedia.withoutFilter}: ${this.accessToRemove().join(', ')}`,
+      this.accessToRemove().length > 0,
+    );
+    add('unit', 'stats', `${STRINGS.encyclopedia.unitFilter}: ${this.unitName()}`, !!this.unit());
+    add('stat', 'stats', STRINGS.encyclopedia.sortedBy(upper(this.stat())), this.stat().length > 0);
+    add(
+      'additionalStat',
+      'stats',
+      `${STRINGS.encyclopedia.alsoFilter}: ${this.additionalStat()
         .map((v) => this.additionalStatChoices.find((c) => c.value === v)?.tooltip ?? v.toUpperCase())
-        .join(', ')}`, this.additionalStat().length > 0);
+        .join(', ')}`,
+      this.additionalStat().length > 0,
+    );
     add(
       'elements',
       'effects',
-      `Elements${logic(this.elementsLogic())}: ${names(this.elementChoices, this.elements())}`,
+      `${STRINGS.encyclopedia.elementsFilter}${logic(this.elementsLogic())}${from(this.elementsFrom())}${min(this.elementsMin())}: ${names(this.elementChoices, this.elements())}`,
       this.elements().length > 0,
     );
     add(
       'ailments',
       'effects',
-      `Ailments${logic(this.ailmentsLogic())}: ${names(this.ailmentChoices, this.ailments())}`,
+      `${STRINGS.encyclopedia.ailmentsFilter}${logic(this.ailmentsLogic())}${from(this.ailmentsFrom())}${min(this.ailmentsMin())}: ${names(this.ailmentChoices, this.ailments())}`,
       this.ailments().length > 0,
     );
-    add('killers', 'effects', `Killers${logic(this.killersLogic())}: ${killers.join(', ')}`, killers.length > 0);
+    add(
+      'killers',
+      'effects',
+      `${STRINGS.encyclopedia.killersFilter}${logic(this.killersLogic())}${min(this.killersMin())}: ${killers.join(', ')}`,
+      killers.length > 0,
+    );
     return list;
   });
   protected readonly tabs = computed(() => tabsWithCounts(GROUPS, this.filters()));
@@ -340,10 +482,15 @@ export class Encyclopedia {
     const stats = Object.fromEntries(Object.entries(this.baseStatText()).filter(([, value]) => value));
     add('baseStats', stats, Object.keys(stats).length > 0);
     add('onlyShowOwnedItems', true, this.onlyOwned());
-    add('showNotReleasedYet', true, this.showNotReleased());
+    add('showJpItems', true, !this.excludeJapan());
     add('elementsAnd', true, this.elementsLogic()[0] === 'and');
     add('ailmentsAnd', true, this.ailmentsLogic()[0] === 'and');
     add('killersAnd', true, this.killersLogic()[0] === 'and');
+    add('ailmentsMin', this.ailmentsMin(), this.ailmentsMin() > 0);
+    add('killersMin', this.killersMin(), this.killersMin() > 0);
+    add('ailmentsFrom', [...this.ailmentsFrom()], this.ailmentsFrom().length > 0);
+    add('elementsMin', this.elementsMin(), this.elementsMin() > 0);
+    add('elementsFrom', [...this.elementsFrom()], this.elementsFrom().length > 0);
     return state;
   });
 
@@ -355,17 +502,33 @@ export class Encyclopedia {
       const hash = Object.keys(state).length
         ? window.btoa(decodeURIComponent(encodeURIComponent(JSON.stringify(state))))
         : '';
-      this.location.replaceState(this.location.path(false), '', hash ? `#${hash}` : '');
+      this.location.replaceState(this.location.path(false) + (hash ? `#${hash}` : ''));
     });
     // the end of the list in view: draw more rows
     showMoreOnScroll(this.end, this.limit, () => this.results().length, PAGE_SIZE, '400px');
-    // the words searched are highlighted in the rows
     afterRenderEffect(() => {
+      // the words searched are highlighted again whenever the list or the detail is redrawn
       this.visible();
-      const table = this.table()?.nativeElement;
-      if (table) highlightText(table, searchTokens(this.search()));
+      this.selected();
+      const results = this.resultsBox()?.nativeElement;
+      if (results) highlightText(results, searchTokens(this.search()));
     });
-    this.start();
+    // a shared link pasted while the page is open: its filters replace the ones on screen
+    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
+      if (!this.ready()) return;
+      this.loadFromUrl(this.units(), fragment);
+      this.searchBox()?.show(this.search());
+    });
+    this.load();
+  }
+
+  /** at start, and again after a failed download */
+  protected load(): void {
+    this.failed.set(false);
+    this.start().catch((error) => {
+      console.error(error);
+      this.failed.set(true);
+    });
   }
 
   private async start(): Promise<void> {
@@ -375,18 +538,17 @@ export class Encyclopedia {
       this.staticData.get<Record<string, UnitData>>('units', true),
       this.staticData.get<Record<string, { effects: string }>>('itemEnchants'),
     ]);
-    const items = [...data, ...cardsAsItems(cards)];
+    const items = [...withExclusiveBonus(data), ...cardsAsItems(cards)];
     for (const item of items) item.searchString = buildSearchString(item, units);
     this.items.set(items);
     this.units.set(units);
     this.enchantments.set(enchantments);
-    this.loadFromUrl(units);
+    this.loadFromUrl(units, this.route.snapshot.fragment);
     this.ready.set(true);
   }
 
   /** Reads the filters of the `#...` of the URL (base64 or plain JSON, as the old links). */
-  private loadFromUrl(units: Record<string, UnitData>): void {
-    const fragment = this.route.snapshot.fragment;
+  private loadFromUrl(units: Record<string, UnitData>, fragment: string | null): void {
     if (!fragment) return;
     let state: SavedState;
     try {
@@ -396,14 +558,14 @@ export class Encyclopedia {
     } catch {
       return;
     }
-    if (state.unit) {
-      const unit =
-        units[state.unit] ??
-        Object.values(units).find((u) => [u.name, u.jpname, `${u.jpname} [JP]`].includes(state.unit));
-      if (unit) this.unitName.set(unit.name);
-    }
+    // every filter is set, the ones the link does not have emptied: a link pasted later replaces the search on screen
+    const unit = state.unit
+      ? (units[state.unit] ??
+        Object.values(units).find((u) => [u.name, u.jpname, `${u.jpname} [JP]`].includes(state.unit)))
+      : undefined;
+    this.unitName.set(unit?.name ?? '');
     this.baseStatText.set(state.baseStats ?? {});
-    if (state.stat) this.stat.set([state.stat]);
+    this.stat.set(state.stat ? [state.stat] : []);
     this.search.set(state.search ?? '');
     this.types.set(state.types ?? []);
     this.elements.set(state.elements ?? []);
@@ -413,15 +575,29 @@ export class Encyclopedia {
     this.accessToRemove.set(state.accessToRemove ?? []);
     this.additionalStat.set(state.additionalStat ?? []);
     this.onlyOwned.set(!!state.onlyShowOwnedItems);
-    this.showNotReleased.set(!!state.showNotReleasedYet);
+    this.excludeJapan.set(!state.showJpItems);
     this.elementsLogic.set([state.elementsAnd ? 'and' : 'or']);
     this.ailmentsLogic.set([state.ailmentsAnd ? 'and' : 'or']);
     this.killersLogic.set([state.killersAnd ? 'and' : 'or']);
+    this.ailmentsMin.set(state.ailmentsMin ?? 0);
+    this.killersMin.set(state.killersMin ?? 0);
+    this.ailmentsFrom.set(state.ailmentsFrom ?? []);
+    this.elementsMin.set(state.elementsMin ?? 0);
+    this.elementsFrom.set(state.elementsFrom ?? []);
   }
 
   // --- Actions ---
 
-  @HostListener('window:keyup.escape')
+  protected pick(item: Item): void {
+    this.picked.set(item);
+    this.split()?.picking();
+  }
+
+  @HostListener('window:keydown.escape', ['$event'])
+  protected escape(event: Event): void {
+    if (escapeClearsSearch(event)) this.clearSearch();
+  }
+
   protected clearSearch(): void {
     this.search.set('');
     this.searchBox()?.clear();
@@ -430,8 +606,6 @@ export class Encyclopedia {
   protected removeFilter(key: string): void {
     const signals: Record<string, { set(value: never[]): void }> = {
       types: this.types,
-      elements: this.elements,
-      ailments: this.ailments,
       accessToRemove: this.accessToRemove,
       additionalStat: this.additionalStat,
       stat: this.stat,
@@ -439,6 +613,15 @@ export class Encyclopedia {
     if (key === 'killers') {
       this.physicalKillers.set([]);
       this.magicalKillers.set([]);
+      this.killersMin.set(0);
+    } else if (key === 'elements') {
+      this.elements.set([]);
+      this.elementsMin.set(0);
+      this.elementsFrom.set([]);
+    } else if (key === 'ailments') {
+      this.ailments.set([]);
+      this.ailmentsMin.set(0);
+      this.ailmentsFrom.set([]);
     } else if (key === 'unit') {
       this.unitName.set('');
       this.baseStatText.set({});
@@ -448,11 +631,5 @@ export class Encyclopedia {
   protected clearFilters(): void {
     for (const key of ['types', 'elements', 'ailments', 'accessToRemove', 'additionalStat', 'stat', 'killers', 'unit'])
       this.removeFilter(key);
-  }
-
-  protected selectTypes(types: readonly string[], onlyUnit = false): void {
-    const equip = this.unit()?.equip ?? [];
-    const added = onlyUnit ? types.filter((t) => equip.includes(t)) : types;
-    this.types.set([...new Set([...this.types(), ...added])]);
   }
 }

@@ -12,7 +12,7 @@
   <div class="weapons">
     @for (weapon of weapons; track weapon) {
       <div class="weapon">
-        <app-icon [name]="'equipment-' + weapon" width="34" height="38" [title]="spaced(weapon) + ' imperil'" />
+        <app-icon [name]="'equipment-' + weapon" width="34" height="38" [title]="t.imperilOf(spaced(weapon))" />
         <app-input-group>
           <app-number-field
             [min]="0"

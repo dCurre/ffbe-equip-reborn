@@ -1,5 +1,5 @@
 :host {
-  margin-right: 15px;
+  margin-right: var(--action-gap, 15px);
   cursor: pointer;
 }
 

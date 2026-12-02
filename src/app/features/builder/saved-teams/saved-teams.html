@@ -74,19 +74,19 @@
   }
 </app-modal>
 
-<app-modal [heading]="t.saveTeamAs" confirmLabel="Save" [(open)]="nameOpen" (confirmed)="confirmName()">
+<app-modal [heading]="t.saveTeamAs" [confirmLabel]="t.save" [(open)]="nameOpen" (confirmed)="confirmName()">
   <app-input-group [label]="t.buildName">
     <input type="text" [value]="name()" (input)="name.set($any($event.target).value)" (keydown.enter)="confirmName()" />
   </app-input-group>
 </app-modal>
 
-<app-modal [heading]="t.loadSavedTeam" confirmLabel="Load" [(open)]="loadOpen" (confirmed)="confirmLoad()">
+<app-modal [heading]="t.loadSavedTeam" [confirmLabel]="t.load" [(open)]="loadOpen" (confirmed)="confirmLoad()">
   <p>{{ t.loadingThisTeamWill }}</p>
 </app-modal>
 
 <app-modal
   [heading]="t.deleteTeam"
-  confirmLabel="Delete"
+  [confirmLabel]="t.delete"
   [danger]="true"
   [(open)]="deleteOpen"
   (confirmed)="confirmDelete()"

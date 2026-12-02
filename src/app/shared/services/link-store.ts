@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { STRINGS } from '../../strings/en';
 
 /** Shared links (builds, unit collections) live in the Cloudflare Worker of `/worker`, which maps a short id to the data. */
 export const LINK_STORE_URL = 'https://api.ffbeequipreborn.com';
@@ -24,13 +25,13 @@ export class LinkStore {
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
       body: JSON.stringify(data),
     });
-    if (!response.ok) throw new Error(`Cannot save the link (${response.status})`);
+    if (!response.ok) throw new Error(STRINGS.linkStore.cannotSave(response.status));
     return ((await response.json()) as { id: string }).id;
   }
 
   async load<T>(id: string): Promise<T> {
     const response = await fetch(`${LINK_STORE_URL}/${id}`);
-    if (!response.ok) throw new Error(`Cannot load the link (${response.status})`);
+    if (!response.ok) throw new Error(STRINGS.linkStore.cannotLoad(response.status));
     return (await response.json()) as T;
   }
 }

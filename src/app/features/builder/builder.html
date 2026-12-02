@@ -1,5 +1,5 @@
 <app-page-content>
-  <app-load-status [ready]="ready()" subject="the data" />
+  <app-load-status [ready]="ready()" [subject]="t.theData" />
 
   <div class="columns">
     <div class="left">
@@ -87,7 +87,6 @@
           />
         </div>
       </div>
-      <app-site-footer />
     </div>
   </div>
 </app-page-content>
@@ -107,7 +106,7 @@
   [itemsToExclude]="s.excluded()"
   [itemsToInclude]="s.included()"
   [ownedDefault]="s.source() === 'owned'"
-  [excludeNotReleasedDefault]="s.excludeNotReleased()"
+  [excludeJapanDefault]="s.source() === 'global'"
   (picked)="items.onPicked($event)"
   (toggledExclude)="items.toggleExclude($event)"
   (toggledInclude)="items.toggleInclude($event)"

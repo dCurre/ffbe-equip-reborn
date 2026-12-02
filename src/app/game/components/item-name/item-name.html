@@ -3,8 +3,8 @@
     <span class="rarity">{{ item().rarity }}★</span>{{ ' ' }}
   }
   @if (!link()) {
-  {{ item().name }}
-} @else if (item()['placeHolder']) {
+    {{ item().name }}
+  } @else if (item()['placeHolder']) {
     <app-wiki-link [name]="item().name" [page]="categoryPage()" />
   } @else if (item()['wikiEntry']) {
     <app-wiki-link [name]="item().name" [page]="item()['wikiEntry']" />
@@ -18,12 +18,7 @@
     <a [href]="item()['buildLink']" target="_blank" rel="noreferrer" class="buildLink"><app-icon name="list" /></a>
   }
   @if (item()['outclassedBy']) {
-    <app-icon
-      class="outclassedByIcon"
-      name="gil"
-      width="20"
-      [title]="'Can be sold. Strictly outclassed by ' + item()['outclassedBy']"
-    />
+    <app-icon class="outclassedByIcon" name="gil" width="20" [title]="t.canBeSold(item()['outclassedBy'])" />
   }
 </div>
 @if (item()['jpname']) {

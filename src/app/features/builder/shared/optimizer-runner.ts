@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import type { Formula, GoalValues } from '../../../../core/builder/build-types';
+import type { Formula, GoalValues, GoalVariance } from '../../../../core/builder/build-types';
 import { DataStorage } from '../../../../core/builder/data-storage';
 import { OptimizerRequest, OptimizerResponse } from '../../../../core/builder/optimizer-session';
 import { TypeCombinationGenerator } from '../../../../core/builder/type-combination-generator';
@@ -21,7 +21,7 @@ export interface RunOptions {
   espers: Record<string, any>;
   enemyStats: any;
   monsterAttackFormula: any;
-  goalVariation: string;
+  goalVariation: GoalVariance;
   /** after the search, tries again to free the overcap in favor of this stat (null: no second search) */
   reduceOvercapStat: string | null;
 }
@@ -117,7 +117,7 @@ export class OptimizerRunner {
     this.builds.set(0);
     this.dataStorage.setUnitBuild(build);
     this.dataStorage.itemsToExclude = itemsToExclude;
-    this.dataStorage.prepareData(itemsToExclude, options.enemyStats, build.baseValues.elementBuffs, build.formula);
+    this.dataStorage.prepareData(itemsToExclude, options.enemyStats, build.baseValues.elementBuffs!, build.formula);
 
     const espers: Record<string, any> = {};
     for (const [name, esper] of Object.entries(options.espers))
@@ -201,7 +201,7 @@ export class OptimizerRunner {
         this.builds.update((n) => n + message.counter);
         break;
       case 'betterBuildFound': {
-        const current = build.buildValue?.[goal];
+        const current = (build.buildValue as GoalValues)?.[goal];
         const better =
           !current ||
           current < message.value[goal] ||
@@ -274,7 +274,7 @@ export class OptimizerRunner {
         if (items[0] && items[1] && weaponList.includes(items[0].type!) && weaponList.includes(items[1].type!)) {
           if (equipmentFlatStatBonus > 100) result.push(`dualWielding.${stat}`);
         } else if (equipmentFlatStatBonus > 300) {
-          if (!isTwoHanded(items[0])) result.push(`singleWieldingOneHanded.${stat}`);
+          if (!isTwoHanded(items[0]!)) result.push(`singleWieldingOneHanded.${stat}`);
           result.push(`singleWielding.${stat}`, `oneWeaponMastery.${stat}`);
         }
       }
@@ -295,7 +295,7 @@ export class OptimizerRunner {
     if (overcapped.length === 0) return false;
     this.saved = { fixedItems: build.fixedItems.slice(), formula: JSON.parse(JSON.stringify(build.formula)) };
     for (let i = 0; i < 11; i++) {
-      if (build.build[i] && !build.fixedItems[i] && !overcapped.some((stat) => getValue(build.build[i], stat) > 0)) {
+      if (build.build[i] && !build.fixedItems[i] && !overcapped.some((stat) => getValue(build.build[i]!, stat) > 0)) {
         build.fixedItems[i] = build.build[i];
       } else {
         build.build[i] = null;

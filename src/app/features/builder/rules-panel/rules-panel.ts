@@ -24,9 +24,9 @@ export class RulesPanel extends StatePanel {
     ['lbPerTurn', 'LB/turn'],
   ];
   protected readonly variations = [
-    ['min', 'Minimum'],
-    ['avg', 'Average'],
-    ['max', 'Maximum'],
+    ['min', STRINGS.rulesPanel.minimum],
+    ['avg', STRINGS.rulesPanel.average],
+    ['max', STRINGS.rulesPanel.maximum],
   ];
 
   protected canForceTmr(): boolean {

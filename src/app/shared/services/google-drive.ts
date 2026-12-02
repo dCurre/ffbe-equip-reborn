@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { LINK_STORE_URL } from './link-store';
+import { STRINGS } from '../../strings/en';
 
 // Google login and storage of the user's data (inventory, units, espers, ...) in the hidden app folder of the user's own
 // Google Drive.
@@ -84,17 +85,15 @@ export class GoogleDrive {
           callback: (response) =>
             response.code ? resolve(response.code) : reject(new Error(response.error_description || response.error)),
           // e.g. popup closed by the user or blocked by the browser
-          error_callback: (error) => reject(new Error(error?.message || 'Login cancelled')),
+          error_callback: (error) => reject(new Error(error?.message || STRINGS.googleDrive.loginCancelled)),
         })
         .requestCode();
     });
     const response = await this.authPost('login', { code });
     if (response.status === 409) {
-      throw new Error(
-        'Google did not give a long session. Remove "FFBE Equip Reborn" from myaccount.google.com/permissions, then log in again.',
-      );
+      throw new Error(STRINGS.googleDrive.noLongSession);
     }
-    if (!response.ok) throw new Error('Login failed, try again.');
+    if (!response.ok) throw new Error(STRINGS.googleDrive.loginFailed);
     const { sessionId, accessToken, expiresIn } = await response.json();
     localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
     this.storeAccessToken(accessToken, expiresIn);
@@ -192,18 +191,18 @@ export class GoogleDrive {
   private refresh(): Promise<void> {
     this.pendingRefresh ??= (async () => {
       const sessionId = this.getSession();
-      if (!sessionId) throw new DriveError('Not logged in', 401);
+      if (!sessionId) throw new DriveError(STRINGS.googleDrive.notLoggedIn, 401);
       let response: Response;
       try {
         response = await this.authPost('refresh', { sessionId });
       } catch {
-        throw new DriveError('The login service is not reachable', 0);
+        throw new DriveError(STRINGS.googleDrive.loginUnreachable, 0);
       }
       if (response.status === 401) {
         this.clearSession();
-        throw new DriveError('Not logged in', 401);
+        throw new DriveError(STRINGS.googleDrive.notLoggedIn, 401);
       }
-      if (!response.ok) throw new DriveError(`Login renewal failed (${response.status})`, response.status);
+      if (!response.ok) throw new DriveError(STRINGS.googleDrive.renewalFailed(response.status), response.status);
       const { accessToken, expiresIn } = await response.json();
       this.storeAccessToken(accessToken, expiresIn);
     })().finally(() => (this.pendingRefresh = null));
@@ -224,11 +223,7 @@ export class GoogleDrive {
         const accounts = window.google?.accounts;
         if (accounts?.oauth2) resolve(accounts);
         else if (++attempts > 50) {
-          reject(
-            new Error(
-              'The Google login library is not loaded. Check your connection or ad blocker, then reload the page.',
-            ),
-          );
+          reject(new Error(STRINGS.googleDrive.libraryNotLoaded));
         } else setTimeout(check, 100);
       };
       check();
@@ -239,7 +234,7 @@ export class GoogleDrive {
   private async driveRequest(url: string, options: RequestInit = {}, retry = true): Promise<Response> {
     if (!this.getToken()) await this.refresh();
     const token = this.getToken();
-    if (!token) throw new DriveError('Not logged in', 401);
+    if (!token) throw new DriveError(STRINGS.googleDrive.notLoggedIn, 401);
     const headers = { Authorization: `Bearer ${token}`, ...(options.headers as Record<string, string> | undefined) };
     const response = await fetch(url, { ...options, headers });
     if (!response.ok) {
@@ -248,7 +243,7 @@ export class GoogleDrive {
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         return this.driveRequest(url, options, false);
       }
-      throw new DriveError(`Google Drive request failed (${response.status})`, response.status);
+      throw new DriveError(STRINGS.googleDrive.requestFailed(response.status), response.status);
     }
     return response;
   }

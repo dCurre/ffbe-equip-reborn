@@ -4,20 +4,14 @@
 
 .dropdown {
   position: relative;
-  margin-right: 15px;
+  margin-right: var(--action-gap, 15px);
   padding: 4px 6px;
-  white-space: nowrap;
-  background: #f7f7f7;
-  border: 1px solid #c8c8c8;
+  white-space: var(--menu-wrap, nowrap);
+  background: var(--color-filter-menu-background);
+  border: 1px solid var(--color-filter-menu-border);
   border-radius: 4px;
 }
 
-:host-context([data-theme='dark']) .dropdown {
-  background: transparent;
-  border-color: var(--color-border);
-}
-
-:host-context([data-theme='dark']) .dropdown.plain,
 .dropdown.plain {
   margin: 0;
   background: none;
@@ -26,16 +20,29 @@
 
 .link {
   font-size: 0.9em;
-  white-space: nowrap;
+  white-space: var(--menu-wrap, nowrap);
   cursor: pointer;
 }
 
 .menu {
   top: 100%;
-  left: 0;
+  right: var(--menu-right, auto);
+  left: var(--menu-left, 0);
   min-width: 260px;
 }
 
-.menu a {
+/* the actions look like the links of `.menu-box` */
+.menu button {
+  display: block;
+  width: 100%;
   padding: 3px 20px;
+  color: var(--color-menu-text);
+  text-align: left;
+  border-radius: 0;
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+  color: var(--color-menu-hover-text);
+  background-color: var(--color-menu-hover-background);
 }

@@ -5,7 +5,7 @@ import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
 import { ServerContext } from '../../../shared/services/server-context';
 import { STRINGS } from '../../../strings/en';
-import { DungeonMonsters } from '../events-model';
+import { DungeonMonsters, monsterRef } from '../events-model';
 
 const NUMBER = new Intl.NumberFormat('en');
 const format = (value: number | null): string => (value === null ? '?' : NUMBER.format(value));
@@ -19,7 +19,7 @@ const format = (value: number | null): string => (value === null ? '?' : NUMBER.
 })
 export class MissionMonsters {
   protected readonly t = STRINGS.events;
-  protected readonly serverContext = inject(ServerContext);
+  private readonly serverContext = inject(ServerContext);
   protected readonly stats = ['atk', 'def', 'mag', 'spr'] as const;
   /** the columns after the first one: HP, the stats, races and resistances */
   protected readonly emptyColumns = [1, 2, 3, 4, 5, 6, 7];
@@ -64,18 +64,23 @@ export class MissionMonsters {
 
   /** the strongest first: the boss is at the top (unknown HP at the end) */
   private rows(list: readonly number[], battle: string) {
-    const { monsters } = this.data();
-    return list
-      .map((index) => monsters[index])
-      .sort((a, b) => (b.hp ?? -1) - (a.hp ?? -1))
-      .map((monster, position) => {
+    const data = this.data();
+    const { monsters } = data;
+    return [...list]
+      .sort((a, b) => (monsters[b].hp ?? -1) - (monsters[a].hp ?? -1))
+      .map((index, position) => {
+        const monster = monsters[index];
+        // what goes to the Builder: a monster with its stats, or at least with its resistances
+        const usable = monster.def !== null || Object.keys(monster.traits).length > 0;
         return {
           ...monster,
           // another stage draws new rows: reused ones would keep the old portrait and rebuild every list of icons
           key: `${battle}:${position}`,
           health: format(monster.hp),
-          // what goes to the Builder: a monster with its stats, or at least with its resistances
-          enemy: monster.def === null && !Object.keys(monster.traits).length ? null : monster,
+          // in the link itself: it works in a new tab too
+          builderParams: usable
+            ? { ...this.serverContext.linkParams(), enemy: monsterRef(data, this.mission(), index) }
+            : null,
           statsMissing: [monster.atk, monster.def, monster.mag, monster.spr].includes(null),
           values: this.stats.map((stat) => {
             const base = monster[stat];

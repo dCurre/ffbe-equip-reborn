@@ -13,7 +13,7 @@ import { STRINGS } from '../../../strings/en';
   selector: 'app-inventory-enhancement-modal',
   imports: [Button, Modal, ItemSummary, EnhancementPicker],
   templateUrl: './inventory-enhancement-modal.html',
-  styleUrls: ['../inventory-item.css', './inventory-enhancement-modal.css'],
+  styleUrl: './inventory-enhancement-modal.css',
 })
 export class InventoryEnhancementModal {
   protected readonly t = STRINGS.inventoryEnhancementModal;

@@ -13,7 +13,7 @@
         [disabled]="!ready()"
         (click)="build.emit()"
       >
-        {{ runner().running() ? 'STOP' : 'Build !' }}
+        {{ runner().running() ? t.stop : t.build }}
       </button>
     }
     <div class="progress-column">
@@ -45,7 +45,7 @@
 
   <div class="view-switch">
     <button app-button variant="link" type="button" (click)="concise.set(!concise())">
-      <app-icon name="search" /> {{ concise() ? 'Detailed view' : 'Concise view' }}
+      <app-icon name="search" /> {{ concise() ? t.detailedView : t.conciseView }}
     </button>
     <app-dropdown-menu plain [label]="t.shareThisBuild" [items]="shareItems()" />
     <app-dropdown-menu plain icon="delete" [label]="t.clearItems" [items]="clearItems()" />

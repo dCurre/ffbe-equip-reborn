@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, input, output } from '@angular/core';
 import { EsperInfo, OwnedEsper } from '../esper-model';
 import { Icon } from '../../../shared/components/icon/icon';
 import { STRINGS } from '../../../strings/en';
@@ -19,4 +19,14 @@ export class EsperTabs {
   readonly selected = output<string>();
 
   protected readonly icon = esperIcon;
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    // the tabs do not all fit a narrow screen: the one of the Esper opened from the table is scrolled into view
+    afterRenderEffect(() => {
+      this.tab();
+      const active = host.nativeElement.querySelector('.scroller li.active');
+      active?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); // `?.`: jsdom has no scrollIntoView
+    });
+  }
 }

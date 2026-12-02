@@ -1,36 +1,13 @@
 :host {
   display: block;
-  --card-owned: #d2edf9;
-  --card-not-owned: #ffffff;
-  --card-border: #ffffff;
-  --card-stmr: #f5fcff;
-  --badge-background: #d2edf9;
-  --badge-text: #337ab7;
-  --step-color: #d2edf9;
-  --step-color-empty: #fff;
-  --soft-text: #808080;
+  --soft-text: var(--color-soft-text);
 }
-
-:host-context([data-theme='dark']) {
-  --card-owned: #222;
-  --card-not-owned: #303030;
-  --card-border: #303030;
-  --card-stmr: #303030;
-  --badge-background: #555;
-  --badge-text: #ddd;
-}
-
-.danger {
-  color: #fff;
-  background-color: #d9534f;
-}
-
-/* --- Layout: the statistics on the left, the items on the right --- */
-
-/* --- Actions and tabs --- */
 
 .sort-label {
+  margin: 8px 0 0;
   font-size: 0.9em;
+  color: var(--soft-text);
+  text-align: right;
 }
 
 .search-header {
@@ -48,31 +25,35 @@
   display: none;
 }
 
-/* the Clear button at the right of the search box (alone at the right when the box is hidden) */
+/* the Clear button at the right of the search box */
 .clear {
   align-self: center;
   margin: 10px 0 10px 8px;
 }
 
-.search-box[hidden] + .clear {
-  margin-left: auto;
+/* only a phone closes the filters */
+.filters-toggle {
+  display: none;
 }
 
 .stmr-moogle {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  gap: 0 20px;
   align-items: center;
-  padding-left: 30px;
+  padding-left: 20px;
+}
+
+.stmr-moogle label {
+  display: flex;
+  align-items: center;
+  margin: 0;
 }
 
 .stmr-moogle input[type='number'] {
   width: 80px;
-  margin-right: 5px;
-}
-
-.stmr-moogle label {
-  margin: 0 0 0 20px;
-  font-weight: normal;
+  margin: 0 5px;
 }
 
 /* --- The cards --- */
@@ -81,18 +62,24 @@
   padding: 0 10px 10px;
 }
 
+/* the heading of a type: its picture, name and how many items it shows */
 .separator {
-  margin-top: 20px;
-  text-align: center;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 20px 0 8px;
+  font-size: 1.3em;
+  font-weight: bold;
 }
 
-/* the filters in a panel: a label, then its buttons */
+.group-count {
+  font-size: 0.75em;
+  font-weight: normal;
+  color: var(--soft-text);
+}
+
 .filter-panel {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px 14px;
-  align-items: center;
   padding: 0 10px 10px;
 }
 
@@ -101,20 +88,21 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  container-type: inline-size;
 }
 
-.filter-label {
-  font-size: 0.8em;
-  font-weight: bold;
-  color: var(--soft-text);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+/* the 16 weapon buttons do not fit in a line: two lines of 8, not one button left alone */
+@container (min-width: 340px) and (max-width: 657px) {
+  .type-rows app-choice-group:first-child {
+    display: grid;
+    grid-template-columns: repeat(8, max-content);
+  }
 }
 
 .source {
   font-size: 1.3em;
   font-weight: bold;
-  color: #337ab7;
+  color: var(--color-link);
   margin-top: 10px;
 }
 
@@ -130,25 +118,48 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 0;
-}
-
-.tools {
-  padding: 50px 0 15px 15px;
-}
-
-.tools button {
-  margin-right: 15px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
 }
 
 .end {
   height: 1px;
 }
 
-.only-owned {
-  display: flex;
-  align-items: center;
-  padding-left: 20px;
-  font-weight: normal;
+/* a phone: the search on a line of its own, the filters closed until asked for, each label above its buttons */
+@media (max-width: 600px) {
+  .search-box {
+    flex-basis: 100%;
+  }
+
+  .filters-toggle {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .clear {
+    margin: 0 0 10px auto;
+  }
+
+  /* between the search and the button of the filters */
+  .search-box,
+  .stmr-moogle {
+    order: -1;
+  }
+
+  .stmr-moogle {
+    flex-basis: 100%;
+    padding: 0 0 10px;
+  }
+
+  .filter-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .filter-panel:not(.open) {
+    display: none;
+  }
 }

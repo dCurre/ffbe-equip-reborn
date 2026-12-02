@@ -10,6 +10,7 @@ import {
   Item,
   searchTokens,
   sortItems,
+  withExclusiveBonus,
 } from './item';
 import { cardsAsItems, VisionCard } from './vision-cards';
 
@@ -28,7 +29,7 @@ const item = (id: string, name: string, extra: Partial<Item> = {}): Item => ({
 
 const sword = item('1', 'Sword of Test', { atk: 100, 'atk%': 10, element: ['fire'], tmrUnit: 'u1' });
 const staff = item('2', 'Healing Staff', { mag: 80, type: 'staff', exclusiveUnits: ['u2'], access: ['event'] });
-const hidden = item('3', 'Future Blade', { atk: 300, access: ['not released yet'] });
+const hidden = item('3', 'Future Blade', { atk: 300, server: 'JP' });
 for (const i of [sword, staff, hidden]) i.searchString = buildSearchString(i, units);
 
 describe('item search', () => {
@@ -53,13 +54,14 @@ describe('item search', () => {
 describe('item filters', () => {
   const all = [sword, staff, hidden];
 
-  it('leaves out the items not released yet unless asked', () => {
-    expect(filterItems(all, {}).map((i) => i.id)).toEqual(['1', '2']);
-    expect(filterItems(all, { showNotReleasedYet: true }).map((i) => i.id)).toEqual(['1', '2', '3']);
+  it('leaves out the JP items when asked, but not the owned ones', () => {
+    expect(filterItems(all, { excludeJapan: true }).map((i) => i.id)).toEqual(['1', '2']);
+    expect(filterItems(all, {}).map((i) => i.id)).toEqual(['1', '2', '3']);
+    expect(filterItems(all, { excludeJapan: true, owned: { '3': 1 } }).map((i) => i.id)).toEqual(['1', '2', '3']);
   });
 
   it('keeps the items that have the stat, and sorts by its value', () => {
-    const found = filterItems(all, { stat: 'atk', showNotReleasedYet: true });
+    const found = filterItems(all, { stat: 'atk' });
     expect(sortItems(found).map((i) => i.id)).toEqual(['3', '1']);
   });
 
@@ -89,7 +91,7 @@ describe('item filters', () => {
   it('filters by type, element and access', () => {
     expect(filterItems(all, { types: ['staff'] }).map((i) => i.id)).toEqual(['2']);
     expect(filterItems(all, { elements: ['fire'] }).map((i) => i.id)).toEqual(['1']);
-    expect(filterItems(all, { elements: ['noElement'] }).map((i) => i.id)).toEqual(['2']);
+    expect(filterItems(all, { elements: ['noElement'], excludeJapan: true }).map((i) => i.id)).toEqual(['2']);
     expect(filterItems(all, { accessToRemove: ['shop'] }).map((i) => i.id)).toEqual(['2']);
   });
 
@@ -103,7 +105,29 @@ describe('item filters', () => {
 
   it('keeps the items a unit can use', () => {
     const rain = { id: 'u1', roles: ['attacker'], sex: 'male' };
-    expect(filterItems(all, { unit: rain }).map((i) => i.id)).toEqual(['1']);
+    expect(filterItems(all, { unit: rain, excludeJapan: true }).map((i) => i.id)).toEqual(['1']);
+  });
+
+  it('keeps the ailments and killers of at least the % asked, inflicted or resisted', () => {
+    const inflicts = item('7', 'Poison Dagger', { ailments: [{ name: 'poison', percent: 30 }] });
+    const resists = item('8', 'Antidote Ring', { resist: [{ name: 'poison', percent: 100 }] });
+    const killer = item('9', 'Dragon Lance', { killers: [{ name: 'dragon', physical: 50 }] });
+    const ids = (query: Parameters<typeof filterItems>[1]) =>
+      filterItems([inflicts, resists, killer], query).map((i) => i.id);
+    expect(ids({ ailments: ['poison'] })).toEqual(['7', '8']);
+    expect(ids({ ailments: ['poison'], ailmentsMin: 50 })).toEqual(['8']);
+    expect(ids({ ailments: ['poison'], ailmentsFrom: ['inflict'] })).toEqual(['7']);
+    expect(ids({ physicalKillers: ['dragon'], killersMin: 50 })).toEqual(['9']);
+    expect(ids({ physicalKillers: ['dragon'], killersMin: 75 })).toEqual([]);
+  });
+
+  it('tells apart an imbued element from a resisted one, the % only for the resisted', () => {
+    const shield = item('10', 'Flame Shield', { type: 'lightShield', resist: [{ name: 'fire', percent: 30 }] });
+    const ids = (query: Parameters<typeof filterItems>[1]) => filterItems([sword, shield], query).map((i) => i.id);
+    expect(ids({ elements: ['fire'] })).toEqual(['1', '10']);
+    expect(ids({ elements: ['fire'], elementsFrom: ['imbue'] })).toEqual(['1']);
+    expect(ids({ elements: ['fire'], elementsFrom: ['resist'] })).toEqual(['10']);
+    expect(ids({ elements: ['fire'], elementsMin: 50 })).toEqual(['1']);
   });
 
   it('keeps only the owned items', () => {
@@ -171,5 +195,17 @@ describe('vision cards as items', () => {
     const items = cardsAsItems({ '100': card });
     expect(items.map((i) => i.id)).toEqual(['100-1', '100-2', '100-2']);
     expect(items.filter((i) => i.exclusiveSex === 'female')).toHaveLength(1);
+  });
+});
+
+describe('withExclusiveBonus', () => {
+  it('keeps only what the exclusive version adds, next to its plain version', () => {
+    const plain = item('9', 'Buster Sword', { atk: 190 });
+    const bonus = item('9', 'Buster Sword', { atk: 190, lbDamage: 50, exclusiveUnits: ['u1'] });
+    const [kept, marked] = withExclusiveBonus([plain, bonus, staff]);
+    expect(kept).toBe(plain);
+    expect(marked['baseVersion']).toBe(plain);
+    expect(marked['exclusiveBonus']).toEqual({ type: 'sword', lbDamage: 50 });
+    expect(withExclusiveBonus([staff])[0]).toBe(staff);
   });
 });

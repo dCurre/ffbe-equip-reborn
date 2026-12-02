@@ -16,23 +16,23 @@
 
 .progress-bar {
   height: 100%;
-  background-color: #4caf50;
+  background-color: var(--color-progress);
   transition: width 0.3s;
 }
 
 .progress-bar.finished {
-  background-color: skyblue;
+  background-color: var(--color-progress-finished);
 }
 
 .progress-bar.over {
-  background-color: #d32f2f;
+  background-color: var(--color-progress-over);
 }
 
 .progress-text {
   position: absolute;
   inset: 0;
   line-height: 34px;
-  color: #fff;
+  color: var(--color-progress-text);
   text-align: center;
-  text-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 0 3px var(--color-progress-text-shadow);
 }

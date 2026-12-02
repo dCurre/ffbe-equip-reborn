@@ -14,6 +14,13 @@
   border-color: var(--color-accent);
 }
 
+/* never wider than the zone (320px phones), and tall enough to tap */
+.drop input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 0;
+}
+
 /* drag and drop is for a computer: a phone only has the file field */
 .hint {
   display: none;

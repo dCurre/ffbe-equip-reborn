@@ -44,17 +44,17 @@
 
 /* the colors of the pots: some, the pots of the game, with the door, all of them */
 .stats-grid ::ng-deep app-number-field.poted input {
-  color: #5cb85c;
+  color: var(--color-stat-potted);
 }
 
 .stats-grid ::ng-deep app-number-field.maxPot input {
-  color: #5b9bd5;
+  color: var(--color-stat-max-pot);
 }
 
 .stats-grid ::ng-deep app-number-field.door input {
-  color: #e57373;
+  color: var(--color-stat-door);
 }
 
 .stats-grid ::ng-deep app-number-field.maxDoor input {
-  color: #ba68c8;
+  color: var(--color-stat-max-door);
 }

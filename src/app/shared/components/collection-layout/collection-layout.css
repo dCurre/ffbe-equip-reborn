@@ -8,9 +8,12 @@
 }
 
 .content {
-  position: relative;
   flex-grow: 1;
   min-width: 0;
+}
+
+.body {
+  position: relative;
 }
 
 .link-actions {
@@ -19,9 +22,32 @@
   margin-bottom: 10px;
 }
 
+/* a phone: the actions on the line of the statistics button, the statistics below, then the rest */
 @media (max-width: 991px) {
   .wrapper {
-    display: block;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .content {
+    display: contents;
+  }
+
+  .link-actions {
+    grid-area: 1 / 2;
+    justify-content: flex-end;
+    margin: 5px 0 15px 10px;
+    /* one line also on the narrowest screen: less room between the actions, the label of the dropdown on two lines */
+    --action-gap: 8px;
+    --menu-wrap: normal;
+    /* the list of a dropdown opens towards the left, inside the screen */
+    --menu-left: auto;
+    --menu-right: 0;
+  }
+
+  .body {
+    grid-area: 3 / 1 / auto / -1;
+    min-width: 0;
   }
 }
 

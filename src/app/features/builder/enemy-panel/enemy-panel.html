@@ -15,7 +15,7 @@
           <app-number-field
             [min]="stat === 'def' || stat === 'spr' ? 1 : 0"
             placeholder="100"
-            [title]="'Base ' + stat.toUpperCase()"
+            [title]="t.baseStat(stat.toUpperCase())"
             [value]="s.monster()[stat]"
             (valueChange)="setMonsterStat(stat, $event)"
           />
@@ -25,7 +25,7 @@
             withIcon
             suffix="%"
             tone="debuff"
-            [title]="stat.toUpperCase() + ' Break (positive)'"
+            [title]="t.breakPositive(stat.toUpperCase())"
             [disabled]="!s.monsterBreakability()[stat]"
             [value]="s.monsterBreaks()[stat] ?? ''"
             (valueChange)="setStatField('monsterBreaks', stat, $event)"
@@ -35,9 +35,7 @@
               variant="flat"
               leading
               type="button"
-              [title]="
-                s.monsterBreakability()[stat] ? 'Can be broken: click to forbid' : 'Cannot be broken: click to allow'
-              "
+              [title]="s.monsterBreakability()[stat] ? t.canBeBroken : t.cannotBeBroken"
               (click)="toggleBreakability(stat)"
             >
               <app-icon [name]="s.monsterBreakability()[stat] ? 'arrow-down' : 'ban'" />
@@ -48,7 +46,7 @@
             withIcon
             suffix="%"
             tone="buff"
-            [title]="stat.toUpperCase() + ' Buff (positive)'"
+            [title]="t.buffPositive(stat.toUpperCase())"
             [value]="s.monsterBuffs()[stat] ?? ''"
             (valueChange)="setStatField('monsterBuffs', stat, $event)"
           >
@@ -77,7 +75,7 @@
             <app-number-field
               [width]="60"
               [tone]="tone(s.monsterResists()[element], true)"
-              [title]="'Base ' + ucFirst(element) + ' resistance'"
+              [title]="t.baseResistance(ucFirst(element))"
               [value]="s.monsterResists()[element] ?? ''"
               (valueChange)="setMonsterResist(element, $event)"
             />
@@ -86,7 +84,7 @@
               withIcon
               [width]="60"
               [tone]="tone(s.monsterImperils()[element], false)"
-              [title]="ucFirst(element) + ' imperil (positive)'"
+              [title]="t.imperilPositive(ucFirst(element))"
               [value]="s.monsterImperils()[element] ?? ''"
               (valueChange)="setMonsterImperil(element, $event)"
             >

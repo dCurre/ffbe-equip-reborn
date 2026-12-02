@@ -1,23 +1,10 @@
-<app-panel>
+<app-panel [foldLabel]="foldLabel()" [(open)]="open">
   <app-filter-heading
     panelHeading
     [title]="t.chainingFamily"
     [clearable]="skillFilter().chainFamily !== 'none'"
     (cleared)="chooseFamily('none')"
-  >
-    @if (skillFilter().chainFamily !== 'none') {
-      <app-choice-group
-        [choices]="areas"
-        [selected]="skillFilter().targetAreaTypes"
-        (selectedChange)="change({ targetAreaTypes: [...$event] })"
-      />
-      <app-choice-group
-        [choices]="skillTypes"
-        [selected]="skillFilter().skillTypes"
-        (selectedChange)="change({ skillTypes: [...$event] })"
-      />
-    }
-  </app-filter-heading>
+  />
   <div class="line">
     <app-choice-group
       ownSize
@@ -30,23 +17,34 @@
     />
   </div>
   @if (skillFilter().chainFamily !== 'none') {
-    <div class="line">
-      <span class="title">{{ t.multicastCount }}</span>
-      <select [value]="skillFilter().multicastCount" (change)="chooseMulticast($any($event.target).value)">
-        @for (count of multicastCounts; track count.value) {
-          <option [value]="count.value">{{ count.label }}</option>
-        }
-      </select>
-    </div>
-    @if (skillFilter().multicastCount > 1) {
-      <label class="line">
-        <input
-          type="checkbox"
-          [checked]="skillFilter().excludeUnlockedMulticast"
-          (change)="change({ excludeUnlockedMulticast: $any($event.target).checked })"
+    <div class="options">
+      <app-choice-group
+        [choices]="areas"
+        [selected]="skillFilter().targetAreaTypes"
+        (selectedChange)="change({ targetAreaTypes: [...$event] })"
+      />
+      <app-choice-group
+        [choices]="skillTypes"
+        [selected]="skillFilter().skillTypes"
+        (selectedChange)="change({ skillTypes: [...$event] })"
+      />
+      <div class="multicast" role="group" [attr.aria-label]="t.multicastCount">
+        <span>{{ t.multicastCount }}</span>
+        <app-choice-group
+          [single]="true"
+          [choices]="multicastCounts"
+          [selected]="count()"
+          (selectedChange)="chooseMulticast($event[0])"
         />
-        {{ t.excludeNotAvailableT1 }}
-      </label>
-    }
+      </div>
+      @if (skillFilter().multicastCount > 1) {
+        <app-checkbox
+          [checked]="skillFilter().excludeUnlockedMulticast"
+          (checkedChange)="change({ excludeUnlockedMulticast: $event })"
+        >
+          {{ t.excludeNotAvailableT1 }}
+        </app-checkbox>
+      }
+    </div>
   }
 </app-panel>

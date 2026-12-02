@@ -1,4 +1,4 @@
-<app-modal [heading]="'Farmed ' + (unit()?.name ?? '') + ' STMR'" [(open)]="open">
+<app-modal [heading]="t.farmed(unit()?.name ?? '')" [(open)]="open">
   <p>{{ t.howWasItCreated }}</p>
   <div class="modal-choices">
     @for (choice of sources(); track choice.source) {

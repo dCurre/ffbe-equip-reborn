@@ -1,3 +1,4 @@
-<a [routerLink]="route()" [queryParams]="serverContext.linkParams()">
+<!-- on a phone only the icon shows: the label stays on the link -->
+<a [routerLink]="route()" [queryParams]="serverContext.linkParams()" [title]="label()" [attr.aria-label]="label()">
   <app-icon [name]="icon()" /> <span class="text">{{ label() }}</span>
 </a>

@@ -36,7 +36,7 @@
 }
 
 .bonus.over {
-  color: red;
+  color: var(--color-danger);
 }
 
 .total.involved .stat-value {
@@ -44,7 +44,7 @@
 }
 
 .over {
-  color: red;
+  color: var(--color-danger);
 }
 
 .result-line {

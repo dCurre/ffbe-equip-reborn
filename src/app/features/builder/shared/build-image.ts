@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the unit data of a link is open */
 import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { esperPicture } from '../../../game/helpers/esper-icon';
+import { STRINGS } from '../../../strings/en';
 
 /** The picture of a team (the old `exportBuildAsImage.js`): one card per unit, a second one for its Brave Shifted form. */
 
@@ -35,8 +36,21 @@ const AILMENTS = [
   'stop',
 ];
 const STATS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
-const RED = '#ff0000';
-const GREEN = '#00ff00';
+
+const COLORS = [
+  'text',
+  'note',
+  'empty',
+  'placeholder',
+  'enhanced',
+  'shade',
+  'positive',
+  'negative',
+  'background-start',
+  'background-end',
+] as const;
+/** The colours of the picture: the `--color-image-*` tokens of the theme, read when a team is drawn. */
+const color = {} as Record<(typeof COLORS)[number], string>;
 
 const loaded = new Map<string, Promise<HTMLImageElement | null>>();
 
@@ -96,7 +110,7 @@ function drawText(
   ctx.font = `${options.style ? `${options.style} ` : ''}${options.size}px Arial`;
   ctx.textBaseline = options.baseline;
   ctx.textAlign = options.align;
-  ctx.fillStyle = options.color ?? 'white';
+  ctx.fillStyle = options.color ?? color.text;
   const rows = options.maxWidth ? lines(ctx, String(text), options.maxWidth) : [String(text)];
   const first = options.baseline === 'middle' ? (-(rows.length - 1) * (options.size + 2)) / 2 : 0;
   rows.forEach((row, i) => ctx.fillText(row, x, first + y + i * (options.size + 2)));
@@ -140,12 +154,12 @@ function drawPicture(
 
 /** A bar of 15 pixels (the black part, then the green one for the potted share). */
 function drawBar(ctx: CanvasRenderingContext2D, x: number, y: number, share: number): void {
-  ctx.strokeStyle = 'black';
+  ctx.strokeStyle = color.shade;
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x + 15, y);
   ctx.stroke();
-  ctx.strokeStyle = GREEN;
+  ctx.strokeStyle = color.positive;
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x + 15 * Math.min(1, share), y);
@@ -186,22 +200,22 @@ async function drawStats(ctx: CanvasRenderingContext2D, unit: any, top: number):
         size: 10,
         align: 'start',
         baseline: 'bottom',
-        color: '#aaaaaa',
+        color: color.note,
       });
     }
   });
 
   const values = unit.calculatedValues;
   const additional = [
-    { name: 'Evasion', value: values.physicalEvasion.value, buff: 0 },
-    { name: 'Provoke', value: values.drawAttacks.value, buff: unit.buffs.drawAttacks },
-    { name: 'LB Dmg', value: values.lbDamage.value, buff: unit.buffs.lbDamage },
-    { name: 'MP/turn', value: (values.mpRefresh.value * values.mp.value) / 100, buff: 0 },
-    { name: 'LB/turn', value: values.lbPerTurn.value, buff: 0 },
-    { name: 'LB fill', value: values.lbFillRate.value, buff: unit.buffs.lbFillRate },
-    { name: 'Jmp Dmg', value: values.jumpDamage.value, buff: 0 },
-    { name: 'EVO mag', value: values.evoMag.value, buff: 0 },
-    { name: 'Evoke', value: values.evokeDamageBoost.value, buff: 0 },
+    { name: STRINGS.buildImage.evasion, value: values.physicalEvasion.value, buff: 0 },
+    { name: STRINGS.buildImage.provoke, value: values.drawAttacks.value, buff: unit.buffs.drawAttacks },
+    { name: STRINGS.buildImage.lbDamage, value: values.lbDamage.value, buff: unit.buffs.lbDamage },
+    { name: STRINGS.buildImage.mpPerTurn, value: (values.mpRefresh.value * values.mp.value) / 100, buff: 0 },
+    { name: STRINGS.buildImage.lbPerTurn, value: values.lbPerTurn.value, buff: 0 },
+    { name: STRINGS.buildImage.lbFill, value: values.lbFillRate.value, buff: unit.buffs.lbFillRate },
+    { name: STRINGS.buildImage.jumpDamage, value: values.jumpDamage.value, buff: 0 },
+    { name: STRINGS.buildImage.evoMag, value: values.evoMag.value, buff: 0 },
+    { name: STRINGS.buildImage.evoke, value: values.evokeDamageBoost.value, buff: 0 },
   ].filter((entry) => entry.value);
   additional.forEach((entry, index) => {
     const column = index % 3;
@@ -216,7 +230,7 @@ async function drawStats(ctx: CanvasRenderingContext2D, unit: any, top: number):
         size: 10,
         align: 'start',
         baseline: 'bottom',
-        color: '#aaaaaa',
+        color: color.note,
       });
     }
   });
@@ -240,35 +254,37 @@ async function drawItems(ctx: CanvasRenderingContext2D, unit: any, top: number):
         align: 'start',
         baseline: 'middle',
         maxWidth: 130,
-        color: enhanced ? '#e74c3c' : 'white',
+        color: enhanced ? color.enhanced : color.text,
       });
     } else {
       // a placeholder: an item type without a chosen item, its id is the type
-      drawText(ctx, `Any ${item.id}`, textX, textY, {
+      drawText(ctx, STRINGS.buildImage.any(item.id), textX, textY, {
         style: 'italic',
         size: 12,
         align: 'start',
         baseline: 'middle',
         maxWidth: 130,
-        color: '#6fa8dc',
+        color: color.placeholder,
       });
     }
   }
   // the slots with nothing at all (unavailable slots, as the left hand with a two-handed weapon, stay blank)
   for (let slot = 0; slot < 11; slot++) {
     if (unit.items.some((item: any) => item && item.slot === slot)) continue;
-    drawText(ctx, 'Empty', x + 40 + (slot % 2) * 180, y + Math.floor(slot / 2) * 30 + 20, {
+    drawText(ctx, STRINGS.buildImage.empty, x + 40 + (slot % 2) * 180, y + Math.floor(slot / 2) * 30 + 20, {
       style: 'italic',
       size: 12,
       align: 'start',
       baseline: 'middle',
       maxWidth: 130,
-      color: '#888888',
+      color: color.empty,
     });
   }
-  const picture = await loadImage(unit.esperId ? `img/espers/${esperPicture(unit.esperId, unit.esper?.rarity ?? 3)}.jpg` : 'img/espers/ALL.png');
+  const picture = await loadImage(
+    unit.esperId ? `img/espers/${esperPicture(unit.esperId, unit.esper?.rarity ?? 3)}.jpg` : 'img/espers/ALL.png',
+  );
   drawPicture(ctx, picture, x + 185, y + 155, 30, 30, 1, true);
-  drawText(ctx, unit.esperId ? unit.esperId.replace('_', ' ') : 'No esper', x + 220, y + 170, {
+  drawText(ctx, unit.esperId ? unit.esperId.replace('_', ' ') : STRINGS.buildImage.noEsper, x + 220, y + 170, {
     style: 'bold',
     size: 12,
     align: 'start',
@@ -294,7 +310,7 @@ async function drawIconRow(
     if (!amount) continue;
     ctx.font = 'bold 14px Arial';
     const width = ctx.measureText(String(amount)).width;
-    ctx.fillStyle = 'black';
+    ctx.fillStyle = color.shade;
     ctx.globalAlpha = look.shade;
     ctx.fillRect(x + 29 - width + index * 30, y + 16, width, 12);
     drawText(ctx, amount, x + 28 + index * 30, y + 30, {
@@ -310,8 +326,8 @@ async function drawIconRow(
 async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, braveShifted: boolean): Promise<void> {
   const top = line * CARD_HEIGHT;
   const gradient = ctx.createLinearGradient(0, 0, 900, CARD_HEIGHT);
-  gradient.addColorStop(0, '#0000b2');
-  gradient.addColorStop(1, '#00002d');
+  gradient.addColorStop(0, color['background-start']);
+  gradient.addColorStop(1, color['background-end']);
   ctx.fillStyle = gradient;
   ctx.fillRect(4, 4 + top, 726, 258);
   drawPicture(ctx, await loadImage('img/box.png'), 0, top, CARD_WIDTH, CARD_HEIGHT);
@@ -329,8 +345,8 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
   await drawItems(ctx, unit, top);
 
   const values = unit.calculatedValues;
-  const resist = { shade: 1, color: (value: number) => (value < 0 ? RED : GREEN) };
-  const killer = { shade: 0.5, color: () => 'white' };
+  const resist = { shade: 1, color: (value: number) => (value < 0 ? color.negative : color.positive) };
+  const killer = { shade: 0.5, color: () => color.text };
   await drawIconRow(
     ctx,
     10,
@@ -378,6 +394,8 @@ export async function drawTeam(canvas: HTMLCanvasElement, units: any[]): Promise
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT * cards;
   const ctx = canvas.getContext('2d')!;
+  const style = getComputedStyle(canvas);
+  for (const name of COLORS) color[name] = style.getPropertyValue(`--color-image-${name}`).trim();
   let line = 0;
   for (const unit of units) {
     await drawCard(ctx, unit, line++, false);

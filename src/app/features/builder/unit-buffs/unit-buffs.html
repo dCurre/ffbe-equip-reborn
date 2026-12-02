@@ -5,7 +5,7 @@
       <app-icon-tile
         [icon]="'killer-' + tile.kind + '-' + tile.name"
         [value]="tile.value"
-        [tooltip]="tile.name + ' ' + tile.kind + ' killer'"
+        [tooltip]="t.killerOf(tile.name, tile.kind)"
       />
     }
   }
@@ -15,7 +15,7 @@
     <div class="buffs">
       @for (name of killerNames; track name) {
         <div class="buff">
-          <app-icon [name]="'killer-' + kind + '-' + name" size="38" [title]="name + ' ' + kind + ' killer buff'" />
+          <app-icon [name]="'killer-' + kind + '-' + name" size="38" [title]="t.killerBuffOf(name, kind)" />
           <app-input-group>
             <app-number-field
               withIcon
@@ -35,7 +35,7 @@
 <div class="buffs">
   @for (element of elements; track element) {
     <div class="buff">
-      <app-icon [name]="'element-' + element" size="38" [title]="ucFirst(element) + ' element damage boost'" />
+      <app-icon [name]="'element-' + element" size="38" [title]="t.elementDamageBoost(ucFirst(element))" />
       <app-input-group>
         <app-number-field
           withIcon

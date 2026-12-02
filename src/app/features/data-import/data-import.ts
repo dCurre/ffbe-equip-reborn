@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { itemEnhancementBySkillId } from '../../../core/constants/item-enhancement-skills';
 import { PageColumn } from '../../layout/page-column/page-column';
 import { PageContent } from '../../layout/page-content/page-content';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { Item } from '../../game/helpers/item';
 import { VisionCard } from '../../game/helpers/vision-cards';
 import type { ReleasedUnit } from '../../game/models/unit.model';
@@ -31,12 +30,9 @@ import {
   consumablesFromSaveFile,
   espersFromSave,
   GameSave,
-  hasFavourites,
-  hasTrustProgress,
   GameIds,
-  hasInventory,
   itemsFromSave,
-  keepMissingParts,
+  saveSource,
   toSiteIds,
   unitsFromSave,
 } from './save-import';
@@ -62,35 +58,34 @@ const KINDS: Record<ImportKind, KindInfo> = {
   units: {
     heading: STRINGS.dataImport.unitCollection,
     text: STRINGS.dataImport.theUnitsYouOwn,
-    warning: 'It will override your unit collection on FFBE Equip Reborn',
+    warning: STRINGS.dataImport.overrideUnits,
   },
   consumables: {
     heading: STRINGS.dataImport.consumables,
     text: STRINGS.dataImport.theConsumablesYouOwn,
-    warning: 'It will override your consumables on FFBE Equip Reborn',
+    warning: STRINGS.dataImport.overrideConsumables,
   },
   inventory: {
     heading: STRINGS.dataImport.inventory,
     text: STRINGS.dataImport.theEquipmentMateriaAnd,
-    warning: 'This feature is a Work in Progress. It will override your inventory on FFBE Equip Reborn',
+    warning: STRINGS.dataImport.overrideInventory,
   },
   save: {
     heading: STRINGS.dataImport.fullSave,
     text: STRINGS.dataImport.saveOfFfbeOffline,
-    warning:
-      'It will override your unit collection, consumables, inventory, Espers, completed stages and completed missions (if the save has any) on FFBE Equip Reborn',
+    warning: STRINGS.dataImport.overrideEverything,
   },
   espers: {
     heading: STRINGS.dataImport.espers,
     text: STRINGS.dataImport.theEspersYouOwn,
-    warning: 'It will override your Espers on FFBE Equip Reborn',
+    warning: STRINGS.dataImport.overrideEspers,
   },
 };
 
 /** Imports the data exported from the game (the files of the instructions) in the account of the user. */
 @Component({
   selector: 'app-data-import',
-  imports: [PageContent, PageColumn, SiteFooter, Panel, Button, Alert, FileDrop, BusyOverlay, Icon, ProgressBar],
+  imports: [PageContent, PageColumn, Panel, Button, Alert, FileDrop, BusyOverlay, Icon, ProgressBar],
   templateUrl: './data-import.html',
   styleUrl: './data-import.css',
 })
@@ -103,7 +98,7 @@ export class DataImport {
   private readonly serverContext = inject(ServerContext);
 
   protected readonly offlineUrl = 'https://github.com/Elvlin/exvius-offline';
-  protected readonly kindNames = 'full save, unit collection, consumables, inventory and Espers';
+  protected readonly kindNames = STRINGS.dataImport.kindNames;
   /** what the file would import: how many of each section the site knows, and how many it ignores */
   protected readonly recap = signal<RecapLine[]>([]);
   /** while the import writes the account: how far it is, and what it is saving */
@@ -112,6 +107,8 @@ export class DataImport {
   protected readonly progress = signal<{ percent: number; text: string } | null>(null);
   /** what the chosen file holds, once it is known */
   protected readonly kind = signal<ImportKind | null>(null);
+  /** the project that wrote the full save chosen */
+  protected readonly saveSource = signal('');
   protected readonly busy = signal(false);
   protected readonly loggedIn = computed(() => this.userData.loggedIn());
   /** the account is read: what is imported replaces what the user has */
@@ -187,6 +184,7 @@ export class DataImport {
   /** Forgets the file: nothing is imported. */
   protected cancel(): void {
     this.kind.set(null);
+    this.saveSource.set('');
     this.pendingUnits = this.pendingConsumables = this.pendingInventory = this.pendingEspers = null;
     this.pendingCleared = null;
     this.pendingChallenges = null;
@@ -200,10 +198,7 @@ export class DataImport {
     const kind = detectImportKind(data);
     if (kind === 'empty') return this.toast.show(STRINGS.dataImport.theFileIsEmpty, 'error');
     if (!kind) {
-      return this.toast.show(
-        STRINGS.dataImport.thisFileIsNot,
-        'error',
-      );
+      return this.toast.show(STRINGS.dataImport.thisFileIsNot, 'error');
     }
     this.busy.set(true);
     try {
@@ -225,39 +220,22 @@ export class DataImport {
         break;
       case 'save': {
         const save = data as GameSave;
+        this.saveSource.set(saveSource(save));
         const roster = toSiteIds(unitsFromSave(save), this.gameIds!.units);
         recap.push({ ...this.readUnits(roster.known, roster.unknown), source: 'roster' });
-        const trusted = hasTrustProgress(save);
-        // without TMR / STMR progress in the save, what the site already knows of it stays (never above the copies owned)
-        for (const [id, unit] of Object.entries(this.pendingUnits ?? {})) {
-          const old = this.inventory.units()[id];
-          if (!trusted) {
-            const copies = totalCopies(unit);
-            unit.farmable = Math.min(old?.farmable ?? 0, copies);
-            if (unit.farmableStmr !== undefined) unit.farmableStmr = Math.min(old?.farmableStmr ?? 0, copies);
-          }
-          if (old?.tmrMoogles) unit.tmrMoogles = old.tmrMoogles;
-          if (!hasFavourites(save) && old?.favourite) unit.favourite = true;
-        }
+        // a save replaces everything: what it does not have is erased from the site
         this.pendingEspers = espersFromSave(save);
         recap.push({ ...this.espersLine(this.pendingEspers), source: 'beasts' });
-        // a section the save does not have is not imported: what the site has of it stays
-        if (hasInventory(save)) {
-          const items = toSiteIds(itemsFromSave(save), this.gameIds!.items);
-          recap.push({ ...this.readInventory(items.known, items.unknown), source: 'inventory, vision_cards' });
-          this.pendingInventory = keepMissingParts(
-            save,
-            this.pendingInventory!,
-            this.inventory.items(),
-            this.items as unknown as Item[],
-            this.cardList,
-          );
-        }
-        if (save.inventory?.items != null) {
-          const consumables = consumablesFromSaveFile(save);
-          this.pendingConsumables = consumablesFromFile(consumables);
-          recap.push({ label: STRINGS.dataImport.consumables, found: consumables.length, ignored: 0, source: 'inventory' });
-        }
+        const items = toSiteIds(itemsFromSave(save), this.gameIds!.items);
+        recap.push({ ...this.readInventory(items.known, items.unknown), source: 'inventory, vision_cards' });
+        const consumables = consumablesFromSaveFile(save);
+        this.pendingConsumables = consumablesFromFile(consumables);
+        recap.push({
+          label: STRINGS.dataImport.consumables,
+          found: consumables.length,
+          ignored: 0,
+          source: 'inventory',
+        });
         this.pendingCleared = clearedFromSave(save);
         const stages = this.pendingCleared.length;
         recap.push({ label: STRINGS.dataImport.completedStages, found: stages, ignored: 0, source: 'progress' });
@@ -268,7 +246,11 @@ export class DataImport {
       }
       case 'consumables':
         this.pendingConsumables = consumablesFromFile(data as never);
-        recap.push({ label: STRINGS.dataImport.consumables, found: Object.keys(this.pendingConsumables).length, ignored: 0 });
+        recap.push({
+          label: STRINGS.dataImport.consumables,
+          found: Object.keys(this.pendingConsumables).length,
+          ignored: 0,
+        });
         break;
       case 'inventory':
         recap.push(this.readInventory(data as ImportedItem[]));
@@ -307,7 +289,10 @@ export class DataImport {
     const all = kind === 'save';
     const steps: { text: string; work: () => Promise<unknown> }[] = [];
     if ((all || kind === 'units') && pendingUnits) {
-      steps.push({ text: STRINGS.dataImport.savingYourUnitCollection, work: () => this.inventory.replace('units', pendingUnits) });
+      steps.push({
+        text: STRINGS.dataImport.savingYourUnitCollection,
+        work: () => this.inventory.replace('units', pendingUnits),
+      });
     }
     if ((all || kind === 'consumables') && pendingConsumables) {
       steps.push({
@@ -318,21 +303,21 @@ export class DataImport {
     if ((all || kind === 'inventory') && pendingInventory) {
       steps.push({ text: STRINGS.dataImport.savingYourInventory, work: () => this.replaceItems(pendingInventory) });
     }
-    if ((all || kind === 'espers') && pendingEspers && knownEspers(pendingEspers).length > 0) {
+    if ((all || kind === 'espers') && pendingEspers && (all || knownEspers(pendingEspers).length > 0)) {
       steps.push({
         text: STRINGS.dataImport.savingYourEspers,
         work: () => this.userData.write('espers', importEspers(pendingEspers, this.espers, this.boards)),
       });
     }
     const cleared = this.pendingCleared;
-    if (all && cleared?.length) {
+    if (all && cleared) {
       steps.push({
         text: STRINGS.dataImport.savingYourCompletedStages,
         work: () => this.userData.write('clearedMissions', cleared),
       });
     }
     const challenges = this.pendingChallenges;
-    if (all && challenges && Object.keys(challenges).length) {
+    if (all && challenges) {
       steps.push({
         text: STRINGS.dataImport.savingYourCompletedMissions,
         work: () => this.userData.write('clearedChallenges', challenges),
@@ -345,7 +330,7 @@ export class DataImport {
     const steps = this.importSteps();
     if (steps.length === 0) {
       this.toast.show(
-        this.kind() === 'espers' ? 'No known esper found in the file' : 'Please select a file to import',
+        this.kind() === 'espers' ? STRINGS.dataImport.noKnownEsper : STRINGS.dataImport.selectAFile,
         'warn',
       );
       return;

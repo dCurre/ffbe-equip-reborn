@@ -3,6 +3,9 @@
     <app-site-header [title]="page.header" [banner]="page.banner" />
   }
 }
-<router-outlet />
+<router-outlet #outlet="outlet" />
+@if (outlet.isActivated) {
+  <app-site-footer />
+}
 <app-toasts />
 <app-scroll-top />

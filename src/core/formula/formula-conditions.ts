@@ -1,7 +1,8 @@
+import type { Formula } from '../builder/build-types.js';
 import { ailmentList, elementList } from '../constants/base-lists.js';
 import { simpleImunityValues, simpleResistValues, simpleVariousValues } from './formula-data.js';
 
-export function getSimpleConditions(formula) {
+export function getSimpleConditions(formula: Formula) {
   var simpleConditions: any = {
     forcedElements: [],
     ailmentImunity: [],
@@ -10,51 +11,51 @@ export function getSimpleConditions(formula) {
   };
 
   if (formula && formula.type == 'condition') {
-    innerGetSimpleConditions(formula.condition, simpleConditions);
+    innerGetSimpleConditions(formula.condition!, simpleConditions);
   }
   return simpleConditions;
 }
 
-export function getChainMultiplier(formula) {
+export function getChainMultiplier(formula: Formula) {
   let chainMultiplier = 1;
   if (formula) {
     if (formula.type == 'condition') {
-      formula = formula.formula;
+      formula = formula.formula!;
     }
-    if (formula.type == '*' && formula.value1.type == 'chainMultiplier') {
-      chainMultiplier = formula.value1.value;
+    if (formula.type == '*' && formula.value1!.type == 'chainMultiplier') {
+      chainMultiplier = formula.value1!.value;
     }
   }
   return chainMultiplier;
 }
 
-export function innerGetSimpleConditions(formula, simpleConditions) {
+export function innerGetSimpleConditions(formula: Formula, simpleConditions: any) {
   switch (formula.type) {
     case '>':
-      if (formula.value1.type == 'value' && formula.value2.type == 'constant') {
-        if (formula.value1.name.startsWith('resist|') && formula.value1.name.endsWith('.percent')) {
-          var resist = formula.value1.name.substr(7, formula.value1.name.length - 15);
-          if (ailmentList.includes(resist) && formula.value2.value == 100) {
+      if (formula.value1!.type == 'value' && formula.value2!.type == 'constant') {
+        if (formula.value1!.name!.startsWith('resist|') && formula.value1!.name!.endsWith('.percent')) {
+          var resist = formula.value1!.name!.substr(7, formula.value1!.name!.length - 15);
+          if (ailmentList.includes(resist) && formula.value2!.value == 100) {
             if (!simpleConditions.ailmentImunity.includes(resist)) {
               simpleConditions.ailmentImunity.push(resist);
             }
           } else if (elementList.includes(resist)) {
             if (
               !simpleConditions.elementalResist[resist] ||
-              simpleConditions.elementalResist[resist] < formula.value2.value
+              simpleConditions.elementalResist[resist] < formula.value2!.value
             ) {
-              simpleConditions.elementalResist[resist] = formula.value2.value;
+              simpleConditions.elementalResist[resist] = formula.value2!.value;
             }
           }
-        } else if (formula.value1.name == 'evade.physical' && formula.value2.value == 100) {
+        } else if (formula.value1!.name == 'evade.physical' && formula.value2!.value == 100) {
           if (!simpleConditions.various.includes('evade.physical')) {
             simpleConditions.various.push('evade.physical');
           }
-        } else if (formula.value1.name == 'accuracy' && formula.value2.value == 100) {
+        } else if (formula.value1!.name == 'accuracy' && formula.value2!.value == 100) {
           if (!simpleConditions.various.includes('accuracy')) {
             simpleConditions.various.push('accuracy');
           }
-        } else if (formula.value1.name == 'drawAttacks' && formula.value2.value == 100) {
+        } else if (formula.value1!.name == 'drawAttacks' && formula.value2!.value == 100) {
           if (!simpleConditions.various.includes('drawAttacks')) {
             simpleConditions.various.push('drawAttacks');
           }
@@ -67,13 +68,13 @@ export function innerGetSimpleConditions(formula, simpleConditions) {
       }
       break;
     case 'AND':
-      innerGetSimpleConditions(formula.value1, simpleConditions);
-      innerGetSimpleConditions(formula.value2, simpleConditions);
+      innerGetSimpleConditions(formula.value1!, simpleConditions);
+      innerGetSimpleConditions(formula.value2!, simpleConditions);
       break;
   }
 }
 
-export function makeSureFormulaHaveSimpleConditions(formula, simpleConditions) {
+export function makeSureFormulaHaveSimpleConditions(formula: Formula, simpleConditions: any) {
   var currentSimpleConditions = getSimpleConditions(formula);
   for (var i = simpleConditions.forcedElements.length; i--;) {
     if (!currentSimpleConditions.forcedElements.includes(simpleConditions.forcedElements[i])) {
@@ -138,7 +139,7 @@ export function makeSureFormulaHaveSimpleConditions(formula, simpleConditions) {
   return formula;
 }
 
-export function addCondition(formula, condition) {
+export function addCondition(formula: Formula, condition: Formula) {
   if (formula.type != 'condition') {
     formula = {
       type: 'condition',
@@ -156,32 +157,32 @@ export function addCondition(formula, condition) {
   return formula;
 }
 
-export function isSimpleFormula(formula) {
+export function isSimpleFormula(formula: Formula): boolean {
   switch (formula.type) {
     case 'condition':
-      return isSimpleFormula(formula.formula) && isSimpleFormula(formula.condition);
+      return isSimpleFormula(formula.formula!) && isSimpleFormula(formula.condition!);
     case 'multicast':
     case 'elementCondition':
     case 'skill':
       return true;
       break;
     case 'AND':
-      return isSimpleFormula(formula.value1) && isSimpleFormula(formula.value2);
+      return isSimpleFormula(formula.value1!) && isSimpleFormula(formula.value2!);
       break;
     case '>':
-      if (formula.value1.type == 'value' && formula.value2.type == 'constant') {
+      if (formula.value1!.type == 'value' && formula.value2!.type == 'constant') {
         if (
-          simpleImunityValues.includes(formula.value1.name) &&
-          formula.value2.type == 'constant' &&
-          formula.value2.value == 100
+          simpleImunityValues.includes(formula.value1!.name!) &&
+          formula.value2!.type == 'constant' &&
+          formula.value2!.value == 100
         ) {
           return true;
-        } else if (simpleResistValues.includes(formula.value1.name)) {
+        } else if (simpleResistValues.includes(formula.value1!.name!)) {
           return true;
         } else if (
-          simpleVariousValues.includes(formula.value1.name) &&
-          formula.value2.type == 'constant' &&
-          formula.value2.value == 100
+          simpleVariousValues.includes(formula.value1!.name!) &&
+          formula.value2!.type == 'constant' &&
+          formula.value2!.value == 100
         ) {
           return true;
         }
@@ -189,25 +190,25 @@ export function isSimpleFormula(formula) {
       return false;
       break;
     case '*':
-      if (formula.value1.type == 'chainMultiplier' && isSimpleFormula(formula.value2)) return true;
-      if (formula.value1.type == 'value' && formula.value2.type == 'value') {
-        if (formula.value1.name == 'hp' && formula.value2.name == 'def') return true;
-        if (formula.value1.name == 'hp' && formula.value2.name == 'spr') return true;
-        if (formula.value1.name == 'mp' && formula.value2.name == 'mpRefresh') return true;
+      if (formula.value1!.type == 'chainMultiplier' && isSimpleFormula(formula.value2!)) return true;
+      if (formula.value1!.type == 'value' && formula.value2!.type == 'value') {
+        if (formula.value1!.name == 'hp' && formula.value2!.name == 'def') return true;
+        if (formula.value1!.name == 'hp' && formula.value2!.name == 'spr') return true;
+        if (formula.value1!.name == 'mp' && formula.value2!.name == 'mpRefresh') return true;
       }
       return false;
     case '+':
       return (
-        formula.value1.type == '/' &&
-        formula.value2.type == '/' &&
-        formula.value1.value1.type == 'value' &&
-        formula.value1.value1.name == 'spr' &&
-        formula.value1.value2.type == 'constant' &&
-        formula.value1.value2.value == 2 &&
-        formula.value2.value1.type == 'value' &&
-        formula.value2.value1.name == 'mag' &&
-        formula.value2.value2.type == 'constant' &&
-        formula.value2.value2.value == 10
+        formula.value1!.type == '/' &&
+        formula.value2!.type == '/' &&
+        formula.value1!.value1!.type == 'value' &&
+        formula.value1!.value1!.name == 'spr' &&
+        formula.value1!.value2!.type == 'constant' &&
+        formula.value1!.value2!.value == 2 &&
+        formula.value2!.value1!.type == 'value' &&
+        formula.value2!.value1!.name == 'mag' &&
+        formula.value2!.value2!.type == 'constant' &&
+        formula.value2!.value2!.value == 10
       );
     case 'value':
       return (

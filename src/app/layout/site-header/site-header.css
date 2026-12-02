@@ -9,32 +9,43 @@ header {
   padding-top: 30px;
   margin-bottom: 20px;
   z-index: 99;
-  --title-padding: 150px;
-  --title-padding-medium: 110px;
-  --title-padding-small: 110px;
-}
-
-select {
-  font: inherit;
-  color: var(--color-button-text);
+  /* the right edge of the page content (app-page-content) */
+  --side-padding: 15px;
 }
 
 /* ---- banner ---- */
 
-.banner-picture,
-.banner-person {
+.banner-picture {
+  --banner-height: 110px;
   position: absolute;
   top: 2px;
   left: 0;
   right: 0;
   bottom: 0;
-  background-size: auto 110px;
+  background-image: var(--banner-picture);
+  background-size: auto var(--banner-height);
   background-repeat: no-repeat;
   z-index: -1;
 }
 
+/* the logo sits on the banner and scales with it: place and size are pixels of a 110px tall banner */
+.logo-picture {
+  position: absolute;
+  top: calc(var(--banner-height) * 7 / 110);
+  left: calc(var(--banner-height) * 27 / 110);
+  width: calc(var(--banner-height) * 94 / 110);
+  height: calc(var(--banner-height) * 100 / 110);
+  /* rounds the shadow like the picture */
+  filter: drop-shadow(0 1px 3px var(--color-menu-shadow));
+}
+
+/* the character stands on the bottom of the strip, taller than it, and the title follows it */
 .banner-person {
-  left: 110px;
+  flex-shrink: 0;
+  align-self: flex-end;
+  width: auto;
+  height: 110px;
+  margin-right: 10px;
 }
 
 .banner-background {
@@ -52,19 +63,22 @@ select {
 
 .content {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   height: 82px;
-  padding-left: var(--title-padding);
-  padding-right: 12px;
+  /* clear of the logo */
+  padding-left: 110px;
+  padding-right: var(--side-padding);
 }
 
 .title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 2.5em;
   line-height: 1em;
   font-weight: 300;
-  color: white;
+  color: var(--color-on-accent);
 }
 
 .inventory {
@@ -79,7 +93,7 @@ select {
 
 .inventory .login,
 .inventory .logout {
-  border-radius: var(--radius) 0 0 var(--radius);
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .inventory .status {
@@ -91,8 +105,8 @@ select {
   color: var(--color-status-text);
   background-color: var(--color-status-background);
   border: 1px solid var(--color-status-border);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  margin-left: -1px;
+  border-radius: var(--radius) 0 0 var(--radius);
+  margin-right: -1px;
 }
 
 .inventory .status span {
@@ -105,7 +119,7 @@ select {
   gap: 6px;
 }
 
-/* ---- top buttons: theme, languages, server ---- */
+/* ---- theme and languages ---- */
 
 .top-buttons {
   position: absolute;
@@ -114,22 +128,15 @@ select {
   display: flex;
   flex-flow: row nowrap;
   align-items: center;
+  gap: 12px;
   height: 30px;
-}
-
-.theme {
-  display: flex;
-  align-items: center;
-  margin-right: 15px;
-}
-
-.theme-title {
-  margin-right: 5px;
+  padding-right: var(--side-padding);
 }
 
 select {
-  height: 20px;
+  height: 24px;
   padding: 0 12px;
+  font: inherit;
   background-color: var(--color-input-background);
   border: 1px solid var(--color-input-border);
   border-radius: var(--radius);
@@ -141,6 +148,7 @@ select {
 }
 
 .flag {
+  position: relative;
   width: 22px;
   min-width: 22px;
   height: 16px;
@@ -149,12 +157,23 @@ select {
   font-size: 0;
 }
 
+/* the picture stays small, the area to tap is at least 24px */
+.flag::after {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+}
+
+.flag:last-child {
+  margin-right: 0;
+}
+
 .flag:hover {
-  box-shadow: 0 0 5px 2px #d0d0d0;
+  box-shadow: 0 0 5px 2px var(--color-flag-hover-glow);
 }
 
 .flag.active {
-  box-shadow: 0 0 5px 2px #3166ff;
+  box-shadow: 0 0 5px 2px var(--color-flag-active-glow);
 }
 
 /* ---- menu ---- */
@@ -172,10 +191,10 @@ select {
   display: inline;
   padding: 2px 14px 3px;
   margin-right: 5px;
-  margin-top: var(--tab-margin-top);
   margin-bottom: 2px;
   color: var(--color-tab-text);
   font-size: 18px;
+  white-space: nowrap;
   text-decoration: none;
   background-color: var(--color-tab-background);
   border: 1px solid var(--color-tab-border);
@@ -186,14 +205,15 @@ select {
     0 1px 4px transparent;
 }
 
-.desktop a:not(.logo):hover {
+.desktop a:not(.logo):hover,
+.desktop a:not(.logo):focus-visible {
   padding-bottom: 6px;
   margin-bottom: -1px;
   color: var(--color-tab-text-hover);
   border-color: var(--color-tab-active-border);
   box-shadow:
     inset 0 -3px 0 transparent,
-    0 1px 4px rgba(0, 0, 0, 0.1);
+    0 1px 4px var(--color-tab-hover-shadow);
 }
 
 .desktop a.active:not(.logo) {
@@ -203,7 +223,7 @@ select {
   border-color: var(--color-tab-active-border);
   box-shadow:
     inset 0 -3px 0 var(--color-accent),
-    0 2px 6px rgba(0, 0, 0, 0.2);
+    0 2px 6px var(--color-tab-active-shadow);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -233,11 +253,11 @@ select {
 
 .mobile .logo svg {
   position: absolute;
-  top: 90%;
+  top: 100%;
   left: 50%;
   margin-left: -12px;
-  fill: white;
-  stroke: black;
+  fill: var(--color-menu-arrow);
+  stroke: var(--color-menu-arrow-outline);
   stroke-width: 1.5;
   paint-order: stroke;
 }
@@ -252,9 +272,9 @@ select {
   padding: 5px 0;
   list-style: none;
   background-color: var(--color-menu-background);
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--color-menu-border);
   border-radius: var(--radius);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
+  box-shadow: 0 6px 12px var(--color-menu-shadow);
 }
 
 .dropdown a {
@@ -281,20 +301,28 @@ select {
 
 /* ---- smaller screens ---- */
 
+/* the ten tabs at full size need about 1210px */
+@media (max-width: 1279px) {
+  .desktop a:not(.logo) {
+    padding-inline: 8px;
+    margin-right: 3px;
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 991px) {
   .content {
     height: 68px;
-    padding-left: var(--title-padding-medium);
+    padding-left: 90px;
   }
 
-  .banner-picture,
-  .banner-person {
-    background-size: auto 90px;
+  .banner-picture {
+    --banner-height: 90px;
     top: 8px;
   }
 
   .banner-person {
-    left: 90px;
+    height: 90px;
   }
 
   .banner-background {
@@ -314,32 +342,26 @@ select {
 }
 
 @media (max-width: 768px) {
+  header {
+    --side-padding: 10px;
+  }
+
   .title {
-    font-size: 1.6em;
-  }
-
-  .desktop {
-    display: none;
-  }
-
-  .mobile {
-    display: block;
+    font-size: 1.45em;
   }
 
   .banner-person {
-    background-size: auto 80px;
-    top: 18px;
-    left: 80px;
+    height: 80px;
   }
 
   .content {
-    padding-left: var(--title-padding-small);
+    padding-left: 80px;
   }
 }
 
 @media (max-width: 600px) {
   header {
-    padding-top: 40px;
+    --side-padding: 5px;
   }
 
   .content {
@@ -348,8 +370,8 @@ select {
   }
 
   .banner-picture {
-    background-size: auto 70px;
-    top: 22px;
+    --banner-height: 70px;
+    top: 12px;
   }
 
   .banner-person {
@@ -358,6 +380,10 @@ select {
 
   .flag {
     margin: 0 1px;
+  }
+
+  .flag::after {
+    inset: -4px -1px;
   }
 
   .title {
@@ -377,27 +403,25 @@ select {
   .logo {
     width: 65px;
     height: 62px;
-    top: 22px;
+    top: 12px;
     left: 16px;
   }
 
   .dropdown {
     margin-top: 15px;
   }
+}
 
-  .theme-title {
+/* the tabs do not fit: the menu opens from the logo */
+@media (max-width: 1023px) {
+  .desktop {
     display: none;
   }
 
-  .languages {
-    width: 80px;
-    flex-wrap: wrap;
-    justify-content: space-around;
+  .mobile {
+    display: block;
   }
 
-}
-
-@media (max-width: 991px) {
   .dropdown li {
     height: 48px;
   }
@@ -410,12 +434,15 @@ select {
   }
 }
 
-@media (max-width: 380px) {
-  .title {
-    font-size: 1em;
+@media (max-width: 440px) {
+  /* a phone: the status text wraps, to leave room to the title */
+  .inventory .status {
+    max-width: 86px;
+    line-height: 1.25;
+    white-space: normal;
   }
 
-  /* a small phone: the counts stay, in two lines, and the "Inventory loaded" label goes (it was hiding the counts too) */
+  /* the counts stay, in two lines, and the "Inventory loaded" label goes (it was hiding the counts too) */
   .inventory .status .loaded-label {
     display: none;
   }
@@ -424,5 +451,23 @@ select {
     flex-direction: column;
     gap: 0;
     line-height: 1.25;
+  }
+}
+
+@media (max-width: 380px) {
+  .content {
+    padding-left: 82px;
+  }
+
+  .title {
+    font-size: 1em;
+  }
+
+  .inventory .login {
+    padding-inline: 8px;
+  }
+
+  .inventory .status {
+    max-width: 76px;
   }
 }

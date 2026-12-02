@@ -20,6 +20,8 @@ export interface OwnedUnit {
   nvPlus?: number;
   /** the NV copies at each EX level (EX0 to EX3); valid only while it adds up to `nv` (see `exCounts`) */
   exCopies?: number[];
+  /** how many of the `exCopies` of each level are NV+; valid only while it adds up to `nvPlus` (see `nvPlusExCounts`) */
+  nvPlusEx?: number[];
   /** the highest EX level of the NV copies */
   exRank?: number;
   tmrMoogles?: number[];
@@ -84,7 +86,8 @@ export class Inventory {
   readonly itemCount = computed(() => {
     const items = this.items();
     const enchantments = items.enchantments;
-    let count = Object.keys(items).length - 2; // `enchantments` and `visionCardsLevels` are not items
+    // only the counts are items: a save also has `version`, objects and lists the site does not use
+    let count = Object.entries(items).filter(([id, value]) => id !== 'version' && typeof value === 'number').length;
     for (const id of Object.keys(enchantments)) if (items[id]) count += enchantments[id].length;
     return count;
   });

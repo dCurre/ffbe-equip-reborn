@@ -7,14 +7,10 @@ button {
   height: 50px;
   padding: 0;
   cursor: pointer;
-  background-color: #052464;
+  background-color: var(--color-scroll-top-background);
   border: 0;
   border-radius: 50px;
   opacity: 0.5;
-}
-
-:host-context([data-theme='dark']) button {
-  background-color: #2a9fd6;
 }
 
 button:hover {
@@ -30,13 +26,19 @@ span {
   height: 0;
   margin: -12px 0 0 -8px;
   border: 8px solid transparent;
-  border-bottom-color: #ffffff;
+  border-bottom-color: var(--color-scroll-top-arrow);
 }
 
-/* a phone: above the round button of the filters (25px margin, 75px high) */
-@media (max-width: 991px) {
+/* a phone: above the round button of the page (25px margin, 75px high); the Esper board has it on touch tablets too */
+@media (max-width: 991px), (max-width: 1339px) and (pointer: coarse) and (hover: none) {
   button.raised {
     right: 37px;
     bottom: 110px;
+  }
+}
+
+@media (max-width: 991px) {
+  button.going-down {
+    visibility: hidden;
   }
 }

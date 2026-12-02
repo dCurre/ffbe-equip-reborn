@@ -6,7 +6,7 @@
   </button>
 </div>
 
-<app-modal [heading]="t.monsterAttackFormula" confirmLabel="OK" [(open)]="open" (confirmed)="apply()">
+<app-modal [heading]="t.monsterAttackFormula" [confirmLabel]="t.ok" [(open)]="open" (confirmed)="apply()">
   <input
     type="text"
     [placeholder]="t.enterMonsterDamageFormula"

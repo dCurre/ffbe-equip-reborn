@@ -1,10 +1,36 @@
 <app-page-content>
+  <app-search-bar
+    [ready]="ready()"
+    [failed]="failed()"
+    [failedText]="t.loadFailed"
+    [searched]="searched()"
+    (retry)="load()"
+  >
+    @if (ready()) {
+      <app-search-box
+        [initial]="state().searchText"
+        [placeholder]="t.enterSearchTextEg"
+        (search)="patch({ searchText: $event.toLocaleLowerCase() })"
+      />
+    }
+    @if (loggedIn()) {
+      <app-checkbox [checked]="state().onlyOwned" (checkedChange)="patch({ onlyOwned: $event })">
+        {{ t.onlyShowOwnedUnits }}
+      </app-checkbox>
+    }
+    <app-active-filters [filters]="filters()" (removed)="removeFilter($event)" (cleared)="clearFilters()" />
+  </app-search-bar>
+
   <div class="page">
     <div class="filters-column" [class.hidden-on-phone]="showingResults()">
       <app-tab-panel [tabs]="tabs()" [active]="tab()" (selected)="tab.set($event)">
         <div class="tab-content">
           @if (tab() === 'unit') {
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.rarity)"
+              [open]="folds.isOpen('rarity', true)"
+              (openChange)="folds.setOpen('rarity', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.rarity"
@@ -12,8 +38,7 @@
                 (cleared)="patch({ baseRarity: [], maxRarity: [] })"
               />
               <app-rarity-filter
-                [bases]="baseRarities"
-                [maxes]="maxRarities"
+                [pairs]="rarityPairs()"
                 [baseLabel]="t.base"
                 [maxLabel]="t.max"
                 [base]="state().baseRarity"
@@ -23,7 +48,11 @@
               />
             </app-panel>
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.role)"
+              [open]="folds.isOpen('role', state().roles.length > 0)"
+              (openChange)="folds.setOpen('role', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.role"
@@ -39,7 +68,19 @@
               />
             </app-panel>
 
-            <app-panel>
+            <app-chaining-panel
+              [skillFilter]="state().skillFilter"
+              (skillFilterChange)="setSkillFilter($event)"
+              [foldLabel]="t.showOrHide(chainingTitle)"
+              [open]="folds.isOpen('chain', state().skillFilter.chainFamily !== 'none')"
+              (openChange)="folds.setOpen('chain', $event)"
+            />
+
+            <app-panel
+              [foldLabel]="t.showOrHide(t.equipmentTypes)"
+              [open]="folds.isOpen('types', state().types.length > 0)"
+              (openChange)="folds.setOpen('types', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.equipmentTypes"
@@ -54,7 +95,11 @@
               />
             </app-panel>
 
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(t.gameSeries)"
+              [open]="folds.isOpen('series', state().series.length > 0)"
+              (openChange)="folds.setOpen('series', $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="t.gameSeries"
@@ -68,49 +113,18 @@
               />
             </app-panel>
           }
-          @if (tab() === 'support') {
-            <app-chaining-panel [skillFilter]="state().skillFilter" (skillFilterChange)="setSkillFilter($event)" />
-          }
           @for (panel of panelsOf(tab()); track panel.key) {
-            <app-panel>
+            <app-panel
+              [foldLabel]="t.showOrHide(panel.title)"
+              [open]="folds.isOpen(panel.key, $first || hasValues(panel))"
+              (openChange)="folds.setOpen(panel.key, $event)"
+            >
               <app-filter-heading
                 panelHeading
                 [title]="panel.title"
                 [clearable]="hasValues(panel)"
                 (cleared)="clearPanel(panel)"
-              >
-                @if (hasValues(panel)) {
-                  @if (panel.threshold !== undefined) {
-                    <label class="threshold">
-                      &#8805;
-                      <input
-                        type="number"
-                        min="0"
-                        max="300"
-                        [step]="panel.threshold"
-                        [value]="criteria(panel.key).threshold || ''"
-                        (input)="setThreshold(panel, $event)"
-                      />
-                    </label>
-                  }
-                  @if (showAreas(panel)) {
-                    <app-choice-group
-                      [choices]="[
-                        { value: 'SELF', label: 'Self' },
-                        { value: 'ST', label: 'ST' },
-                        { value: 'AOE', label: 'AOE' },
-                      ]"
-                      [selected]="criteria(panel.key).targetAreaTypes"
-                      (selectedChange)="setPanel(panel, { targetAreaTypes: [...$event] })"
-                    />
-                  }
-                  <app-choice-group
-                    [choices]="panel.skillTypes"
-                    [selected]="criteria(panel.key).skillTypes"
-                    (selectedChange)="setPanel(panel, { skillTypes: [...$event] })"
-                  />
-                }
-              </app-filter-heading>
+              />
               <app-choice-group
                 [choices]="panel.choices"
                 [iconType]="panel.iconType"
@@ -125,47 +139,92 @@
                   (selectedChange)="setCriteria(second.key, { values: [...$event] })"
                 />
               }
+              <!-- under the pictures: what appears never moves the button just clicked -->
+              @if (hasValues(panel)) {
+                <div class="options">
+                  @if (panel.threshold !== undefined) {
+                    <label class="row threshold">
+                      <span class="row-name">{{ t.atLeast }}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="300"
+                        [attr.aria-label]="t.minimumValue"
+                        [step]="panel.threshold"
+                        [value]="criteria(panel.key).threshold || ''"
+                        (input)="setThreshold(panel, $event)"
+                      />
+                    </label>
+                  }
+                  @if (showAreas(panel)) {
+                    <div class="row">
+                      <span class="row-name">{{ t.target }}</span>
+                      <app-choice-group
+                        [choices]="[
+                          { value: 'SELF', label: t.self },
+                          { value: 'ST', label: 'ST' },
+                          { value: 'AOE', label: 'AOE' },
+                        ]"
+                        [selected]="criteria(panel.key).targetAreaTypes"
+                        (selectedChange)="setPanel(panel, { targetAreaTypes: [...$event] })"
+                      />
+                    </div>
+                  }
+                  <div class="row">
+                    <span class="row-name">{{ t.foundIn }}</span>
+                    <app-choice-group
+                      [choices]="panel.skillTypes"
+                      [selected]="criteria(panel.key).skillTypes"
+                      (selectedChange)="setPanel(panel, { skillTypes: [...$event] })"
+                    />
+                  </div>
+                </div>
+              }
             </app-panel>
           }
         </div>
       </app-tab-panel>
     </div>
 
-    <div class="results-column">
-      <app-panel [class.filters-view]="!showingResults()">
-        <div panelHeading class="top">
-          @if (ready()) {
-            <app-search-box
-              [initial]="state().searchText"
-              [placeholder]="t.enterSearchTextEg"
-              (search)="patch({ searchText: $event.toLocaleLowerCase() })"
-            />
-          }
-          <app-active-filters [filters]="filters()" (removed)="removeFilter($event)" (cleared)="clearFilters()" />
-          <app-results-heading [count]="results().length" [filtered]="searched()">
-            @if (loggedIn()) {
-              <app-checkbox [checked]="state().onlyOwned" (checkedChange)="patch({ onlyOwned: $event })">
-                {{ t.onlyShowOwnedUnits }}
-              </app-checkbox>
-            }
-          </app-results-heading>
-        </div>
-        <div #resultsBox class="results">
-          @for (result of visible(); track result.unit.id) {
-            <app-unit-result
+    <div class="results-column" [class.hidden-on-phone]="!showingResults()">
+      <app-results-heading [count]="results().length" [filtered]="searched()" />
+      <div #resultsBox>
+        @if (selected(); as result) {
+          <app-split-view [opened]="opened()" [style.--columns]="columns().length" (back)="picked.set(undefined)">
+            <div list>
+              <app-unit-list
+                [results]="visible()"
+                [state]="state()"
+                [columns]="columns()"
+                [sortedBy]="sortedBy()"
+                [selected]="result.unit.id"
+                (picked)="pick($event)"
+                (sort)="toggleSort($event)"
+              />
+              <div #end class="end"></div>
+            </div>
+            <app-unit-detail
               [result]="result"
               [state]="state()"
               [itemsById]="itemsById()"
+              [(tab)]="detailTab"
               (toggleSkills)="toggleAllSkills(result.unit.id)"
             />
-          }
-          <div #end class="end"></div>
-        </div>
-      </app-panel>
+          </app-split-view>
+        }
+        @if (ready() && searched() && !results().length) {
+          <div class="no-result">
+            <p>{{ t.noUnit }}</p>
+            <button app-button type="button" (click)="clearFilters(); clearSearch()">{{ t.clearAll }}</button>
+          </div>
+        }
+      </div>
     </div>
   </div>
-
-  <app-site-footer />
 </app-page-content>
 
-<app-results-switch [(showingResults)]="showingResults" />
+<app-results-bar
+  [(showingResults)]="showingResults"
+  [count]="searched() && ready() ? results().length : undefined"
+  [filters]="filters().length"
+/>

@@ -1,5 +1,6 @@
-/* the half column in the middle of the page */
+/* one column in the middle of the page, no wider than a line that is comfortable to read */
 app-page-column {
+  max-width: 600px;
   margin: 0 auto;
 }
 
@@ -31,7 +32,7 @@ a:focus {
   text-decoration: none;
 }
 
-/* a phone: one under the other, as wide as the panel, tall enough for a finger */
+/* a phone: one under the other, as wide as the panel */
 @media (max-width: 600px) {
   .actions {
     flex-direction: column;
@@ -39,6 +40,12 @@ a:focus {
 
   a {
     justify-content: center;
+  }
+}
+
+/* tall enough for a finger, also on a tablet or a phone held sideways */
+@media (max-width: 600px), (pointer: coarse) {
+  a {
     min-height: 44px;
   }
 }

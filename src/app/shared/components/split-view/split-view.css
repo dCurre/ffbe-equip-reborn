@@ -1,0 +1,93 @@
+/* the list and the detail of the one picked beside it, which stays on screen while the list scrolls */
+:host {
+  display: block;
+  container-type: inline-size;
+  margin-top: 12px;
+}
+
+.split {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+/* list and detail each scroll on their own, within the screen */
+.list,
+.detail {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+/* the list gives up room before the detail goes under the width its skills need, down to names still readable */
+.list {
+  flex: 0 1 calc(300px + var(--columns) * 80px);
+  min-width: calc(220px + var(--columns) * 80px);
+}
+
+.detail {
+  flex: 1 1 400px;
+}
+
+.back {
+  display: none;
+  margin-bottom: 8px;
+}
+
+/* no room for both: the list, or the unit picked in it */
+@container (max-width: 899px) {
+  :host(:not(.compact)) .split {
+    display: block;
+  }
+
+  :host(:not(.compact)) .split:not(.opened) .detail,
+  :host(:not(.compact)) .split.opened .list {
+    display: none;
+  }
+
+  :host(:not(.compact)) .list,
+  :host(:not(.compact)) .detail {
+    position: static;
+    min-width: 0;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  :host(:not(.compact)) .back {
+    display: inline-block;
+  }
+}
+
+/* `class="compact"`: a short detail (an item) stays beside the list down to a narrower width */
+@container (max-width: 699px) {
+  .split {
+    display: block;
+  }
+
+  .split:not(.opened) .detail,
+  .split.opened .list {
+    display: none;
+  }
+
+  .list,
+  .detail {
+    position: static;
+    min-width: 0;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .back {
+    display: inline-block;
+  }
+}
+
+/* fingers: a back button tall enough to tap */
+@media (pointer: coarse) {
+  .back {
+    min-height: 44px;
+  }
+}

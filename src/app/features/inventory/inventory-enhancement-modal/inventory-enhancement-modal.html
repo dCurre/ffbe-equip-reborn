@@ -3,7 +3,7 @@
     <button app-button modalFooter type="button" class="danger" (click)="cleared.emit()">{{ t.clearAll }}</button>
   }
   @if (line(); as current) {
-    <div class="enhancing-title item">
+    <div class="enhancing-title">
       <app-item-summary [item]="current.item" [enchantments]="enchantments()" />
     </div>
     <app-enhancement-picker

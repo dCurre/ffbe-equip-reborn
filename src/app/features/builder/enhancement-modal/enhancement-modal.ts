@@ -4,6 +4,7 @@ import { ItemSummary } from '../../../game/components/item-summary/item-summary'
 import { Modal } from '../../../shared/components/modal/modal';
 import type { GameData } from '../shared/game-data';
 import type { ItemActions } from '../shared/item-actions';
+import { STRINGS } from '../../../strings/en';
 
 /** Picks the enhancements of an item, or of the default weapon. */
 @Component({
@@ -13,6 +14,7 @@ import type { ItemActions } from '../shared/item-actions';
   styleUrl: './enhancement-modal.css',
 })
 export class EnhancementModal {
+  protected readonly t = STRINGS.enhancementModal;
   readonly items = input.required<ItemActions>();
   readonly game = input.required<GameData>();
 }

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { killerList } from '../../../../core/constants/base-lists';
 import { ValueGroup } from '../value-group/value-group';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -24,6 +24,9 @@ interface Group {
 })
 export class KillerList {
   protected readonly t = STRINGS.killerList;
+  protected readonly races = killerList.length;
+  /** a group with every race says so instead of showing their pictures */
+  readonly nameAllRaces = input(false, { transform: booleanAttribute });
   readonly killers = input<readonly KillerEntry[] | undefined>();
   /** the races to highlight (a search): the groups with one of them are marked `selected` */
   readonly selected = input<{ physical: readonly string[]; magical: readonly string[] } | undefined>();

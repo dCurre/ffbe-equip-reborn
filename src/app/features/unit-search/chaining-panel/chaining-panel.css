@@ -9,17 +9,25 @@
   font-weight: normal;
 }
 
-.line .title {
-  width: 110px;
-}
-
 app-choice-group {
   margin: 4px;
 }
 
-/* the many families wrap onto more lines, in line with the rows under them */
+/* the many families wrap onto more lines */
 .line app-choice-group {
   flex: 1;
   min-width: 0;
   margin: 0;
+}
+
+.options app-choice-group {
+  margin: 0;
+}
+
+.multicast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  width: 100%;
 }

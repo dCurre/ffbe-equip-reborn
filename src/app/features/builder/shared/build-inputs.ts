@@ -120,7 +120,6 @@ export function readItemOptions(s: BuilderState, storage: DataStorage, inventory
   storage.itemInventory = inventory.status() === 'loaded' ? inventory.items() : null;
   storage.exludeEventEquipment = s.excludeEvent();
   storage.excludeTMR5 = s.excludeTmr5();
-  storage.excludeNotReleasedYet = s.excludeNotReleased();
   storage.excludePremium = s.excludePremium();
   storage.excludeSTMR = s.excludeStmr();
   storage.includeTMROfOwnedUnits = s.includeTmrOfOwnedUnits();

@@ -6,7 +6,19 @@ import { Alert } from '../../../shared/components/alert/alert';
 import { Modal } from '../../../shared/components/modal/modal';
 import { ExLevel } from '../../../shared/components/ex-level/ex-level';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
-import { applyEdit, copiesByRarity, copyKey, GameUnit, maxTrust, num, parseMoogles, RarityCopies, removeLostTrust, UnitEdit, unlockedTrust } from '../unit-model';
+import {
+  applyEdit,
+  copiesByRarity,
+  copyKey,
+  GameUnit,
+  maxTrust,
+  num,
+  parseMoogles,
+  RarityCopies,
+  removeLostTrust,
+  UnitEdit,
+  unlockedTrust,
+} from '../unit-model';
 import { STRINGS } from '../../../strings/en';
 
 /** Edits what the user owns of one unit: the copies, the TMR / STMR owned, the NV extras and the TMR moogles. */
@@ -53,8 +65,8 @@ export class UnitEditModal {
       base: {},
       sevenStar: mine.sevenStar ?? 0,
       nv: mine.nv ?? 0,
-      nvPlus: mine.nvPlus ?? 0,
       ex: [0, 0, 0, 0],
+      nvPlusEx: [0, 0, 0, 0],
       fragments: unit.fragmentId ? (this.inventory.consumables()[unit.fragmentId] ?? 0) : 0,
       tmrMoogles: (mine.tmrMoogles ?? []).join(', '),
     };
@@ -67,7 +79,7 @@ export class UnitEditModal {
     const unit = this.unit()!;
     const moogles = parseMoogles(this.edit.tmrMoogles);
     if (!moogles) {
-      this.error.set('Wrong value for the TMR Moogles: use numbers separated by commas');
+      this.error.set(STRINGS.unitEditModal.wrongTmrMoogles);
       return;
     }
     const values: UnitEdit = {
@@ -103,20 +115,30 @@ export class UnitEditModal {
   }
 
   /** The copies typed at each rarity as the counts the inventory keeps. */
-  private copiesEdit(): Pick<UnitEdit, 'number' | 'base' | 'sevenStar' | 'nv' | 'nvPlus' | 'ex'> {
+  private copiesEdit(): Pick<UnitEdit, 'number' | 'base' | 'sevenStar' | 'nv' | 'ex' | 'nvPlusEx'> {
     const base: Record<string, number> = {};
     const ex = [0, 0, 0, 0];
+    const nvPlusEx = [0, 0, 0, 0];
     let number = 0;
     for (const { rarity, key, ex: level } of this.rarities) {
       const count = num(this.copies[key] ?? 0);
-      if (level !== undefined) ex[level] = count;
-      else if (count && rarity !== '7' && rarity !== 'NV+') {
+      if (level !== undefined) {
+        ex[level] += count;
+        if (rarity === 'NV+') nvPlusEx[level] = count;
+      } else if (count && rarity !== '7') {
         base[rarity] = count;
         number += count;
       }
     }
     const nv = ex.reduce((sum, n) => sum + n, 0);
-    return { number, base, sevenStar: num(this.copies['7'] ?? 0), nv, nvPlus: Math.min(num(this.copies['NV+'] ?? 0), nv), ex };
+    return {
+      number,
+      base,
+      sevenStar: num(this.copies['7'] ?? 0),
+      nv,
+      ex,
+      nvPlusEx,
+    };
   }
 
   /** Which fields the dialog shows. */
@@ -145,5 +167,5 @@ export class UnitEditModal {
 }
 
 function emptyEdit(): UnitEdit {
-  return { number: 0, base: {}, sevenStar: 0, nv: 0, nvPlus: 0, ex: [0, 0, 0, 0], fragments: 0, tmrMoogles: '' };
+  return { number: 0, base: {}, sevenStar: 0, nv: 0, ex: [0, 0, 0, 0], nvPlusEx: [0, 0, 0, 0], fragments: 0, tmrMoogles: '' };
 }

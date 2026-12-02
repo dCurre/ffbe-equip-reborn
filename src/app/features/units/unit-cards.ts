@@ -103,10 +103,13 @@ export function rarityGroups(units: readonly GameUnit[], card: (unit: GameUnit) 
   const groups: Group[] = [];
   for (const unit of sortByRarity(units)) {
     const max = unit.max_rarity;
-    const id = `rarity-${unit.min_rarity}-of-${max}`;
+    // only a unit born NV can reach NV+: those have their own heading
+    const id = `rarity-${unit.min_rarity}-of-${max}${unit.nvPlus ? '-plus' : ''}`;
     let group = groups[groups.length - 1];
     if (group?.id !== id) {
-      group = { id, title: id, rarity: rarityParts(unit.min_rarity, max), cards: [] };
+      const rarity = rarityParts(unit.min_rarity, max);
+      if (unit.nvPlus && rarity.icon === 'crystal-NV') rarity.icon = 'crystal-NVPlus';
+      group = { id, title: id, rarity, cards: [] };
       groups.push(group);
     }
     group.cards.push(card(unit));

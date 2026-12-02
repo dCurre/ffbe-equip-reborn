@@ -1,3 +1,9 @@
-<app-modal [heading]="heading()" confirmLabel="Copy" closeLabel="Close" [(open)]="open" (confirmed)="copy.emit()">
+<app-modal
+  [heading]="heading()"
+  [confirmLabel]="t.copy"
+  [closeLabel]="t.close"
+  [(open)]="open"
+  (confirmed)="copy.emit()"
+>
   <textarea readonly [rows]="rows()" [value]="text()" (focus)="select($event)"></textarea>
 </app-modal>

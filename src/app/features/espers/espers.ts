@@ -1,9 +1,9 @@
-import { Component, computed, HostListener, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, signal, untracked, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ShareLinkState } from '../../shared/state/share-link-state';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { baseStats } from '../../../core/constants/base-lists';
 import { PageContent } from '../../layout/page-content/page-content';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { showLoadError, showSaveError } from '../../shared/helpers/drive-errors';
 import { PageChrome } from '../../shared/services/page-chrome';
 import { ServerContext } from '../../shared/services/server-context';
@@ -41,8 +41,8 @@ const SAVE_DELAY_MS = 3000;
 const STATS = baseStats as Stat[];
 
 /**
- * The Esper page: the table of the owned Espers and, for each Esper, its rarity, level and training board. Opened from a
- * shared link (`#...`) it shows that one Esper only.
+ * The Esper page: the table of the owned Espers and, for each Esper, its rarity, level and training board; the `esper`
+ * parameter of the link says which one is open. Opened from a shared link (`#...`) it shows that one Esper only.
  */
 @Component({
   selector: 'app-espers',
@@ -52,7 +52,6 @@ const STATS = baseStats as Stat[];
     EsperHeader,
     EsperGrid,
     PageContent,
-    SiteFooter,
     Button,
     Icon,
     LoadStatus,
@@ -65,6 +64,8 @@ const STATS = baseStats as Stat[];
 export class Espers {
   protected readonly t = STRINGS.espers;
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap);
   private readonly staticData = inject(StaticData);
   private readonly userData = inject(UserData);
   private readonly serverContext = inject(ServerContext);
@@ -77,8 +78,13 @@ export class Espers {
   protected readonly ready = signal(false);
   protected readonly linkMode = signal(false);
   protected readonly logged = signal(false);
+  /** the Esper of a shared link, which the URL parameter does not change */
+  private readonly linkTab = signal<string | null>(null);
   /** The current tab: `ALL` or the name of an Esper. */
-  protected readonly tab = signal('ALL');
+  protected readonly tab = computed(() => {
+    const name = this.linkTab() ?? this.params()?.get('esper');
+    return this.espers().find((e) => e.name === name)?.name ?? 'ALL';
+  });
   protected readonly sort = signal<{ column: Column; descending: boolean }>({ column: 'index', descending: false });
   protected readonly gridView = signal(false);
   protected readonly spFixedVisible = signal(false);
@@ -138,6 +144,15 @@ export class Espers {
 
   constructor() {
     this.start();
+    // also when the browser goes back or forward: the new tab starts from the top, out of the full screen board
+    effect(() => {
+      this.tab();
+      untracked(() => {
+        window.scrollTo(0, 0);
+        this.gridView.set(false);
+        this.board()?.forgetScroll();
+      });
+    });
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -188,7 +203,7 @@ export class Espers {
     else if (!this.logged()) owned = this.demoEspers();
 
     this.ownedMap.set(owned);
-    this.tab.set(linkMode ? (Object.keys(owned)[0] ?? 'ALL') : 'ALL');
+    if (linkMode) this.linkTab.set(Object.keys(owned)[0] ?? 'ALL');
     this.ready.set(true);
   }
 
@@ -231,9 +246,11 @@ export class Espers {
   }
 
   protected showTab(name: string): void {
-    window.scrollTo(0, 0);
-    this.board()?.close();
-    this.tab.set(name);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { esper: name === 'ALL' ? null : name },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected setRarity(value: string): void {
@@ -294,12 +311,6 @@ export class Espers {
 
   private async save(): Promise<void> {
     clearTimeout(this.saveTimer);
-    if (
-      this.ownedCount() === 0 &&
-      !confirm("You're trying to save empty espers. Are you sure you want to erase your espers ?")
-    ) {
-      return;
-    }
     this.saveNeeded = false;
     try {
       await this.userData.write('espers', this.owned());

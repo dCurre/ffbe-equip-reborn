@@ -29,7 +29,6 @@
       <app-checkbox [(checked)]="s.excludePremium">{{ t.excludePremiumEquipment }}</app-checkbox>
       <app-checkbox [(checked)]="s.excludeTmr5">{{ t.exclude5Tmr }}</app-checkbox>
       <app-checkbox [(checked)]="s.excludeStmr">{{ t.excludeStmr }}</app-checkbox>
-      <app-checkbox [(checked)]="s.excludeNotReleased">{{ t.excludeNotReleasedYet }}</app-checkbox>
     } @else if (s.source() !== 'shop') {
       @if (hasOwnedUnits()) {
         <app-checkbox [(checked)]="s.includeTmrOfOwnedUnits">{{ t.includeTmrOfOwned }}</app-checkbox>

@@ -1,0 +1,125 @@
+/* a list of results to pick from (`app-unit-list`, `app-item-list`): a row is a button, its values are cells at the right */
+
+:host {
+  display: block;
+  overflow: hidden;
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+}
+
+/* the name takes the room left, each value a column as wide as the others */
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: 72px;
+  grid-auto-flow: column;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 10px;
+}
+
+.row {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row[aria-pressed='true'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  background-color: var(--color-result-selected);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.entry {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.entry img {
+  flex: none;
+  width: 56px;
+  height: 38px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 0;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-match-text);
+  background-color: var(--color-match-background);
+  border-radius: 4px;
+}
+
+.cell strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell small {
+  font-size: 12px;
+}
+
+/* a phone: narrower values and picture, so the name keeps room (on two lines when long) */
+@container (max-width: 479px) {
+  .line {
+    grid-auto-columns: 60px;
+    gap: 6px;
+  }
+
+  .entry {
+    gap: 8px;
+  }
+
+  .entry img {
+    width: 40px;
+  }
+
+  .name {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}

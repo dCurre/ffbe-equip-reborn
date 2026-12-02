@@ -1,12 +1,10 @@
-<header [style]="bannerPadding()">
+<header>
   <div class="top-buttons">
-    <label class="theme">
-      <span class="theme-title">{{ t.theme }}</span>
-      <select [value]="theme.current()" (change)="chooseTheme($event)">
-        <option value="light">{{ t.light }}</option>
-        <option value="dark">{{ t.dark }}</option>
-      </select>
-    </label>
+    <select [attr.aria-label]="t.theme" (change)="chooseTheme($event)">
+      @for (option of themes; track option.name) {
+        <option [value]="option.name" [selected]="option.name === theme.current()">{{ option.label }}</option>
+      }
+    </select>
     <div class="languages" role="group" [attr.aria-label]="t.language">
       @for (language of languages; track language) {
         <button
@@ -25,22 +23,18 @@
   </div>
 
   <div class="content">
+    <!-- width and height only hold the place until the picture arrives: then its own width counts -->
+    <!-- lazy: a phone hides it and so does not download it -->
+    <img
+      class="banner-person"
+      loading="lazy"
+      [src]="'img/banner/' + banner() + '.png'"
+      alt=""
+      width="320"
+      height="160"
+    />
     <h1 class="title">{{ title() }}</h1>
     <div class="inventory" role="group" [attr.aria-label]="t.inventory">
-      @if (loggedIn()) {
-        <button
-          app-button
-          type="button"
-          class="logout"
-          [title]="t.logout"
-          [attr.aria-label]="t.logout"
-          (click)="logout()"
-        >
-          <app-icon name="logout" />
-        </button>
-      } @else {
-        <button app-button type="button" class="login" (click)="openLoginDialog()">{{ t.logIn }}</button>
-      }
       <div class="status">
         @switch (inventory.status()) {
           @case ('loaded') {
@@ -58,6 +52,20 @@
           }
         }
       </div>
+      @if (loggedIn()) {
+        <button
+          app-button
+          type="button"
+          class="logout"
+          [title]="t.logout"
+          [attr.aria-label]="t.logout"
+          (click)="logout()"
+        >
+          <app-icon name="logout" />
+        </button>
+      } @else {
+        <button app-button type="button" class="login" (click)="openLoginDialog()">{{ t.logIn }}</button>
+      }
     </div>
   </div>
 
@@ -111,11 +119,10 @@
   </nav>
 
   <div class="banner-background"></div>
-  <div class="banner-picture" [style.background-image]="bannerBlankImage()"></div>
-  <div class="banner-person" [style.background-image]="bannerPersonImage()"></div>
+  <div class="banner-picture"><app-icon class="logo-picture" name="logo" size="100%" /></div>
 </header>
 
-<app-modal [heading]="t.googleAuthentication" confirmLabel="Continue" [(open)]="loginOpen" (confirmed)="login()">
+<app-modal [heading]="t.googleAuthentication" [confirmLabel]="t.continue" [(open)]="loginOpen" (confirmed)="login()">
   <p>{{ t.aGoogleLoginWindow }}</p>
   <p>
     {{ t.yourDataIsStored }}

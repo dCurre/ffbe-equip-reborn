@@ -1,0 +1,71 @@
+/* over the styles of the result details (`result-detail.css`) */
+:host {
+  display: block;
+}
+
+/* the picture, then the name, stats and values */
+.head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+app-item-name {
+  font-size: 18px;
+}
+
+/* the count owned is not a match: no colour of its own */
+.values .owned {
+  color: inherit;
+  background-color: var(--color-panel-heading);
+}
+
+.values .owned.none {
+  opacity: 0.6;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+app-item-special.empty {
+  display: none;
+}
+
+/* the unit-exclusive bonus, set apart from what every unit gets */
+.exclusiveBonus {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 8px 10px;
+  border-left: 3px solid var(--color-accent);
+}
+
+.exclusiveBonus .groupName {
+  margin-top: 0;
+  color: var(--color-on-accent);
+  background-color: var(--color-primary);
+}
+
+.exclusiveBonus .who {
+  font-weight: bold;
+}
+
+.exclusiveBonus .stats {
+  font-size: 0.9em;
+  text-transform: uppercase;
+}

@@ -1,0 +1,9 @@
+<div class="split" [class.opened]="opened()">
+  <div #listBox class="list"><ng-content select="[list]" /></div>
+  <div class="detail">
+    <button app-button type="button" class="back" (click)="goBack()">
+      <app-icon name="chevron-left" /> {{ t.backToList }}
+    </button>
+    <ng-content />
+  </div>
+</div>

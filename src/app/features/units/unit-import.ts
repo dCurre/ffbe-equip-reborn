@@ -1,6 +1,7 @@
 import { isNV } from '../../../core/constants/unit-restrictions';
 import { OwnedUnits } from '../../shared/services/inventory';
 import { GameUnit, TrustItem, withVersionForms } from './unit-model';
+import { STRINGS } from '../../strings/en';
 
 /** A unit of the file exported from the game (see the "FFBE sync" instructions). */
 export interface ImportedUnit {
@@ -149,9 +150,7 @@ export function importUnits(file: ImportedUnit[], context: ImportContext): Impor
       const { id } = unit;
       const copy = read(id);
       if (!copy) {
-        messages.push(
-          `unknown unit id : ${unit.id}. FFBE Equip Reborn data probably was not updated yet. Ignoring this unit.`,
-        );
+        messages.push(STRINGS.units.unknownUnit(unit.id));
         continue;
       }
       const { base, kind } = copy;
@@ -161,11 +160,15 @@ export function importUnits(file: ImportedUnit[], context: ImportContext): Impor
       if (unit.tmr < 1000) mine.farmable++;
       if (kind === 'nv' || kind === 'nvPlus') {
         mine.nv = (mine.nv ?? 0) + 1;
-        if (kind === 'nvPlus') mine.nvPlus = (mine.nvPlus ?? 0) + 1;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
         const ex = Math.min(3, Math.max(0, unit.exRank ?? 0)); // the EX level of each awakened copy
         mine.exCopies ??= [0, 0, 0, 0];
         mine.exCopies[ex]++;
+        if (kind === 'nvPlus') {
+          mine.nvPlus = (mine.nvPlus ?? 0) + 1;
+          mine.nvPlusEx ??= [0, 0, 0, 0];
+          mine.nvPlusEx[ex]++;
+        }
         mine.exRank = Math.max(mine.exRank, ex);
       } else if (kind === 'sevenStar') {
         mine.sevenStar!++;

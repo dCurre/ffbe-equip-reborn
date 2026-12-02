@@ -14,7 +14,7 @@
 .build-button.running {
   position: relative;
   z-index: 110;
-  box-shadow: 0 0 5px 5px #fff;
+  box-shadow: 0 0 5px 5px var(--color-running-glow);
 }
 
 /* as the old page: the percentage centered over the whole bar, green while it runs and sky blue when it is done */
@@ -76,7 +76,7 @@
 }
 
 .slot-line.enhanced ::ng-deep .itemName {
-  color: brown;
+  color: var(--color-enhanced-slot-text);
 }
 
 /* the buttons of an item as the old page: faint until the pointer is over them, the pin green when it is pinned */
@@ -99,7 +99,7 @@
 }
 
 .slot-line .actions .pinned {
-  color: limegreen;
+  color: var(--color-pinned);
   opacity: 1;
 }
 
@@ -108,7 +108,7 @@
 }
 
 .slot-line .actions .exclude:hover {
-  color: red;
+  color: var(--color-danger);
 }
 
 /* the dwarf of the enhancements: gray until the pointer is over it */

@@ -63,7 +63,12 @@ const unlockedBySkill = (skillId: SkillId, effects: SkillEntry[], name: string):
   for (const { effect } of effects) {
     const gain = effect?.gainSkills;
     if (!gain?.skills.map((s) => s.id).includes(skillId)) continue;
-    lines.push(`Unlocked by ${name} for ${gain.turns === 0 ? 'current turn' : `${gain.turns} turn(s)`}`);
+    lines.push(
+      STRINGS.unitSkillModel.unlockedBy(
+        name,
+        gain.turns === 0 ? STRINGS.unitSkillModel.currentTurn : STRINGS.unitSkillModel.turnCount(gain.turns!),
+      ),
+    );
   }
   return lines;
 };
@@ -85,8 +90,8 @@ export function unlockLines(skillId: SkillId, unlockers: SkillId[], unit: SkillU
     }
     for (const skill of unit.passives.filter((s) => s.id === id)) {
       for (const { effect } of skill.effects) {
-        if (effect?.autoCastedSkill?.id === skillId) lines.push(`Autocasted at start of battle by ${skill.name}`);
-        if (effect?.replaceNormalAttack?.id === skillId) lines.push('Replace normal attack');
+        if (effect?.autoCastedSkill?.id === skillId) lines.push(STRINGS.unitSkillModel.autocastedBy(skill.name));
+        if (effect?.replaceNormalAttack?.id === skillId) lines.push(STRINGS.unitSkillModel.replaceNormalAttack);
       }
     }
   }
@@ -97,21 +102,33 @@ export function ifUsedAfter(skills: SkillRef[], unit: SkillUnit): string {
   const own = [...unit.actives, ...unit.magics];
   // the ids are numbers here and strings in the lists of the unit; a skill the unit does not list has the name of the reference
   const names = skills.map(({ id, name }) => own.find((skill) => skill.id === String(id))?.name ?? name);
-  return `If used after ${[...new Set(names)].join(', ')}`;
+  return STRINGS.unitSkillModel.ifUsedAfter([...new Set(names)].join(', '));
 }
 
 const TARGETS: Record<string, Record<string, string>> = {
-  SELF: { '': ' to self' },
-  ENEMY: { ST: ' to one enemy', AOE: ' to all enemies', RND: ' to one random enemy' },
-  ALLY: { ST: ' to one ally', AOE: ' to all allies', RND: ' to one random ally' },
-  ALLY_BUT_SELF: { ST: ' to one ally but self', AOE: ' to all allies but self', RND: ' to one random ally but self' },
-  ANY: { ST: ' to one target', AOE: ' to all allies or enemies' },
+  SELF: { '': STRINGS.unitSkillModel.toSelf },
+  ENEMY: {
+    ST: STRINGS.unitSkillModel.toOneEnemy,
+    AOE: STRINGS.unitSkillModel.toAllEnemies,
+    RND: STRINGS.unitSkillModel.toOneRandomEnemy,
+  },
+  ALLY: {
+    ST: STRINGS.unitSkillModel.toOneAlly,
+    AOE: STRINGS.unitSkillModel.toAllAllies,
+    RND: STRINGS.unitSkillModel.toOneRandomAlly,
+  },
+  ALLY_BUT_SELF: {
+    ST: STRINGS.unitSkillModel.toOneAllyButSelf,
+    AOE: STRINGS.unitSkillModel.toAllAlliesButSelf,
+    RND: STRINGS.unitSkillModel.toOneRandomAllyButSelf,
+  },
+  ANY: { ST: STRINGS.unitSkillModel.toOneTarget, AOE: STRINGS.unitSkillModel.toAllAlliesOrEnemies },
 };
 
 export function turnsAndTargets(effect: Effect): string {
   const target = TARGETS[effect.target ?? ''];
   return (
-    (effect.turns ? ` for ${effect.turns} turns` : '') +
+    (effect.turns ? STRINGS.unitSkillModel.forTurns(effect.turns) : '') +
     (target ? (effect.target === 'SELF' ? target[''] : (target[effect.area!] ?? '')) : '')
   );
 }

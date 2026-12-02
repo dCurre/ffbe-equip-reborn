@@ -1,4 +1,4 @@
-<app-modal [heading]="'Awaken ' + (unit()?.name ?? '')" [(open)]="open">
+<app-modal [heading]="t.awaken(unit()?.name ?? '')" [(open)]="open">
   <p>{{ t.howToAwaken }}</p>
   <div class="modal-choices">
     <button app-button type="button" (click)="chosen.emit(2)">{{ t.awakenUsing2Units }}</button>

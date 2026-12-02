@@ -1,34 +1,15 @@
-<div [class]="'unit ' + card().classes">
-  @if (!readOnly() && card().owned) {
-    <button
-      app-button
-      type="button"
-      class="action-button favourite"
-      [class.on]="card().favourite"
-      [attr.aria-pressed]="card().favourite"
-      [attr.aria-label]="t.markAsFavourite"
-      [title]="t.markAsFavourite"
-      (click)="favourite.emit()"
-    >
-      <app-icon [name]="card().favourite ? 'favourite' : 'favourite-empty'" />
-    </button>
-  }
-  @if (!readOnly()) {
-    <button app-button type="button" class="action-button edit" [title]="t.editUnitValues" (click)="edit.emit()">
-      <app-icon name="edit" />
-    </button>
-  }
-  <div class="avatar">
-    <img class="unit-image" [src]="card().image" loading="lazy" width="56" height="56" alt="" />
-    @if (card().rarity.icon) {
-      @if (card().unit.nvPlus && card().rarity.icon === 'crystal-NV') {
-        <app-icon class="avatar-tag" name="crystal-NVPlus" width="30" />
-      } @else {
-        <app-icon class="avatar-tag" [name]="card().rarity.icon!" />
+<div class="collection-card" [class]="'unit ' + card().classes">
+  <div class="head">
+    <div class="avatar">
+      <img class="unit-image" [src]="card().image" loading="lazy" width="56" height="56" alt="" />
+      @if (card().rarity.icon) {
+        @if (card().unit.nvPlus && card().rarity.icon === 'crystal-NV') {
+          <app-icon class="avatar-tag" name="crystal-NVPlus" width="30" />
+        } @else {
+          <app-icon class="avatar-tag" [name]="card().rarity.icon!" />
+        }
       }
-    }
-  </div>
-  <div class="main">
+    </div>
     <div class="unit-name">
       @if (tab() === 'tmr') {
         <app-wiki-link [name]="card().name" />
@@ -39,36 +20,50 @@
         <span class="time" [title]="t.timeLimitedUnit"><app-icon name="timer" /></span>
       }
     </div>
-    <div class="roles">
-      @for (role of roles(); track role.name) {
-        <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="22" />
+    @if (!readOnly()) {
+      <div class="corner">
+        @if (card().owned) {
+          <button
+            app-button
+            type="button"
+            class="action-button favourite"
+            [class.on]="card().favourite"
+            [attr.aria-pressed]="card().favourite"
+            [attr.aria-label]="t.markAsFavourite"
+            [title]="t.markAsFavourite"
+            (click)="favourite.emit()"
+          >
+            <app-icon [name]="card().favourite ? 'favourite' : 'favourite-empty'" />
+          </button>
+        }
+        <button app-button type="button" class="action-button edit" [title]="t.editUnitValues" (click)="edit.emit()">
+          <app-icon name="edit" />
+        </button>
+      </div>
+    }
+    <div class="meta">
+      <div class="roles">
+        @for (role of roles(); track role.name) {
+          <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="22" />
+        }
+      </div>
+      @if (card().rarity.filled) {
+        <div class="rarity"><app-rarity-stars [rarity]="'' + card().rarity.filled" [max]="card().rarity.total" [size]="14" /></div>
       }
     </div>
-    @if (card().rarity.filled) {
-      <div class="rarity"><app-rarity-stars [rarity]="'' + card().rarity.filled" [max]="card().rarity.total" /></div>
-    }
+  </div>
+  <div class="tools">
     <div class="counts">
-      @for (copy of card().copies; track copy.rarity + copy.ex) {
-        @if (copy.rarity !== 'NV+' && !readOnly()) {
-          <button
-            type="button"
-            class="pill count tap-pill"
-            [class.has]="copy.count > 0"
-            [title]="copy.count + ' ' + t.copiesOwned + '. ' + t.copyPillHelp"
-            (click)="tap(copy)"
-            (pointerdown)="pressStart(copy)"
-            (pointerup)="pressEnd()"
-            (pointerleave)="pressEnd()"
-            (pointercancel)="pressEnd()"
-            (contextmenu)="secondary($event, copy)"
-          >
-            <ng-container *ngTemplateOutlet="copyBody; context: { copy: copy }" />
-          </button>
-        } @else {
-          <span class="pill count" [class.has]="copy.count > 0" [title]="copy.count + ' ' + t.copiesOwned">
-            <ng-container *ngTemplateOutlet="copyBody; context: { copy: copy }" />
-          </span>
-        }
+      @for (copy of baseCopies(); track copy.rarity) {
+        <ng-container *ngTemplateOutlet="copyPill; context: { copy: copy }" />
+      }
+      @for (grade of grades(); track grade.rarity) {
+        <div class="grade">
+          <app-rarity-stars [rarity]="grade.rarity" />
+          @for (copy of grade.copies; track copy.ex) {
+            <ng-container *ngTemplateOutlet="copyPill; context: { copy: copy }" />
+          }
+        </div>
       }
       <span class="pill count moogles has" [title]="card().moogles.length ? card().moogles.join('%, ') + '%' : ''">
         <app-icon name="tmr-moogle" [title]="t.tmrMooglesOwned" height="20" />{{ card().moogles.length }}
@@ -81,18 +76,12 @@
             app-button
             type="button"
             [disabled]="!card().canRemove"
-            [title]="'Remove one ' + card().unit.name + ' from your collection'"
+            [title]="t.removeOne(card().unit.name)"
             (click)="remove.emit()"
           >
             <app-icon name="minus" />
           </button>
-          <button
-            app-button
-            type="button"
-            class="add"
-            [title]="'Add one ' + card().unit.name + ' to your collection'"
-            (click)="add.emit()"
-          >
+          <button app-button type="button" class="add" [title]="t.addOne(card().unit.name)" (click)="add.emit()">
             <app-icon name="add" />
           </button>
         </span>
@@ -168,15 +157,43 @@
     }
   </div>
 </div>
-<!-- the rarity of a count of copies, with the EX level of the NV ones, and the number -->
+<!-- the pill of the copies of a rarity (of an EX level, for NV and NV+) -->
+<ng-template #copyPill let-copy="copy">
+  @if (!readOnly()) {
+    <button
+      type="button"
+      class="pill count tap-pill"
+      [class.has]="copy.count > 0"
+      [title]="copyName(copy) + copy.count + ' ' + t.copiesOwned + '. ' + t.copyPillHelp"
+      (click)="tap(copy)"
+      (pointerdown)="pressStart(copy)"
+      (pointerup)="pressEnd()"
+      (pointerleave)="pressEnd()"
+      (pointercancel)="pressEnd()"
+      (contextmenu)="secondary($event, copy)"
+    >
+      <ng-container *ngTemplateOutlet="copyBody; context: { copy: copy }" />
+    </button>
+  } @else {
+    <span class="pill count" [class.has]="copy.count > 0" [title]="copyName(copy) + copy.count + ' ' + t.copiesOwned">
+      <ng-container *ngTemplateOutlet="copyBody; context: { copy: copy }" />
+    </span>
+  }
+</ng-template>
+<!-- the rarity (or the EX level) of a count of copies, and the number -->
 <ng-template #copyBody let-copy="copy">
-  <app-rarity-stars [rarity]="copy.rarity" />@if (copy.ex !== undefined) {
-    <app-ex-level [level]="copy.ex" />
-  }&times;{{ copy.count }}
+  @if (copy.ex === undefined) {
+    <app-rarity-stars [rarity]="copy.rarity" />
+  } @else {
+    <span class="ex">
+      <app-icon [name]="copy.ex ? (copy.rarity === 'NV+' ? 'ex-star-plus' : 'ex-star') : 'ex-star-empty'" size="14" title="" />+{{ copy.ex }}
+    </span>
+  }
+  &times;{{ copy.count }}
 </ng-template>
 <!-- the fragments of an NV unit: between the STMR and the TMR -->
 <ng-template #fragments>
-  <span class="pill count fragments" [class.has]="card().fragments! > 0" [title]="card().fragments + ' fragments'">
+  <span class="pill count fragments" [class.has]="card().fragments! > 0" [title]="t.fragmentCount(card().fragments!)">
     <app-icon name="fragment" height="20" />{{ card().fragments }}
   </span>
 </ng-template>

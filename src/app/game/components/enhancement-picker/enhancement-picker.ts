@@ -1,11 +1,13 @@
 import { Component, computed, input, output } from '@angular/core';
 import { itemEnhancementLabels } from '../../../../core/constants/item-enhancement-labels';
+import { Button } from '../../../shared/components/button/button';
 import { ENHANCEMENT_GROUPS } from '../../helpers/enhancement-groups';
 import { STRINGS } from '../../../strings/en';
 
 /** The enhancements an item can have, in columns: click a value to select or unselect it (`toggled`). */
 @Component({
   selector: 'app-enhancement-picker',
+  imports: [Button],
   templateUrl: './enhancement-picker.html',
   styleUrl: './enhancement-picker.css',
 })

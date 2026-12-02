@@ -1,11 +1,22 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Injectable, signal } from '@angular/core';
+import { STRINGS } from '../../strings/en';
 
-export type ThemeName = 'light' | 'dark';
+/** The themes of the site: each has its variables in `src/themes/<name>.css`, and switching is only a switch of those. */
+export const THEMES = [
+  { name: 'light', label: STRINGS.siteHeader.light },
+  { name: 'dark', label: STRINGS.siteHeader.dark },
+] as const;
+
+export type ThemeName = (typeof THEMES)[number]['name'];
+
+/** The theme with this name; the default one for a name that is missing or of no theme. */
+export const themeName = (value: string | null): ThemeName =>
+  THEMES.find((theme) => theme.name === value)?.name ?? 'dark';
 
 const STORAGE_KEY = 'theme'; // same key as the old site, so the saved choice carries over
 
-/** Light/dark theme: dark by default, saved in localStorage, applied as the `data-theme` attribute of `<html>`. */
+/** The theme in use: dark by default, saved in localStorage, applied as the `data-theme` attribute of `<html>`. */
 @Injectable({ providedIn: 'root' })
 export class Theme {
   private readonly document = inject(DOCUMENT);
@@ -27,9 +38,9 @@ export class Theme {
 
   private load(): ThemeName {
     try {
-      return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+      return themeName(localStorage.getItem(STORAGE_KEY));
     } catch {
-      return 'dark';
+      return themeName(null);
     }
   }
 }

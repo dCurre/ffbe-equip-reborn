@@ -1,5 +1,6 @@
 import { Component, input, model, output } from '@angular/core';
 import { Modal } from '../modal/modal';
+import { STRINGS } from '../../../strings/en';
 
 /** A dialog with a read-only text (it selects itself on focus), a Copy button (`copy`) and Close. */
 @Component({
@@ -8,6 +9,7 @@ import { Modal } from '../modal/modal';
   templateUrl: './text-export-modal.html',
 })
 export class TextExportModal {
+  protected readonly t = STRINGS.textExportModal;
   readonly heading = input.required<string>();
   readonly open = model(false);
   readonly text = input.required<string>();

@@ -5,7 +5,6 @@ import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
 import { ItemLine } from '../../../game/components/item-line/item-line';
 import type { TrustItem } from '../unit-model';
-import { ExLevel } from '../../../shared/components/ex-level/ex-level';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
 import type { GameUnit, RarityCopies, RarityParts } from '../unit-model';
@@ -53,10 +52,10 @@ export interface Card {
 /** One unit of the collection: how many are owned, the TMR / STMR counters, and the buttons that appear on hover. */
 @Component({
   selector: 'app-unit-card',
-  imports: [NgTemplateOutlet, Button, ExLevel, Icon, ItemLine, RarityStars, WikiLink],
+  imports: [NgTemplateOutlet, Button, Icon, ItemLine, RarityStars, WikiLink],
   host: { '(document:pointerdown)': 'outside($event)' },
   templateUrl: './unit-card.html',
-  styleUrl: './unit-card.css',
+  styleUrls: ['../../../shared/styles/collection-card.css', './unit-card.css'],
 })
 export class UnitCard {
   protected readonly t = STRINGS.unitCard;
@@ -69,6 +68,13 @@ export class UnitCard {
     roleList
       .filter((name) => this.card().unit.roles?.includes(name))
       .map((name) => ({ name, dimmed: this.searchedRoles().length > 0 && !this.searchedRoles().includes(name) })),
+  );
+  /** the copies of the rarities up to 7*, and one row for each grade (NV, NV+) with its EX levels */
+  protected readonly baseCopies = computed(() => this.card().copies.filter((copy) => copy.ex === undefined));
+  protected readonly grades = computed(() =>
+    ['NV', 'NV+']
+      .map((rarity) => ({ rarity, copies: this.card().copies.filter((copy) => copy.ex !== undefined && copy.rarity === rarity) }))
+      .filter((grade) => grade.copies.length),
   );
   readonly add = output<void>();
   readonly remove = output<void>();
@@ -92,6 +98,11 @@ export class UnitCard {
   private readonly element: HTMLElement = inject(ElementRef).nativeElement;
   private pressTimer: ReturnType<typeof setTimeout> | undefined;
   private longPress = false;
+
+  /** The grade and the EX level of a pill, for its tooltip: the row shows the grade only as a picture. */
+  protected copyName(copy: RarityCopies): string {
+    return copy.ex === undefined ? '' : `${copy.rarity} +${copy.ex}: `;
+  }
 
   /** A pill of the copies: a tap adds one there, a long press (or the right button) removes one. */
   protected pressStart(copy: RarityCopies): void {

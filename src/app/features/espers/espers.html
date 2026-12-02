@@ -2,8 +2,8 @@
   <app-load-status
     [ready]="ready()"
     [loginNeeded]="!logged() && !linkMode()"
-    subject="your Espers"
-    note="Changes made won't be saved."
+    [subject]="t.yourEspers"
+    [note]="t.changesWontBeSaved"
   />
 
   @if (ready()) {
@@ -54,13 +54,11 @@
       }
     </div>
   }
-
-  <app-site-footer />
 </app-page-content>
 
 <app-share-link-modal
   [heading]="t.linkToYourEsper"
-  intro="This link will allow anyone to visualize your Esper build"
+  [intro]="t.thisLinkShowsYourEspers"
   [link]="share.link()"
   [copied]="share.copied()"
   [(open)]="share.open"

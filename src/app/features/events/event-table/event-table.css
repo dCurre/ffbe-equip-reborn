@@ -65,8 +65,18 @@ th {
   border-top: 0;
 }
 
-th button {
+/* a column to order by: its button is the whole cell */
+th.sortable {
+  padding: 0;
+}
+
+.sortable button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
   font-weight: bold;
+  line-height: 20px;
+  text-align: left;
 }
 
 /* the season headings of the story are not the header of the table: they scroll with it */
@@ -132,6 +142,11 @@ th button {
   text-decoration: underline;
 }
 
+/* "+4" and "Show less" are not names: bold */
+.found .more {
+  font-weight: bold;
+}
+
 .none {
   padding: 24px 10px;
   text-align: center;
@@ -154,8 +169,15 @@ td.region {
   opacity: 0.8;
 }
 
-.world-line {
+/* what a phone writes in another cell, having no column for it */
+.phone-line {
   display: none;
+}
+
+/* in line with the name, after its arrow */
+.kind-line {
+  padding-left: 20px;
+  opacity: 0.8;
 }
 
 .date {
@@ -179,7 +201,7 @@ td.region {
   }
 
   /* no room for the type and the world: their columns stay, empty and 1px wide (a hidden one leaves a gap at the right
-     of the rows); the world is written over the region instead */
+     of the rows); the type is written under the name and the world over the region instead */
   col.kind,
   col.world {
     width: 1px;
@@ -202,7 +224,7 @@ td.region {
     width: 36%;
   }
 
-  .world-line {
+  .phone-line {
     display: block;
     font-size: 11px;
     line-height: 16px;
@@ -217,7 +239,8 @@ td.region {
   }
 
   th,
-  td {
+  td,
+  .sortable button {
     padding: 6px 4px;
   }
 }

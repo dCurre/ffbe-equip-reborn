@@ -6,6 +6,12 @@ import { ItemName } from '../item-name/item-name';
 import { ItemPicture } from '../item-picture/item-picture';
 import { ItemSpecial } from '../item-special/item-special';
 
+/** The value of the stat a list is sorted by; inflictions, evasion and resistances are percentages. */
+export function sortedValue(item: Item, stat: string): string {
+  const percent = ['inflict', 'evade', 'resist'].includes(stat) ? '%' : '';
+  return `${Math.round(item.calculatedValue ?? 0)}${percent}`;
+}
+
 /**
  * One line of an item table: type picture, name and stats, the value the list is sorted by (when `stat` is set),
  * the special effects and the access. It must sit inside an element with the `items` class.
@@ -28,10 +34,5 @@ export class ItemLine {
   /** how many the user owns (a column is added; none: no column, for a user who is not logged in) */
   readonly owned = input<number | null>(null);
 
-  /** the value of the sorted stat; inflictions, evasion and resistances are percentages */
-  protected readonly value = computed(() => {
-    const percent = ['inflict', 'evade', 'resist'].includes(this.stat() ?? '') ? '%' : '';
-    return `${Math.round(this.item().calculatedValue ?? 0)}${percent}`;
-  });
-
+  protected readonly value = computed(() => sortedValue(this.item(), this.stat() ?? ''));
 }

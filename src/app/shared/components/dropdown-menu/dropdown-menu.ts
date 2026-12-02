@@ -1,4 +1,5 @@
 import { booleanAttribute, Component, input, signal } from '@angular/core';
+import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 
 export interface MenuItem {
@@ -9,8 +10,8 @@ export interface MenuItem {
 /** A link that opens a list of actions; a click on an action, or anywhere else, closes it. */
 @Component({
   selector: 'app-dropdown-menu',
-  imports: [Icon],
-  host: { '(document:click)': 'open.set(false)' },
+  imports: [Button, Icon],
+  host: { '(document:click)': 'open.set(false)', '(keydown.escape)': 'escape($event)' },
   templateUrl: './dropdown-menu.html',
   styleUrl: './dropdown-menu.css',
 })
@@ -22,6 +23,12 @@ export class DropdownMenu {
   /** only the link, without the frame of a button */
   readonly plain = input(false, { transform: booleanAttribute });
   protected readonly open = signal(false);
+
+  /** an Esc that closes the list stops here (a page clears its search on Esc) */
+  protected escape(event: Event): void {
+    if (this.open()) event.stopPropagation();
+    this.open.set(false);
+  }
 
   protected run(item: MenuItem): void {
     this.open.set(false);

@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { ailmentList, elementList } from '../../../../core/constants/base-lists';
 import { ValueGroup } from '../value-group/value-group';
 import { Icon } from '../../../shared/components/icon/icon';
+import { STRINGS } from '../../../strings/en';
 
 export interface ResistEntry {
   name: string;
@@ -22,6 +23,7 @@ interface Group {
   styleUrl: './resist-list.css',
 })
 export class ResistList {
+  protected readonly t = STRINGS.resistList;
   readonly resist = input<readonly ResistEntry[] | undefined>();
   /** the part of each resistance that comes from outside the base value: the total is shown in green */
   readonly bonus = input<readonly ResistEntry[] | undefined>();
@@ -30,7 +32,6 @@ export class ResistList {
 
   protected readonly elements = computed(() => this.group([...elementList, 'noElement']));
   protected readonly ailments = computed(() => this.group(ailmentList));
-
 
   private group(allowed: readonly string[]): Group[] {
     const byValue = new Map<string, Group>();

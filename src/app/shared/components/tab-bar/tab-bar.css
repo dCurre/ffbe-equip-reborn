@@ -28,6 +28,17 @@ a {
   }
 }
 
+/* 320px: the five picture tabs of Inventory still on one line */
+@media (max-width: 359px) {
+  a:has(> app-icon:not(.done)) {
+    padding-inline: 1px;
+  }
+
+  .stmr-tab {
+    width: 66px;
+  }
+}
+
 /* a tab with a title only is text, not a link: the color of the page */
 a {
   color: var(--color-text);

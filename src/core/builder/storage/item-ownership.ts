@@ -1,3 +1,4 @@
+import type { UnitBuild } from '../unit-build.js';
 import type { DataStorage } from '../data-storage.js';
 import { isStackable } from '../item-values.js';
 import { adventurerIds } from '../../constants/game-ids.js';
@@ -17,7 +18,7 @@ export const DATA_STORAGE_EASILY_OBTAINABLE_ITEMS = [
   'recipe-colosseum',
 ];
 
-export function getAvailableNumbers(storage: DataStorage, item) {
+export function getAvailableNumbers(storage: DataStorage, item: Record<string, any>) {
   if (storage.itemsToInclude && storage.itemsToInclude.includes(item.id)) {
     var numbers: any = storage.getOwnedNumber(item);
     if (!numbers.available) {
@@ -61,7 +62,6 @@ export function getAvailableNumbers(storage: DataStorage, item) {
         return { total: 0, available: 0, totalOwnedNumber: 0 };
       }
       if (
-        storage.excludeNotReleasedYet ||
         storage.excludeTMR5 ||
         storage.exludeEventEquipment ||
         storage.excludePremium ||
@@ -70,15 +70,16 @@ export function getAvailableNumbers(storage: DataStorage, item) {
         for (var index: any = item.access.length; index--;) {
           var access: any = item.access[index];
           if (
-            (storage.excludeNotReleasedYet && access == 'not released yet') ||
-            (storage.excludeTMR5 && access.startsWith('TMR-5*') && !trustUnitIds(storage.currentBuild.unit).own.includes(item.tmrUnit)) ||
+            (storage.excludeTMR5 &&
+              access.startsWith('TMR-5*') &&
+              !trustUnitIds(storage.currentBuild.unit).own.includes(item.tmrUnit)) ||
             (storage.excludePremium && access == 'premium') ||
             (storage.excludeSTMR && (access == 'STMR' || access == 'stmrUpgrade'))
           ) {
             return { total: 0, available: 0, totalOwnedNumber: 0 };
           }
         }
-        if (storage.exludeEventEquipment && item.access.every((a) => a.endsWith('event'))) {
+        if (storage.exludeEventEquipment && item.access.every((a: string) => a.endsWith('event'))) {
           return { total: 0, available: 0, totalOwnedNumber: 0 };
         }
       }
@@ -108,7 +109,7 @@ export function getAvailableNumbers(storage: DataStorage, item) {
   }
 }
 
-export function getOwnedNumber(storage: DataStorage, item) {
+export function getOwnedNumber(storage: DataStorage, item: Record<string, any>) {
   var totalNumber: any = 0;
   var totalOwnedNumber: any = 0;
   var availableNumber: any = 0;
@@ -117,7 +118,7 @@ export function getOwnedNumber(storage: DataStorage, item) {
     let baseId = item.id.substr(0, indexOfDash);
     let level = item.id.substr(indexOfDash + 1);
     if (storage.itemInventory.visionCardsLevels[baseId]) {
-      totalNumber = storage.itemInventory.visionCardsLevels[baseId].filter((l) => l == level).length;
+      totalNumber = storage.itemInventory.visionCardsLevels[baseId].filter((l: number | null) => l == level).length;
     } else if (storage.itemInventory[baseId]) {
       totalNumber = storage.itemInventory[baseId];
     }
@@ -141,15 +142,14 @@ export function getOwnedNumber(storage: DataStorage, item) {
   if (
     storage.includeTrialRewards &&
     totalNumber == 0 &&
-    item.access.includes('trial') &&
-    (!item.access.includes('not released yet') || !storage.excludeNotReleasedYet)
+    item.access.includes('trial')
   ) {
     totalNumber += 1;
   }
   if (
     storage.includeEasilyObtainableItems &&
     totalNumber == 0 &&
-    item.access.some((type) => DATA_STORAGE_EASILY_OBTAINABLE_ITEMS.includes(type))
+    item.access.some((type: string) => DATA_STORAGE_EASILY_OBTAINABLE_ITEMS.includes(type))
   ) {
     totalNumber += item.maxNumber ? item.maxNumber : 4;
   }
@@ -190,7 +190,7 @@ export function getOwnedCardNumber(storage: DataStorage, cardId: string) {
   return { total, available };
 }
 
-export function calculateAlreadyUsedItems(storage: DataStorage, builds, currentUnitIndex) {
+export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuild[], currentUnitIndex: number) {
   storage.alreadyUsedItems = { enhancements: {} };
   storage.unstackablePinnedItems = [];
   storage.alreadyUsedEspers = [];
@@ -217,7 +217,7 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds, currentU
       });
 
       if (builds[i].build[11]) {
-        storage.alreadyUsedEspers.push(builds[i].build[11].id);
+        storage.alreadyUsedEspers.push(builds[i].build[11]!.id);
       }
     } else {
       for (var index: any = 0; index < 10; index++) {
@@ -242,48 +242,48 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds, currentU
         }
       }
       if (builds[i].fixedItems[11]) {
-        storage.alreadyUsedEspers.push(builds[i].build[11].id);
+        storage.alreadyUsedEspers.push(builds[i].build[11]!.id);
       }
     }
   }
 }
 
-function getUnitItems(unitBuild) {
-  let usedItems = { enhancements: {} };
+function getUnitItems(unitBuild: UnitBuild) {
+  let usedItems: any = { enhancements: {} };
   for (let i = 0; i <= 10; i++) {
     if (unitBuild.build[i]) {
       let item = unitBuild.build[i];
-      if (usedItems[item.id]) {
-        usedItems[item.id]++;
+      if (usedItems[item!.id!]) {
+        usedItems[item!.id!]++;
       } else {
-        usedItems[item.id] = 1;
+        usedItems[item!.id!] = 1;
       }
-      if (item.enhancements) {
-        if (!usedItems.enhancements[item.id]) {
-          usedItems.enhancements[item.id] = [];
+      if (item!.enhancements) {
+        if (!usedItems.enhancements[item!.id!]) {
+          usedItems.enhancements[item!.id!] = [];
         }
-        usedItems.enhancements[item.id].push(item.enhancements);
+        usedItems.enhancements[item!.id!].push(item!.enhancements);
       }
     }
   }
   if (unitBuild.hasBraveShift()) {
-    let build = unitBuild.getBraveshift().build;
-    let braveShiftUsedItems = {};
-    let braveShiftUsedItemsEnhancements = {};
+    let build = unitBuild.getBraveshift()!.build;
+    let braveShiftUsedItems: Record<string, any> = {};
+    let braveShiftUsedItemsEnhancements: Record<string, any> = {};
     for (let i = 0; i <= 10; i++) {
       if (build[i]) {
         let item = build[i];
 
-        if (braveShiftUsedItems[item.id]) {
-          braveShiftUsedItems[item.id]++;
+        if (braveShiftUsedItems[item!.id!]) {
+          braveShiftUsedItems[item!.id!]++;
         } else {
-          braveShiftUsedItems[item.id] = 1;
+          braveShiftUsedItems[item!.id!] = 1;
         }
-        if (item.enhancements) {
-          if (!braveShiftUsedItemsEnhancements[item.id]) {
-            braveShiftUsedItemsEnhancements[item.id] = [];
+        if (item!.enhancements) {
+          if (!braveShiftUsedItemsEnhancements[item!.id!]) {
+            braveShiftUsedItemsEnhancements[item!.id!] = [];
           }
-          braveShiftUsedItemsEnhancements[item.id].push(item.enhancements);
+          braveShiftUsedItemsEnhancements[item!.id!].push(item!.enhancements);
         }
       }
     }
@@ -294,8 +294,8 @@ function getUnitItems(unitBuild) {
       if (!usedItems.enhancements[k]) {
         usedItems.enhancements[k] = [];
       }
-      let temp = usedItems.enhancements[k].map((e) => JSON.stringify(e));
-      braveShiftUsedItemsEnhancements[k].forEach((e) => {
+      let temp = usedItems.enhancements[k].map((e: any) => JSON.stringify(e));
+      braveShiftUsedItemsEnhancements[k].forEach((e: any) => {
         let foundIndex = temp.indexOf(JSON.stringify(e));
         if (foundIndex >= 0) {
           temp.splice(foundIndex, 1);

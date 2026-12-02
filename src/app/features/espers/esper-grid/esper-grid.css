@@ -10,35 +10,40 @@
     grid-row: 1 / span 3;
     min-width: 0;
   }
+
+  /* no side padding: panels and board then fit from 1340 px, a scrollbar of the window included */
+  .pan-wrapper {
+    padding-inline: 0;
+  }
 }
 
 .error {
   font-weight: bold;
-  color: red;
+  color: var(--color-danger);
 }
 
 .toggle-grid,
 .sp-fixed {
   position: fixed;
   z-index: 9999;
-  color: #ffffff;
-  background-color: #052464;
-  opacity: 0.5;
+  color: var(--color-on-accent);
+  background-color: var(--color-sp-background);
 }
 
-.toggle-grid:hover,
-.sp-fixed:hover {
-  opacity: 1;
-}
-
+/* where the round button of the filters is on the other pages, under the raised "scroll to top" one */
 .toggle-grid {
   display: none;
-  right: 10px;
-  bottom: 10px;
+  right: 25px;
+  bottom: 25px;
   width: 75px;
   height: 75px;
   font-size: 30px;
   border-radius: 75px;
+  opacity: 0.5;
+}
+
+.toggle-grid:hover {
+  opacity: 1;
 }
 
 .sp-fixed {
@@ -57,6 +62,11 @@
 
 .sp-fixed .name {
   font-weight: bold;
+}
+
+/* the red of the page cannot be read on the dark blue of this box */
+.sp-fixed .error {
+  color: var(--color-sp-over);
 }
 
 /* --- Training board --- */
@@ -93,7 +103,7 @@
 }
 
 .lines line {
-  stroke: grey;
+  stroke: var(--color-neutral);
   stroke-width: 12;
 }
 
@@ -159,7 +169,7 @@
 }
 
 .hexagon.selected {
-  color: black;
+  color: var(--color-hex-selected-text);
 }
 
 /* the picture is bigger than the hexagon: only its middle shows, as the old sprite did */
@@ -179,6 +189,11 @@
 
 .hexagon a {
   color: var(--color-link);
+}
+
+/* the colored background of a picked node is too light for the link color */
+.hexagon.selected a {
+  color: var(--color-hex-selected-text);
 }
 
 .hexagon:hover,
@@ -225,45 +240,44 @@
   text-align: center;
 }
 
-
 .hexagon.selected.hp {
-  background-color: #ffffba;
+  background-color: var(--color-hex-hp);
 }
 
 .hexagon.selected.mp {
-  background-color: #baffc9;
+  background-color: var(--color-hex-mp);
 }
 
 .hexagon.selected.atk {
-  background-color: #ffb3ba;
+  background-color: var(--color-hex-atk);
 }
 
 .hexagon.selected.def {
-  background-color: #ffdfba;
+  background-color: var(--color-hex-def);
 }
 
 .hexagon.selected.mag {
-  background-color: #bfaebf;
+  background-color: var(--color-hex-mag);
 }
 
 .hexagon.selected.spr {
-  background-color: #bae1ff;
+  background-color: var(--color-hex-spr);
 }
 
 .hexagon.selected.ability {
-  background-color: #e9dace;
+  background-color: var(--color-hex-ability);
 }
 
 .hexagon.selected.resist {
-  background-color: #e3e79f;
+  background-color: var(--color-hex-resist);
 }
 
 .hexagon.selected.killer {
-  background-color: #f1ded3;
+  background-color: var(--color-hex-killer);
 }
 
 /* On phones the board is a full screen view that the round button opens */
-@media (max-width: 768px), (pointer: coarse) and (hover: none) {
+@media (max-width: 768px), (max-width: 1339px) and (pointer: coarse) and (hover: none) {
   .toggle-grid {
     display: block;
   }
@@ -272,7 +286,7 @@
     position: absolute;
     top: -100000px;
     left: -100000px;
-    box-shadow: inset 0 2px 5px #00000050;
+    box-shadow: inset 0 2px 5px var(--color-board-inner-shadow);
   }
 
   :host-context(.viewing-grid) .pan-wrapper {

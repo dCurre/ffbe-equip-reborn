@@ -6,6 +6,7 @@ import { calculateStatValue, getEquipmentStatBonus } from '../../../../core/buil
 import { hasDualWieldOrPartialDualWield, isTwoHanded } from '../../../../core/builder/item-values';
 import { formulaToString } from '../../../../core/formula/formula-text';
 import { encodeEsperLink } from '../../espers/esper-model';
+import { STRINGS } from '../../../strings/en';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core and the link data are open */
 
@@ -40,7 +41,6 @@ export const ADDITIONAL_FILTERS = [
   'excludePremium',
   'excludeTMR5',
   'excludeSTMR',
-  'excludeNotReleasedYet',
 ] as const;
 
 function itemData(build: any, index: number): any {
@@ -194,11 +194,11 @@ export function shortLinkToData(
   const rarity = unitIdString.substring(unitIdString.length - 1);
   let found: any = null;
   for (let i = 1; i <= 5; i++) if (units[baseId + i]) found = units[baseId + i];
-  if (!found) return { error: 'Unknown unit id' };
+  if (!found) return { error: STRINGS.stateHash.unknownUnit };
   const unit: any = { id: found.id };
   let warning: string | undefined;
-  if (rarity !== '6' && String(found.max_rarity) !== rarity) {
-    warning = 'FFBE Equip Reborn only support max rarity units. Max unit rarity will be displayed';
+  if (rarity !== '6' && String(found.max_rarity) !== rarity && !found[`${rarity}_form`]) {
+    warning = STRINGS.stateHash.onlyMaxRarity;
     unit.rarity = found.max_rarity;
   } else {
     unit.rarity = rarity;
@@ -216,7 +216,7 @@ export function shortLinkToData(
     data: {
       version: 2,
       units: [unit],
-      itemSelector: { mainSelector: 'all', additionalFilters: ['excludeNotReleasedYet'] },
+      itemSelector: { mainSelector: 'all', additionalFilters: [] },
     },
     warning,
   };

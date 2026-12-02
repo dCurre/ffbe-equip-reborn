@@ -1,3 +1,6 @@
+import type { Slot, Formula, GoalVariance, DamageContext } from '../build-types.js';
+import type { UnitBuild } from '../unit-build.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import { isTwoHanded } from '../item-values.js';
 import { getStatCalculatedValue } from '../stat-calculation.js';
 import { weaponList } from '../../constants/item-types.js';
@@ -11,13 +14,13 @@ import {
 } from './damage-helpers.js';
 
 export function calculateDamage(
-  itemAndPassives,
-  unitBuild,
-  enemyStats,
-  formula,
-  goalVariance,
-  canSwitchWeapon,
-  context,
+  itemAndPassives: Slot[],
+  unitBuild: UnitBuild,
+  enemyStats: EnemyStats,
+  formula: Formula,
+  goalVariance: GoalVariance,
+  canSwitchWeapon: boolean,
+  context: DamageContext,
 ) {
   // declared in the multicast branch of the original function (a hoisted var)
   let result: any;
@@ -43,7 +46,7 @@ export function calculateDamage(
   variance = getWeaponVariance(itemAndPassives[0]);
   if (
     unitBuild.involvedStats.includes('jumpDamage') &&
-    (isTwoHanded(itemAndPassives[0]) || isTwoHanded(itemAndPassives[1]))
+    (isTwoHanded(itemAndPassives[0]!) || isTwoHanded(itemAndPassives[1]!))
   ) {
     // variance override for two handed weapons and jumps
     variance = { min: 2.5, avg: 2.65, max: 2.8 };
@@ -59,7 +62,7 @@ export function calculateDamage(
       (variance[goalVariance] < variance1[goalVariance] ||
         (stat == 'atk' &&
           variance[goalVariance] == variance1[goalVariance] &&
-          itemAndPassives[0].atk > itemAndPassives[1].atk));
+          itemAndPassives[0]!.atk > itemAndPassives[1]!.atk));
     if (context.multicast) {
       // in normal DW, we want the strongest attack to be the second on-e. In multicast, it's the contrary
       switchWeapons = !switchWeapons;
@@ -74,9 +77,9 @@ export function calculateDamage(
 
   var dualWielding: any =
     itemAndPassives[0] &&
-    weaponList.includes(itemAndPassives[0].type) &&
+    weaponList.includes(itemAndPassives[0].type!) &&
     itemAndPassives[1] &&
-    weaponList.includes(itemAndPassives[1].type);
+    weaponList.includes(itemAndPassives[1].type!);
   var coef: any = formula.value.coef;
 
   if (formula.value.mechanism == 'physical' || formula.value.mechanism == 'hybrid') {
@@ -202,9 +205,9 @@ export function calculateDamage(
       addItemKillers(cumulatedKillerByRace, itemAndPassives, enemyStats, applicableKillerType);
       if (context.killerBuff && context.killerBuff[applicableKillerType]) {
         for (var raceIndex = enemyStats.races.length; raceIndex--;) {
-          if (context.killerBuff[applicableKillerType][enemyStats.races[raceIndex]]) {
+          if (context.killerBuff[applicableKillerType]![enemyStats.races[raceIndex]]) {
             cumulatedKillerByRace[enemyStats.races[raceIndex]] +=
-              context.killerBuff[applicableKillerType][enemyStats.races[raceIndex]];
+              context.killerBuff[applicableKillerType]![enemyStats.races[raceIndex]];
           }
         }
       }
@@ -244,7 +247,9 @@ export function calculateDamage(
     if (elements.length) {
       elementBoostModifier =
         1 +
-        elements.map((e) => unitBuild.baseValues.elementBuffs[e] || 0).reduce((acc, value) => acc + value, 0) /
+        elements
+          .map((e: string) => unitBuild.baseValues.elementBuffs![e] || 0)
+          .reduce((acc: number, value: number) => acc + value, 0) /
           100 /
           elements.length;
     } else {
@@ -301,7 +306,7 @@ export function calculateDamage(
       getStatCalculatedValue(context, itemAndPassives, 'evokeDamageBoost.all', unitBuild).total / 100;
   }
 
-  var defendingStatValue: any = enemyStats[defendingStat];
+  var defendingStatValue: any = enemyStats[defendingStat as 'def'];
   if (formula.value.ignore && formula.value.ignore[defendingStat]) {
     defendingStatValue = defendingStatValue * (1 - formula.value.ignore[defendingStat] / 100);
   }

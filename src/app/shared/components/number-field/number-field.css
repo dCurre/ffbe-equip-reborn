@@ -61,10 +61,10 @@ input::-webkit-outer-spin-button {
   z-index: 1000;
   padding: 3px 8px;
   font-size: 12px;
-  color: #fff;
+  color: var(--color-on-accent);
   white-space: nowrap;
   pointer-events: none;
-  background: #000;
+  background: var(--color-tooltip-background);
   border-radius: 4px;
   opacity: 0;
   transform: translateX(-50%);
@@ -77,8 +77,8 @@ input::-webkit-outer-spin-button {
   opacity: 0;
 }
 :host(.buff) input:not(:placeholder-shown) {
-  color: forestgreen;
+  color: var(--color-field-buff);
 }
 :host(.debuff) input:not(:placeholder-shown) {
-  color: crimson;
+  color: var(--color-field-debuff);
 }

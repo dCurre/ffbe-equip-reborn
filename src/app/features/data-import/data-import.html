@@ -11,50 +11,59 @@
     </app-panel>
 
     @if (found(); as found) {
-      <app-panel [heading]="found.heading + ' found'">
+      <app-panel [heading]="t.foundHeading(found.heading)">
         <p>
           {{ found.text }}
-          @if (kind() === 'save') {
-            <a [href]="offlineUrl" target="_blank" rel="noreferrer" [title]="t.openTheProjectOf"
+          @if (saveSource() === 'FFBE Offline') {
+            <a class="offline-link" [href]="offlineUrl" target="_blank" rel="noreferrer" [title]="t.openTheProjectOf"
               ><app-icon name="new-window"
             /></a>
           }
         </p>
+        @if (saveSource(); as source) {
+          <p>
+            {{ t.game }} <strong>{{ source }}</strong>
+          </p>
+        }
         <ul class="recap">
           @for (line of recap(); track line.label) {
             <li>
               <app-icon name="check" />
               <span class="label">{{ line.label }}</span>
-              <span>{{ line.found }} {{ t.found }}</span>
-              @if (line.source) {
-                <span class="source">{{ t.from }} {{ line.source }}</span>
-              }
-              @if (line.ignored) {
-                <span class="ignored" [title]="t.notKnownByThe"> | {{ line.ignored }} {{ t.notKnownIgnored }} </span>
-              }
+              <span class="detail">
+                <span>{{ line.found }} {{ t.found }}</span>
+                @if (line.source) {
+                  <span class="source">{{ t.from }} {{ line.source }}</span>
+                }
+                @if (line.ignored) {
+                  <span class="ignored" [title]="t.notKnownByThe">{{ line.ignored }} {{ t.notKnownIgnored }}</span>
+                }
+              </span>
             </li>
           }
         </ul>
-        @if (done()) {
-          <div>
-            <app-alert kind="info">{{ t.importCompleteYourData }}</app-alert>
-          </div>
-          <button app-button variant="primary" type="button" (click)="cancel()">{{ t.close }}</button>
-        } @else {
-          <div>
-            <app-alert kind="danger">{{ found.warning }}</app-alert>
-          </div>
-          @if (progress(); as progress) {
-            <p class="working">{{ progress.text }}…</p>
-            <app-progress-bar [value]="progress.percent" [label]="t.importProgress" />
+        <!-- always there, so that a screen reader announces what changes in it -->
+        <div aria-live="polite">
+          @if (done()) {
+            <div>
+              <app-alert kind="info">{{ t.importCompleteYourData }}</app-alert>
+            </div>
+            <button app-button variant="primary" type="button" (click)="cancel()">{{ t.close }}</button>
           } @else {
-            <button app-button variant="primary" type="button" (click)="run()">{{ t.import }}</button>
-            <button app-button type="button" (click)="cancel()">{{ t.cancel }}</button>
+            <div>
+              <app-alert kind="danger">{{ found.warning }}</app-alert>
+            </div>
+            @if (progress(); as progress) {
+              <p class="working">{{ progress.text }}…</p>
+              <app-progress-bar [value]="progress.percent" [label]="t.importProgress" />
+            } @else {
+              <button app-button variant="primary" type="button" (click)="run()">{{ t.import }}</button>
+              <button app-button type="button" (click)="cancel()">{{ t.cancel }}</button>
+            }
           }
-        }
+        </div>
       </app-panel>
     }
-    <app-site-footer />
   </app-page-column>
 </app-page-content>
 

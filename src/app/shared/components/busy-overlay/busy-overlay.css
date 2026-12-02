@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background-color: black;
+  background-color: var(--color-busy-overlay);
   opacity: 0.1;
   cursor: wait;
 }

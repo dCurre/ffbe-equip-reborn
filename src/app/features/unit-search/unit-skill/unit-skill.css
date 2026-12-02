@@ -88,3 +88,19 @@
 .subSkill {
   display: flex;
 }
+
+/* what is left out of a skill: a command that shows it */
+.more {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  font-size: 0.9em;
+  color: var(--color-link);
+}
+
+/* the lower upgrades, under the highest one and set apart from the next skill */
+.lower {
+  padding-left: 12px;
+  margin: 0 0 10px 20px;
+  border-left: 2px solid var(--color-border);
+}

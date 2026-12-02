@@ -1,3 +1,5 @@
+import type { Formula, ItemEntry } from './build-types.js';
+import type { EnemyStats } from './enemy-stats.js';
 import { getValue } from './item-values.js';
 import { TreeComparator } from './tree-comparator.js';
 import { baseStats } from '../constants/base-lists.js';
@@ -23,15 +25,15 @@ export class ItemPool {
   skillIds: any;
 
   constructor(
-    maxDepth,
-    involvedStats,
-    enemyStats,
-    desirableElements,
-    desirableItemIds,
-    skillIds,
-    includeSingleWielding,
-    includeDualWielding,
-    formula,
+    maxDepth: number,
+    involvedStats: string[],
+    enemyStats: EnemyStats,
+    desirableElements: string[] | null,
+    desirableItemIds: string[] | null,
+    skillIds: string[],
+    includeSingleWielding: boolean,
+    includeDualWielding: boolean,
+    formula: Formula | false | null | undefined,
   ) {
     this.maxDepth = maxDepth;
     this.involvedStats = involvedStats;
@@ -68,13 +70,13 @@ export class ItemPool {
     return clone;
   }
 
-  addItems(entries) {
+  addItems(entries: ItemEntry[]) {
     for (var i = entries.length; i--;) {
       this.addItem(entries[i]);
     }
   }
 
-  addItem(entry, available = entry.available) {
+  addItem(entry: ItemEntry, available = entry.available) {
     this.currentItemId++;
     entry.betterItems = 0;
     entry.currentAvailable = available;
@@ -193,7 +195,7 @@ export class ItemPool {
     return entries;
   }
 
-  take(index) {
+  take(index: number) {
     var group: any = this.keptItems[index];
     var item: any = group.equivalents[group.currentEquivalent].item;
     if (!--group.equivalents[group.currentEquivalent].currentAvailable) {
@@ -227,7 +229,7 @@ export class ItemPool {
     return item;
   }
 
-  putBack(index) {
+  putBack(index: number) {
     var group: any = this.keptItems[index];
     if (!group.active) {
       // the group was inactive.
@@ -253,17 +255,17 @@ export class ItemPool {
   }
 
   static getComparison(
-    entry1,
-    entry2,
-    stats,
-    enemyStats,
-    desirableElements,
-    desirableItemIds,
-    skillIds,
+    entry1: ItemEntry,
+    entry2: ItemEntry,
+    stats: string[],
+    enemyStats: EnemyStats,
+    desirableElements: string[] | null,
+    desirableItemIds: string[] | null,
+    skillIds: string[],
     includeSingleWielding = true,
     includeDualWielding = true,
-    simplifiedAilments,
-    formula,
+    simplifiedAilments: Record<string, number> | undefined,
+    formula: Formula | false | null | undefined,
   ) {
     var comparisionStatus: any = [];
     let ailmentsToSimplify;
@@ -297,7 +299,7 @@ export class ItemPool {
         }
       } else if (stat == 'chainMastery') {
         comparisionStatus.push(TreeComparator.compareByValue(entry1.item, entry2.item, 'chainMastery'));
-      } else if (stat === 'newDamageFormula' && weaponList.includes(entry1.item.type)) {
+      } else if (stat === 'newDamageFormula' && weaponList.includes(entry1.item.type!)) {
         comparisionStatus.push(TreeComparator.compareByValue(entry1.item, entry2.item, 'atk'));
       } else if (
         stat == 'skillEnhancement.jumpDamage' ||
@@ -373,7 +375,7 @@ export class ItemPool {
       );
     }
     if (skillIds.length > 0) {
-      skillIds.forEach((skillId) =>
+      skillIds.forEach((skillId: string) =>
         comparisionStatus.push(TreeComparator.compareBySkillEnhancement(entry1.item, entry2.item, skillId)),
       );
     }
@@ -385,7 +387,7 @@ export class ItemPool {
     return TreeComparator.combineComparison(comparisionStatus);
   }
 
-  static equivalentSort(entry1, entry2) {
+  static equivalentSort(entry1: ItemEntry, entry2: ItemEntry) {
     return (
       TreeComparator.compareOwnedThenDefense(entry1, entry2) ||
       (entry1.mpValue == entry2.mpValue ? entry2.ownedNumber - entry1.ownedNumber : entry2.mpValue - entry1.mpValue)

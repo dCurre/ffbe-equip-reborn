@@ -12,7 +12,9 @@ const SLOTS = 3;
 })
 export class ExLevel {
   readonly level = input.required<number>();
+  /** the stars of an NV+ copy are gold */
+  readonly plus = input(false);
   protected readonly slots = computed(() =>
-    Array.from({ length: SLOTS }, (_, i) => (i < this.level() ? 'ex-star' : 'ex-star-empty')),
+    Array.from({ length: SLOTS }, (_, i) => (i < this.level() ? (this.plus() ? 'ex-star-plus' : 'ex-star') : 'ex-star-empty')),
   );
 }

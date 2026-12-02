@@ -71,7 +71,7 @@ export class ItemPicker {
   readonly itemsToExclude = input<readonly string[]>([]);
   readonly itemsToInclude = input<readonly string[]>([]);
   readonly ownedDefault = input(false);
-  readonly excludeNotReleasedDefault = input(true);
+  readonly excludeJapanDefault = input(false);
 
   readonly picked = output<{ item: Item; enhancements?: unknown }>();
   readonly toggledExclude = output<string>();
@@ -90,7 +90,7 @@ export class ItemPicker {
     computation: (types) => types,
   });
   protected readonly onlyOwned = linkedSignal(() => this.ownedDefault());
-  protected readonly excludeNotReleased = linkedSignal(() => this.excludeNotReleasedDefault());
+  protected readonly excludeJapan = linkedSignal(() => this.excludeJapanDefault());
   protected readonly typeChoices = computed(() => (this.behavior() === 'include' ? typeList : this.types()));
   /** The owned filter exists for a user whose inventory is loaded. */
   protected readonly canFilterOwned = computed(() => this.context().owned({ id: '', type: '' } as Item) !== null);
@@ -150,7 +150,7 @@ export class ItemPicker {
         showItemsWithoutStat: true,
         text: this.text(),
         types,
-        showNotReleasedYet: !this.excludeNotReleased(),
+        excludeJapan: this.excludeJapan(),
         onlyOwned: owning,
       },
       { baseStat, percentageStat: false, staticStats: this.stat().includes('-flat') },

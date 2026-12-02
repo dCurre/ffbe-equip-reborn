@@ -15,7 +15,7 @@
 }
 
 /* On phones the board is a full screen view that the round button opens: the header and the link hide while it is open */
-@media (max-width: 768px), (pointer: coarse) and (hover: none) {
+@media (max-width: 768px), (max-width: 1339px) and (pointer: coarse) and (hover: none) {
   .viewing-grid app-esper-header,
   .viewing-grid .share-link {
     display: none;
@@ -29,7 +29,10 @@
 @media (min-width: 1340px) {
   .esper {
     display: grid;
-    max-width: max(80%, 1300px); /* the width of the tab bar and the table (80%), never less than the panels and the board */
+    max-width: max(
+      80%,
+      1300px
+    ); /* the width of the tab bar and the table (80%), never less than the panels and the board */
     grid-template-columns: 250px minmax(0, 1fr);
     grid-template-rows: max-content max-content 1fr; /* the extra height of the board goes to the last row, under the panels */
     column-gap: 20px;

@@ -12,19 +12,19 @@
   z-index: 1;
   width: 100%;
   font-weight: bold;
-  color: #fff;
+  color: var(--color-on-accent);
   text-align: center;
   text-shadow:
-    -2px 0 #000,
-    0 2px #000,
-    2px 0 #000,
-    0 -2px #000;
+    -2px 0 var(--color-tile-value-outline),
+    0 2px var(--color-tile-value-outline),
+    2px 0 var(--color-tile-value-outline),
+    0 -2px var(--color-tile-value-outline);
 }
 
 .value.over-cap {
-  color: red;
+  color: var(--color-danger);
 }
 
 .tile.involved .value {
-  color: chartreuse;
+  color: var(--color-tile-involved-text);
 }

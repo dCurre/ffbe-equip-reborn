@@ -3,6 +3,12 @@ import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 import { STRINGS } from '../../../strings/en';
 
+/** Esc empties the search of a page, unless it was pressed in another field (where it closes a list of choices). */
+export const escapeClearsSearch = (event: Event): boolean => {
+  const target = event.target as HTMLElement;
+  return !target.matches?.('input, textarea, select') || !!target.closest('app-search-box');
+};
+
 /**
  * The search field of a page: a magnifier, a clear button when there is text.
  * `(search)` gives the text 300 ms after the last key, so a page does not redraw at every key; `clear()` empties it at once.
@@ -15,7 +21,7 @@ import { STRINGS } from '../../../strings/en';
 })
 export class SearchBox implements OnInit {
   protected readonly t = STRINGS.searchBox;
-  readonly placeholder = input('Search');
+  readonly placeholder = input<string>(STRINGS.searchBox.search);
   /** the text the box starts with (a search restored from a link); later changes of it are ignored */
   readonly initial = input('');
   readonly search = output<string>();
@@ -25,6 +31,12 @@ export class SearchBox implements OnInit {
 
   ngOnInit(): void {
     this.text.set(this.initial());
+  }
+
+  /** Shows a search the page set itself (a link pasted later), without telling it back. */
+  show(text: string): void {
+    clearTimeout(this.timer);
+    this.text.set(text);
   }
 
   protected type(value: string): void {

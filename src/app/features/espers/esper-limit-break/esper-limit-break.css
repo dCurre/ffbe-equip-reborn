@@ -1,0 +1,39 @@
+:host {
+  display: contents;
+}
+
+.limit-break {
+  margin-top: 8px;
+}
+
+/* the values inherit this colour; the tooltip says what it means */
+.limit-break.compact {
+  margin-top: 0;
+  color: var(--color-limit-break);
+}
+
+/* the title sits in a line that parts these killers from the others: they are on top of them, not part of them */
+.label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 2px;
+  font-size: 0.75em;
+  font-weight: bold;
+  line-height: 1.5;
+  color: var(--color-limit-break);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.label::before,
+.label::after {
+  content: '';
+  width: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--color-limit-break) 60%, transparent);
+}
+
+.label::after {
+  flex: 1;
+}

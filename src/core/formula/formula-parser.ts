@@ -1,3 +1,4 @@
+import type { Formula, FormulaSkill, FormulaUnit } from '../builder/build-types.js';
 import {
   baseVariables,
   elementVariables,
@@ -22,14 +23,14 @@ export class FormulaError extends Error {
 let elementVariablesUsed: any[] = [];
 let caracts: any[] = [];
 
-export function parseFormula(formula, unit) {
+export function parseFormula(formula: string, unit: FormulaUnit | null) {
   formula = formula.toUpperCase();
   formula = formula.replace('MAXIMIZE', '');
   formula = formula.replace('WITH', ';');
   formula = formula.replace('|', ' OR ');
   elementVariablesUsed = [];
   caracts = [];
-  var result;
+  var result: any;
 
   for (var abbreviation in abbreviations) {
     formula = formula.replace(abbreviation, abbreviations[abbreviation]);
@@ -73,7 +74,7 @@ export function parseFormula(formula, unit) {
   return result;
 }
 
-export function parseExpression(formula, pos, unit) {
+export function parseExpression(formula: string, pos: number, unit: FormulaUnit | null) {
   var currentVar = '';
   var outputQueue: any[] = [];
   var operatorStack: any[] = [];
@@ -85,8 +86,8 @@ export function parseExpression(formula, pos, unit) {
       var skills = token
         .substr(10, token.length - 11)
         .split(',')
-        .map((x) => x.trim())
-        .map((x) => getFormulaFromSkillToken(x, unit, true));
+        .map((x: string) => x.trim())
+        .map((x: string) => getFormulaFromSkillToken(x, unit, true));
       outputQueue.push({ type: 'multicast', skills: skills });
     } else if (token.startsWith('SKILL(') && token.endsWith(')')) {
       var skillFormula = getFormulaFromSkillToken(token, unit);
@@ -96,13 +97,13 @@ export function parseExpression(formula, pos, unit) {
         throw new FormulaError('Error. skill not understood : ' + token);
       }
     } else if (token.startsWith('CHAIN_MULT(') && token.endsWith(')')) {
-      let chainMult = token.substr(11, token.length - 12);
+      let chainMult: any = token.substr(11, token.length - 12);
       if (chainMult != 'MAX') {
         chainMult = parseFloat(chainMult);
       }
       outputQueue.push({ type: 'chainMultiplier', value: chainMult });
     } else if (token == 'LB_DAMAGE') {
-      outputQueue.push(formulaFromSkill(unit.lb));
+      outputQueue.push(formulaFromSkill(unit!.lb));
     } else if (baseVariables.includes(token)) {
       if (formulaByVariable[attributeByVariable[token]]) {
         outputQueue.push(formulaByVariable[attributeByVariable[token]]);
@@ -161,21 +162,21 @@ export function parseExpression(formula, pos, unit) {
   return outputQueue[0];
 }
 
-export function getFormulaFromSkillToken(token, unit, multicast = false) {
+export function getFormulaFromSkillToken(token: string, unit: FormulaUnit | null, multicast = false) {
   if (token.startsWith('SKILL(') && token.endsWith(')')) {
     var upgradeTriggerUsed = false;
     var skillName = token.substr(6, token.length - 7);
-    var skill = getSkillFromName(skillName, unit);
+    var skill = getSkillFromName(skillName, unit!);
     if (!skill) {
-      skill = getSkillFromId(skillName, unit);
+      skill = getSkillFromId(skillName, unit!);
     }
-    return formulaFromSkill(skill, multicast);
+    return formulaFromSkill(skill!, multicast);
   } else {
     return null;
   }
 }
 
-export function getNextToken(formula) {
+export function getNextToken(formula: string) {
   var currentVar = '';
   var pos = 0;
   var readingFunction = false;
@@ -222,8 +223,8 @@ export function getNextToken(formula) {
   }
 }
 
-export function popOperator(operatorStack, outputQueue) {
-  var operator = operatorStack.pop();
+export function popOperator(operatorStack: string[], outputQueue: Formula[]) {
+  var operator = operatorStack.pop()!;
   if (outputQueue.length < 2) {
     throw new FormulaError('Error. Malformed expression.');
   }
@@ -233,38 +234,38 @@ export function popOperator(operatorStack, outputQueue) {
     operator = 'AND';
   }
   if (operator == 'OR' || operator == 'AND') {
-    if (value1.type != 'elementCondition' && !booleanResultOperators.includes(value1.type)) {
+    if (value1!.type != 'elementCondition' && !booleanResultOperators.includes(value1!.type)) {
       throw new FormulaError('Error. Left part of a ' + operator + ' must evaluate to a boolean.');
     }
-    if (value2.type != 'elementCondition' && !booleanResultOperators.includes(value2.type)) {
+    if (value2!.type != 'elementCondition' && !booleanResultOperators.includes(value2!.type)) {
       throw new FormulaError('Error. Right part of a ' + operator + ' must evaluate to a boolean.');
     }
   } else if (operator == '>') {
-    if (value1.type != 'value' && value1.type != 'skill' && !operators.includes(value1.type)) {
+    if (value1!.type != 'value' && value1!.type != 'skill' && !operators.includes(value1!.type)) {
       throw new FormulaError('Error. Left part of a ' + operator + ' must evaluate to a value.');
     }
-    if (value2.type != 'constant') {
+    if (value2!.type != 'constant') {
       if (!(
-        value1.type === 'value' &&
-        value1.name === 'hp' &&
-        value2.type === 'value' &&
-        value2.name === 'monsterDamage'
+        value1!.type === 'value' &&
+        value1!.name === 'hp' &&
+        value2!.type === 'value' &&
+        value2!.name === 'monsterDamage'
       )) {
         throw new FormulaError('Error. Right part of a ' + operator + ' must evaluate to a constant.');
       }
     }
   } else {
-    if (booleanResultOperators.includes(value1.type)) {
+    if (booleanResultOperators.includes(value1!.type)) {
       throw new FormulaError('Error. Left part of a ' + operator + ' must not evaluate to a boolean.');
     }
-    if (booleanResultOperators.includes(value2.type)) {
+    if (booleanResultOperators.includes(value2!.type)) {
       throw new FormulaError('Error. Right part of a ' + operator + ' must not evaluate to a boolean.');
     }
   }
   outputQueue.push({ type: operator, value1: value1, value2: value2 });
 }
 
-export function parseConstant(formula, pos) {
+export function parseConstant(formula: string, pos: number) {
   while (formula.startsWith(' ')) {
     formula = formula.substr(1);
     pos++;
@@ -276,7 +277,7 @@ export function parseConstant(formula, pos) {
   throw new FormulaError('Error at position ' + pos + '. Expected constant.');
 }
 
-export function getSkillFromName(skillName, unitWithSkills) {
+export function getSkillFromName(skillName: string, unitWithSkills: FormulaUnit) {
   if (skillName.endsWith('_UPGRADED')) {
     skillName = skillName.substr(0, skillName.length - 9);
   }
@@ -311,7 +312,7 @@ export function getSkillFromName(skillName, unitWithSkills) {
   return skill;
 }
 
-export function getSkillFromId(skillId, unitWithSkills) {
+export function getSkillFromId(skillId: string, unitWithSkills: FormulaUnit) {
   var skill;
 
   for (var i = unitWithSkills.actives.length; i--;) {
@@ -339,11 +340,11 @@ export function getSkillFromId(skillId, unitWithSkills) {
   return skill;
 }
 
-export function formulaFromSkill(skill, multicast = false, isLb = false) {
+export function formulaFromSkill(skill: FormulaSkill, multicast = false, isLb = false): Formula | null | undefined {
   var canBeGoal = false;
   var hasStack = false;
   var isUpgradable = false;
-  var formula;
+  var formula: Formula | undefined;
 
   var effects;
   if (skill.maxEffects) {
@@ -397,7 +398,7 @@ export function formulaFromSkill(skill, multicast = false, isLb = false) {
   return null;
 }
 
-export function formulaFromEffect(effect, multicast = false) {
+export function formulaFromEffect(effect: any, multicast = false): Formula | null | undefined {
   if (effect.effect.damage) {
     var damage = effect.effect.damage;
     if (damage.mechanism === 'none' || damage.mechanism === undefined) {
@@ -408,7 +409,7 @@ export function formulaFromEffect(effect, multicast = false) {
       // The game data gives attack type "None" (the wiki's Fixed attack type) and no mechanism: the damage type
       // tells the stat. Fixed ignores killers, dual wield and weapon elements (formula.value.fixedAttack).
       // Missing damageType means a hybrid. The data itself is left untouched: copy.
-      var mechanismByDamageType = { body: 'physical', mind: 'magical' };
+      var mechanismByDamageType: Record<string, string> = { body: 'physical', mind: 'magical' };
       var mechanism = mechanismByDamageType[damage.damageType] || (damage.mechanism === 'none' ? 'hybrid' : undefined);
       if (mechanism) {
         damage = Object.assign({}, damage, { mechanism: mechanism });

@@ -1,0 +1,44 @@
+/* the search, the actions and the filters on, across the page */
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  max-width: 1700px;
+  padding: 12px 15px;
+  margin: 0 auto 15px;
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+}
+
+.search-area {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* as tall as the search box beside it */
+.copy {
+  min-height: 38px;
+}
+
+.status {
+  margin: 0;
+  text-align: center;
+}
+
+app-load-status ::ng-deep app-alert {
+  margin: 0;
+}
+
+.retry {
+  margin-left: 8px;
+}
+
+:host ::ng-deep app-active-filters {
+  flex-basis: 100%;
+}
+
+:host ::ng-deep app-active-filters:empty {
+  display: none;
+}

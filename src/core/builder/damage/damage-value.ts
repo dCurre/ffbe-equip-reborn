@@ -1,3 +1,6 @@
+import type { Slot, Formula, GoalVariance, DamageContext } from '../build-types.js';
+import type { UnitBuild } from '../unit-build.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import { isTwoHanded } from '../item-values.js';
 import { calculateStatValue, getStatCalculatedValue } from '../stat-calculation.js';
 import { goalValuesCaract } from '../../constants/stat-values.js';
@@ -14,18 +17,18 @@ import {
 import { monsterDamage, calculateMonsterDamage } from './damage-monster.js';
 
 export function calculateValue(
-  itemAndPassives,
-  unitBuild,
-  enemyStats,
-  formula,
-  goalVariance,
-  canSwitchWeapon,
-  context,
+  itemAndPassives: Slot[],
+  unitBuild: UnitBuild,
+  enemyStats: EnemyStats,
+  formula: Formula,
+  goalVariance: GoalVariance,
+  canSwitchWeapon: boolean,
+  context: DamageContext,
 ) {
-  if (context.alreadyCalculatedValues[formula.name]) {
-    return context.alreadyCalculatedValues[formula.name];
+  if (context.alreadyCalculatedValues[formula.name!]) {
+    return context.alreadyCalculatedValues[formula.name!];
   }
-  if (damageFormulaNames.includes(formula.name)) {
+  if (damageFormulaNames.includes(formula.name!)) {
     var cumulatedKillerByRace: any = emptyKillerByRace();
     var cumulatedKiller: any = 0;
     var applicableKillerType: any = null;
@@ -54,7 +57,9 @@ export function calculateValue(
     if (elements.length) {
       elementBoostModifier =
         1 +
-        elements.map((e) => unitBuild.baseValues.elementBuffs[e] || 0).reduce((acc, value) => acc + value, 0) /
+        elements
+          .map((e: string) => unitBuild.baseValues.elementBuffs![e] || 0)
+          .reduce((acc: number, value: number) => acc + value, 0) /
           elements.length;
     } else {
       elementBoostModifier = 1;
@@ -104,8 +109,8 @@ export function calculateValue(
         switchWeapons: false,
       };
     } else {
-      for (var statIndex = goalValuesCaract[formula.name].statsToMaximize.length; statIndex--;) {
-        var stat: any = goalValuesCaract[formula.name].statsToMaximize[statIndex];
+      for (var statIndex = goalValuesCaract[formula.name!].statsToMaximize.length; statIndex--;) {
+        var stat: any = goalValuesCaract[formula.name!].statsToMaximize[statIndex];
         var calculatedValue: any = calculateStatValue(itemAndPassives, stat, unitBuild, context.berserk);
 
         if ('atk' == stat || 'def' == stat) {
@@ -114,7 +119,7 @@ export function calculateValue(
           variance = getWeaponVariance(itemAndPassives[0]);
           if (
             unitBuild.involvedStats.includes('jumpDamage') &&
-            (isTwoHanded(itemAndPassives[0]) || isTwoHanded(itemAndPassives[1]))
+            (isTwoHanded(itemAndPassives[0]!) || isTwoHanded(itemAndPassives[1]!))
           ) {
             // variance override for two handed weapons and jumps
             variance = { min: 2.3, avg: 2.45, max: 2.6 };
@@ -123,14 +128,14 @@ export function calculateValue(
           if (
             goalVariance &&
             itemAndPassives[0] &&
-            weaponList.includes(itemAndPassives[0].type) &&
+            weaponList.includes(itemAndPassives[0].type!) &&
             itemAndPassives[1] &&
-            weaponList.includes(itemAndPassives[1].type)
+            weaponList.includes(itemAndPassives[1].type!)
           ) {
             var variance1: any;
             variance1 = getWeaponVariance(itemAndPassives[1]);
 
-            if (goalValuesCaract[formula.name].type == 'none' || formula.name == 'physicalDamageMultiCast') {
+            if (goalValuesCaract[formula.name!].type == 'none' || formula.name == 'physicalDamageMultiCast') {
               switchWeapons =
                 canSwitchWeapon &&
                 calculatedValue.right * calculatedValue.right * variance[goalVariance] <
@@ -155,7 +160,7 @@ export function calculateValue(
               }
             }
           } else {
-            if (goalValuesCaract[formula.name].type == 'none' || formula.name == 'physicalDamageMultiCast') {
+            if (goalValuesCaract[formula.name!].type == 'none' || formula.name == 'physicalDamageMultiCast') {
               calculatedValue.left = 0;
             }
           }
@@ -176,12 +181,12 @@ export function calculateValue(
           var enemyResistanceStat: any = enemyStats.spr * (1 - enemyStats.breaks.spr / 100);
           var dualWieldCoef: any = 1;
           if (
-            goalValuesCaract[formula.name].type == 'physical' &&
-            !goalValuesCaract[formula.name].multicast &&
+            goalValuesCaract[formula.name!].type == 'physical' &&
+            !goalValuesCaract[formula.name!].multicast &&
             itemAndPassives[0] &&
             itemAndPassives[1] &&
-            weaponList.includes(itemAndPassives[0].type) &&
-            weaponList.includes(itemAndPassives[1].type)
+            weaponList.includes(itemAndPassives[0].type!) &&
+            weaponList.includes(itemAndPassives[1].type!)
           ) {
             dualWieldCoef = 2;
           }
@@ -203,18 +208,18 @@ export function calculateValue(
         }
       }
       value = {
-        min: total.min / goalValuesCaract[formula.name].statsToMaximize.length,
-        avg: total.avg / goalValuesCaract[formula.name].statsToMaximize.length,
-        max: total.max / goalValuesCaract[formula.name].statsToMaximize.length,
+        min: total.min / goalValuesCaract[formula.name!].statsToMaximize.length,
+        avg: total.avg / goalValuesCaract[formula.name!].statsToMaximize.length,
+        max: total.max / goalValuesCaract[formula.name!].statsToMaximize.length,
         switchWeapons: total.switchWeapons,
       };
     }
-    context.alreadyCalculatedValues[formula.name] = value;
+    context.alreadyCalculatedValues[formula.name!] = value;
     return value;
   } else if (formula.name === 'monsterDamage') {
     return calculateMonsterDamage(enemyStats.monsterAttack, itemAndPassives, unitBuild, enemyStats, context);
   } else {
-    var value: any = calculateStatValue(itemAndPassives, formula.name, unitBuild, context.berserk).total;
+    var value: any = calculateStatValue(itemAndPassives, formula.name!, unitBuild, context.berserk).total;
     if (formula.name == 'mpRefresh') {
       value /= 100;
     }
@@ -224,7 +229,7 @@ export function calculateValue(
       max: value,
       switchWeapons: false,
     };
-    context.alreadyCalculatedValues[formula.name] = result;
+    context.alreadyCalculatedValues[formula.name!] = result;
     return result;
   }
 }

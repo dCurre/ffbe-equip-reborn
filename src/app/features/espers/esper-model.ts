@@ -209,7 +209,8 @@ export function nodesResist(board: EsperBoard, esper: OwnedEsper): Resist[] {
 export const boardReach = (rarity: number): number => (rarity < 3 ? rarity + 1 : 5);
 
 /** A node that is not part of the board of this rarity. */
-export const isOutsideBoard = (node: BoardNode, rarity: number): boolean => distance(...node.position) > boardReach(rarity);
+export const isOutsideBoard = (node: BoardNode, rarity: number): boolean =>
+  distance(...node.position) > boardReach(rarity);
 
 type KillerField = 'killers' | 'limitKillers';
 
@@ -382,7 +383,6 @@ export function newEsper(info: Pick<EsperInfo, 'name' | 'id'>, rarity: number, b
 
 /** The old `escapeName`: the name as used in the link and in the picture class. */
 export const escapeName = (name: string): string => name.replace(/[+%&': ().]/g, '_');
-
 
 const bin2hex = (bin: string): string =>
   (bin + '0'.repeat((4 - (bin.length % 4)) % 4))

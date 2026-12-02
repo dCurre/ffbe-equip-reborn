@@ -5,11 +5,8 @@ import {
   clearedFromSave,
   consumablesFromSaveFile,
   espersFromSave,
-  hasFavourites,
-  hasInventory,
-  hasTrustProgress,
   itemsFromSave,
-  keepMissingParts,
+  saveSource,
   toSiteIds,
   unitsFromSave,
 } from './save-import';
@@ -55,6 +52,18 @@ describe('detectImportKind', () => {
     expect(clearedFromSave({ ...save, progress: { cleared_missions: ['8991101', 'x', null] } })).toEqual([8991101]);
   });
 
+  it('tells the project that wrote the save, FFBE Offline without a usable source', () => {
+    const roster = [{ master_id: '100000102', level: 1 }];
+    expect(saveSource({ roster, source: { name: 'FFBE ReVision', version: '2026-12-02' } })).toBe(
+      'FFBE ReVision 2026-12-02',
+    );
+    expect(saveSource({ roster, source: { name: 'FFBE ReVision' } })).toBe('FFBE ReVision');
+    expect(saveSource({ roster })).toBe('FFBE Offline');
+    for (const source of [null, 'x', {}, { name: ' ', version: 3 }]) {
+      expect(saveSource({ roster, source } as never)).toBe('FFBE Offline');
+    }
+  });
+
   it('reads the TMR / STMR progress and the enhanced equipment of the save', () => {
     const save = {
       roster: [{ master_id: '100000107', level: 1, affinity_points: ['', '1000'] }],
@@ -63,8 +72,7 @@ describe('detectImportKind', () => {
         items: { '1520000000': { item_id: '1100000702', abilities: [{ kind: 24, id: '410415' }] } },
       },
     };
-    expect(hasTrustProgress(save)).toBe(true);
-    expect(hasTrustProgress({ roster: [{ master_id: '100000107', level: 1 }] })).toBe(false);
+    expect(unitsFromSave({ roster: [{ master_id: '100000102', level: 1, affinity_points: null }] })[0].tmr).toBe(1000);
     expect(unitsFromSave(save)).toEqual([{ id: '100000107', level: 1, tmr: 0, stmr: 1000, exRank: 0 }]);
     expect(itemsFromSave(save)).toEqual([
       { id: '1100000702', count: 0 },
@@ -90,8 +98,6 @@ describe('detectImportKind', () => {
 
   it('reads the favourite units of the save', () => {
     const save = { roster: [{ master_id: '100000107', level: 1, favourite: 1 }] };
-    expect(hasFavourites(save)).toBe(true);
-    expect(hasFavourites({ roster: [{ master_id: '100000107', level: 1 }] })).toBe(false);
     expect(unitsFromSave(save)[0].favourite).toBe(true);
   });
 
@@ -106,43 +112,17 @@ describe('detectImportKind', () => {
     expect(detectImportKind(espers)).toBe('espers');
   });
 
-  it('keeps what the site has of the parts of the inventory a save does not have', () => {
-    // 1 a sword, 2 a materia, 3 a vision card
-    const data = [
-      { id: '1', type: 'sword' },
-      { id: '2', type: 'materia' },
-    ];
-    const site = {
-      '1': 3,
-      '2': 4,
-      '3': 1,
-      enchantments: { '1': [['atk_15']] },
-      visionCardsLevels: { '3': [7] },
-    };
-    const empty = () => ({ enchantments: {}, visionCardsLevels: {} });
-    const keep = (save: object, imported: object = empty()) =>
-      keepMissingParts({ roster: [], ...save }, imported as never, site, data, [{ id: '3' }]);
-
-    expect(hasInventory({ roster: [] })).toBe(false);
-    expect(hasInventory({ roster: [], vision_cards: [] })).toBe(true);
-    expect(keep({})).toEqual(site);
-    // empty parts are parts: they erase
-    const all = { inventory: { equipment: [], items: [] }, vision_cards: [], exvius_equipment_growth: { items: {} } };
-    expect(keep(all)).toEqual(empty());
-    // only the equipment: the enhanced copy of the site is added to the new count
-    expect(keep({ inventory: { equipment: [] } }, { '1': 5, ...empty() })).toEqual({ ...site, '1': 6 });
-    // only the vision cards, none owned: the rest stays
-    expect(keep({ vision_cards: [] })).toEqual({ '1': 3, '2': 4, enchantments: site.enchantments, visionCardsLevels: {} });
-    // only the enhanced copies, none left: the plain copies stay
-    expect(keep({ exvius_equipment_growth: { items: {} } })).toEqual({ ...site, '1': 2, enchantments: {} });
-  });
-
   it('tells an empty list and what is not a list of the game', () => {
     expect(detectImportKind([])).toBe('empty');
     expect(detectImportKind({ id: '100000102', level: 80, tmr: 1 })).toBeNull();
     expect(detectImportKind('text')).toBeNull();
     expect(detectImportKind([{ name: 'something else' }])).toBeNull();
     // one entry of another kind: the file is not that kind
-    expect(detectImportKind([{ id: '200000030', count: 2 }, { itemId: '904000103', itemQty: '12' }])).toBeNull();
+    expect(
+      detectImportKind([
+        { id: '200000030', count: 2 },
+        { itemId: '904000103', itemQty: '12' },
+      ]),
+    ).toBeNull();
   });
 });
