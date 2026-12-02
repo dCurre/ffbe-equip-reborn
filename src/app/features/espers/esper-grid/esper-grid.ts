@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   Component,
   computed,
   ElementRef,
@@ -90,6 +91,16 @@ export class EsperGrid {
   private scroll: { top: number; left: number } | null = null;
   private readonly panWrapper = viewChild<ElementRef<HTMLElement>>('panWrapper');
   private readonly gridContainer = viewChild<ElementRef<HTMLElement>>('gridContainer');
+  /** the Esper whose board is drawn (none when it is not owned): a change of rarity or of nodes keeps it */
+  private readonly drawn = computed(() => (this.current() ? this.info().name : ''));
+
+  constructor() {
+    // a screen narrower than the board opens on its middle (the full screen view of phones scrolls by itself)
+    afterRenderEffect(() => {
+      const pan = this.panWrapper()?.nativeElement;
+      if (this.drawn() && pan) pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2;
+    });
+  }
 
   /** After a rarity increase, the distance from the center that the old rarity reached (the nodes farther out are new); otherwise 0. */
   private readonly oldReach = linkedSignal<OwnedEsper | undefined, number>({
@@ -182,9 +193,8 @@ export class EsperGrid {
     this.hover.set(new Set(path ? path.map((node) => positionString(...node.position)) : []));
   }
 
-  /** Leaves the full screen view and forgets the scroll (another Esper is shown). */
-  close(): void {
-    if (this.gridView()) this.toggleGrid();
+  /** Another Esper is shown: its full screen view opens on the middle of the board. */
+  forgetScroll(): void {
     this.scroll = null;
   }
 

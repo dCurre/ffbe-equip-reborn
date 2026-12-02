@@ -10,7 +10,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ailmentList, elementList, killerList, racialMitigationList } from '../../../core/constants/base-lists';
 import { series } from '../../../core/constants/series';
@@ -24,7 +23,7 @@ import { highlightText } from '../../shared/helpers/highlight';
 import { Inventory } from '../../shared/services/inventory';
 import { ServerContext } from '../../shared/services/server-context';
 import { debouncer } from '../../shared/helpers/search-input';
-import { SearchBox } from '../../shared/components/search-box/search-box';
+import { escapeClearsSearch, SearchBox } from '../../shared/components/search-box/search-box';
 import { StaticData } from '../../shared/services/static-data';
 import { Choice, ChoiceGroup } from '../../shared/components/choice-group/choice-group';
 import { RarityFilter, rarityName } from '../../shared/components/rarity-filter/rarity-filter';
@@ -32,14 +31,16 @@ import { Panel } from '../../shared/components/panel/panel';
 import { FilterHeading } from '../../shared/components/filter-heading/filter-heading';
 import { Checkbox } from '../../shared/components/checkbox/checkbox';
 import { ResultsHeading } from '../../shared/components/results-heading/results-heading';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
-import { ResultsSwitch } from '../../shared/components/results-switch/results-switch';
+import { Button } from '../../shared/components/button/button';
 import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
 import { tabsWithCounts } from '../../shared/components/tab-bar/tab-bar';
-import { ActiveFilter, ActiveFilters } from './active-filters/active-filters';
+import { ActiveFilter, ActiveFilters } from '../../shared/components/active-filters/active-filters';
 import { ChainingPanel } from './chaining-panel/chaining-panel';
-import { UnitResult } from './unit-result/unit-result';
+import { askedValues, matchedValues, valueId } from './matched-values';
+import { DetailTab, UnitDetail } from './unit-detail/unit-detail';
+import { UnitList } from './unit-list/unit-list';
+import { ResultsBar } from '../../shared/components/results-bar/results-bar';
 import {
   AllCriteria,
   Criteria,
@@ -50,6 +51,7 @@ import {
   filterUnits,
   hasSearch,
   prepareUnitSearch,
+  rarityPairs,
   sameSearch,
   Result,
   SearchContext,
@@ -61,14 +63,23 @@ import {
   stateToHash,
   UnitSearchState,
 } from './unit-search-model';
+import { SearchBar } from '../../shared/components/search-bar/search-bar';
+import { Folds } from '../../shared/helpers/folds';
+import { SplitView } from '../../shared/components/split-view/split-view';
 import { STRINGS } from '../../strings/en';
 
 const PAGE_SIZE = 20;
+/** The columns the list has room for: the detail shows every value. */
+const COLUMNS = 3;
 const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const text = (...pairs: [string, string][]): Choice[] => pairs.map(([label, value]) => ({ value, label }));
 
-const ACTIVES = text(['Active', 'actives'], ['LB', 'lb'], ['Counter', 'counter']);
-const AREAS = text(['Self', 'SELF'], ['ST', 'ST'], ['AOE', 'AOE']);
+const ACTIVES = text(
+  [STRINGS.unitSearch.activeSkills, 'actives'],
+  ['LB', 'lb'],
+  [STRINGS.unitSearch.counterSkills, 'counter'],
+);
+const AREAS = text([STRINGS.unitSearch.self, 'SELF'], ['ST', 'ST'], ['AOE', 'AOE']);
 const ELEMENT_CHOICES = (tooltip: (e: string) => string): Choice[] =>
   elementList.map((value) => ({ value, tooltip: tooltip(value) }));
 
@@ -90,40 +101,44 @@ interface PanelConfig {
   threshold?: number;
 }
 
-type Group = 'unit' | 'attack' | 'defense' | 'support';
+type Group = 'unit' | 'buffs' | 'debuffs' | 'defense';
 
 const GROUPS: { key: Group; title: string }[] = [
   { key: 'unit', title: STRINGS.unitSearch.unit },
-  { key: 'attack', title: STRINGS.unitSearch.attack },
+  { key: 'buffs', title: STRINGS.unitSearch.buffs },
+  { key: 'debuffs', title: STRINGS.unitSearch.debuffs },
   { key: 'defense', title: STRINGS.unitSearch.defense },
-  { key: 'support', title: STRINGS.unitSearch.support },
 ];
-
-const BASE_RARITIES = ['1', '2', '3', '4', '5', 'NV'];
-const MAX_RARITIES = ['2', '3', '4', '5', '6', '7', 'NV', 'NV+'];
 
 const BREAKS = ['atk', 'def', 'mag', 'spr'];
 
 const PANELS: PanelConfig[] = [
   {
     key: 'buffs',
-    group: 'support',
+    group: 'buffs',
     title: STRINGS.unitSearch.statBuffs,
     chip: (v) => v.toUpperCase(),
     iconType: 'stat',
-    choices: ['atk', 'def', 'mag', 'spr'].map((value) => ({ value, tooltip: `${ucFirst(value)} buff` })),
+    choices: ['atk', 'def', 'mag', 'spr'].map((value) => ({
+      value,
+      tooltip: STRINGS.unitSearch.buffOf(ucFirst(value)),
+    })),
     skillTypes: ACTIVES,
     areas: true,
     threshold: 5,
   },
   {
     key: 'breaks',
-    group: 'attack',
+    group: 'debuffs',
     title: STRINGS.unitSearch.breaks,
     chip: (v) => v.toUpperCase(),
     iconType: 'ailment',
     // the value is the stat; the picture is the break of that stat
-    choices: BREAKS.map((value) => ({ value, icon: `break_${value}`, tooltip: `${value.toUpperCase()} break` })),
+    choices: BREAKS.map((value) => ({
+      value,
+      icon: `break_${value}`,
+      tooltip: STRINGS.unitSearch.breakOf(value.toUpperCase()),
+    })),
     skillTypes: ACTIVES,
     areas: true,
     threshold: 1,
@@ -139,7 +154,11 @@ const PANELS: PanelConfig[] = [
       { value: 'physicalAoeCover', tooltip: STRINGS.unitSearch.physicalAoeCover },
       { value: 'magicalAoeCover', tooltip: STRINGS.unitSearch.magicalAoeCover },
     ],
-    skillTypes: text(['Passive', 'passives'], ['Active', 'actives'], ['LB', 'lb']),
+    skillTypes: text(
+      [STRINGS.unitSearch.passiveSkills, 'passives'],
+      [STRINGS.unitSearch.activeSkills, 'actives'],
+      ['LB', 'lb'],
+    ),
     areas: false,
   },
   {
@@ -153,7 +172,11 @@ const PANELS: PanelConfig[] = [
       { value: 'physicalMitigation', tooltip: STRINGS.unitSearch.physicalMitigation },
       { value: 'mirage', tooltip: STRINGS.unitSearch.mirage },
     ],
-    skillTypes: text(['Passive', 'passives'], ['Active', 'actives'], ['LB', 'lb']),
+    skillTypes: text(
+      [STRINGS.unitSearch.passiveSkills, 'passives'],
+      [STRINGS.unitSearch.activeSkills, 'actives'],
+      ['LB', 'lb'],
+    ),
     areas: true,
     threshold: 5,
   },
@@ -163,68 +186,77 @@ const PANELS: PanelConfig[] = [
     title: STRINGS.unitSearch.elementalResistance,
     chip: ucFirst,
     iconType: 'element',
-    choices: ELEMENT_CHOICES((e) => `${ucFirst(e)} resistance`),
-    skillTypes: text(['Passive', 'passives'], ['Active', 'actives'], ['LB', 'lb'], ['Counter', 'counter']),
+    choices: ELEMENT_CHOICES((e) => STRINGS.unitSearch.resistanceOf(ucFirst(e))),
+    skillTypes: text(
+      [STRINGS.unitSearch.passiveSkills, 'passives'],
+      [STRINGS.unitSearch.activeSkills, 'actives'],
+      ['LB', 'lb'],
+      [STRINGS.unitSearch.counterSkills, 'counter'],
+    ),
     areas: true,
     threshold: 5,
   },
   {
     key: 'physicalElementDamageBoosts',
-    group: 'attack',
+    group: 'buffs',
     title: STRINGS.unitSearch.physicalDamageBoosts,
     chip: ucFirst,
     iconType: 'element',
-    choices: ELEMENT_CHOICES((e) => `Physical ${e} damage boost`),
+    choices: ELEMENT_CHOICES((e) => STRINGS.unitSearch.physicalDamageBoost(e)),
     skillTypes: ACTIVES,
     areas: true,
     threshold: 5,
   },
   {
     key: 'magicalElementDamageBoosts',
-    group: 'attack',
+    group: 'buffs',
     title: STRINGS.unitSearch.magicDamageBoosts,
     chip: ucFirst,
     iconType: 'element',
-    choices: ELEMENT_CHOICES((e) => `Magical ${e} damage boost`),
+    choices: ELEMENT_CHOICES((e) => STRINGS.unitSearch.magicalDamageBoost(e)),
     skillTypes: ACTIVES,
     areas: true,
     threshold: 5,
   },
   {
     key: 'imbues',
-    group: 'attack',
+    group: 'buffs',
     title: STRINGS.unitSearch.imbues,
     chip: ucFirst,
     iconType: 'element',
-    choices: ELEMENT_CHOICES((e) => `Imbue ${e}`),
-    skillTypes: text(['Active', 'actives'], ['LB', 'lb']),
+    choices: ELEMENT_CHOICES((e) => STRINGS.unitSearch.imbue(e)),
+    skillTypes: text([STRINGS.unitSearch.activeSkills, 'actives'], ['LB', 'lb']),
     areas: true,
   },
   {
     key: 'imperils',
-    group: 'attack',
+    group: 'debuffs',
     title: STRINGS.unitSearch.imperils,
     chip: ucFirst,
     iconType: 'element',
-    choices: ELEMENT_CHOICES((e) => `${ucFirst(e)} imperil`),
+    choices: ELEMENT_CHOICES((e) => STRINGS.unitSearch.imperilOf(ucFirst(e))),
     skillTypes: ACTIVES,
     areas: true,
     threshold: 5,
   },
   {
     key: 'physicalKillers',
-    group: 'attack',
+    group: 'buffs',
     title: STRINGS.unitSearch.killers,
-    chip: (v) => `Physical ${ucFirst(v)}`,
+    chip: (v) => STRINGS.unitSearch.physical(ucFirst(v)),
     iconType: 'killer-physical',
-    choices: killerList.map((value) => ({ value, tooltip: `Physical ${value} killer` })),
+    choices: killerList.map((value) => ({ value, tooltip: STRINGS.unitSearch.physicalKiller(value) })),
     second: {
       key: 'magicalKillers',
       iconType: 'killer-magical',
-      chip: (v) => `Magical ${ucFirst(v)}`,
-      choices: killerList.map((value) => ({ value, tooltip: `Magical ${value} killer` })),
+      chip: (v) => STRINGS.unitSearch.magical(ucFirst(v)),
+      choices: killerList.map((value) => ({ value, tooltip: STRINGS.unitSearch.magicalKiller(value) })),
     },
-    skillTypes: text(['Passive', 'passives'], ['Active', 'actives'], ['LB', 'lb']),
+    skillTypes: text(
+      [STRINGS.unitSearch.passiveSkills, 'passives'],
+      [STRINGS.unitSearch.activeSkills, 'actives'],
+      ['LB', 'lb'],
+    ),
     areas: true,
     threshold: 5,
   },
@@ -234,8 +266,8 @@ const PANELS: PanelConfig[] = [
     title: STRINGS.unitSearch.racialMitigations,
     chip: ucFirst,
     iconType: 'racialMitigations',
-    choices: racialMitigationList.map((value) => ({ value, tooltip: `Racial ${value} mitigations` })),
-    skillTypes: text(['Active', 'actives'], ['LB', 'lb']),
+    choices: racialMitigationList.map((value) => ({ value, tooltip: STRINGS.unitSearch.racialMitigation(value) })),
+    skillTypes: text([STRINGS.unitSearch.activeSkills, 'actives'], ['LB', 'lb']),
     areas: true,
     threshold: 5,
   },
@@ -243,29 +275,38 @@ const PANELS: PanelConfig[] = [
     key: 'ailments',
     group: 'defense',
     title: STRINGS.unitSearch.ailmentResistance,
-    chip: (v) => (v.startsWith('break_') ? `Break ${v.slice(6).toUpperCase()}` : ucFirst(v)),
+    chip: (v) => (v.startsWith('break_') ? STRINGS.unitSearch.breakChip(v.slice(6).toUpperCase()) : ucFirst(v)),
     iconType: 'ailment',
     choices: [...ailmentList, ...BREAKS.map((b) => `break_${b}`)].map((value) => ({
       value,
-      tooltip: `${value.startsWith('break') ? `Break ${value.replace('break_', '').toUpperCase()}` : ucFirst(value)} resistance`,
+      tooltip: STRINGS.unitSearch.resistanceOf(
+        value.startsWith('break')
+          ? STRINGS.unitSearch.breakChip(value.replace('break_', '').toUpperCase())
+          : ucFirst(value),
+      ),
     })),
-    skillTypes: text(['Passive', 'passives'], ['Active', 'actives'], ['LB', 'lb'], ['Counter', 'counter']),
+    skillTypes: text(
+      [STRINGS.unitSearch.passiveSkills, 'passives'],
+      [STRINGS.unitSearch.activeSkills, 'actives'],
+      ['LB', 'lb'],
+      [STRINGS.unitSearch.counterSkills, 'counter'],
+    ),
     areas: true,
   },
   {
     key: 'weaponImperils',
-    group: 'attack',
+    group: 'debuffs',
     title: STRINGS.unitSearch.weaponImperils,
     chip: (v) => (typeListLiterals as Record<string, string>)[v] ?? ucFirst(v),
     iconType: 'equipment',
-    choices: weaponList.map((value) => ({ value, tooltip: `${ucFirst(value)} imperil` })),
+    choices: weaponList.map((value) => ({ value, tooltip: STRINGS.unitSearch.imperilOf(ucFirst(value)) })),
     skillTypes: ACTIVES,
     areas: true,
     threshold: 5,
   },
 ];
 
-/** Looks for the units by what their skills do: killers, imperils, chains, resistances... */
+/** Looks for the units by what their skills do (killers, imperils, chains, resistances...): a list of units and the detail of one. */
 @Component({
   selector: 'app-unit-search',
   imports: [
@@ -273,20 +314,22 @@ const PANELS: PanelConfig[] = [
     SearchBox,
     ChainingPanel,
     TabPanel,
-    UnitResult,
+    UnitList,
+    UnitDetail,
     PageContent,
-    SiteFooter,
-    ResultsSwitch,
+    ResultsBar,
+    SearchBar,
+    SplitView,
+    Button,
     Checkbox,
     FilterHeading,
     ResultsHeading,
     Panel,
     ChoiceGroup,
     RarityFilter,
-    FormsModule,
   ],
   templateUrl: './unit-search.html',
-  styleUrls: ['../../shared/styles/search-page.css', './unit-search.css'],
+  styleUrls: ['../../shared/styles/search-page.css', '../../shared/styles/filter-options.css', './unit-search.css'],
 })
 export class UnitSearch {
   protected readonly t = STRINGS.unitSearch;
@@ -310,10 +353,10 @@ export class UnitSearch {
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
   protected readonly showingResults = signal(false);
   private readonly debounce = debouncer();
+  protected readonly failed = signal(false);
 
   protected readonly panels = PANELS;
-  protected readonly baseRarities = BASE_RARITIES;
-  protected readonly maxRarities = MAX_RARITIES;
+  protected readonly rarityPairs = computed(() => rarityPairs(this.searchUnits(), this.released()));
   protected readonly typeChoices: Choice[] = typeList
     .slice(0, typeList.length - 2)
     .map((value) => ({ value, tooltip: (typeListLiterals as Record<string, string>)[value] }));
@@ -339,15 +382,27 @@ export class UnitSearch {
     const named = (choices: Choice[], values: string[]): string => values.map((v) => nameOf(choices, v)).join(', ');
     const list: (ActiveFilter & { group: Group })[] = [];
     if (baseRarity.length)
-      list.push({ key: 'baseRarity', group: 'unit', label: `Base ${baseRarity.map(rarityName).join(', ')}` });
+      list.push({
+        key: 'baseRarity',
+        group: 'unit',
+        label: STRINGS.unitSearch.baseRarityChip(baseRarity.map(rarityName).join(', ')),
+      });
     if (maxRarity.length)
-      list.push({ key: 'maxRarity', group: 'unit', label: `Max ${maxRarity.map(rarityName).join(', ')}` });
+      list.push({
+        key: 'maxRarity',
+        group: 'unit',
+        label: STRINGS.unitSearch.maxRarityChip(maxRarity.map(rarityName).join(', ')),
+      });
     if (types.length) list.push({ key: 'types', group: 'unit', label: named(this.typeChoices, types) });
     if (roles.length) list.push({ key: 'roles', group: 'unit', label: named(this.roleChoices, roles) });
     if (series.length) list.push({ key: 'series', group: 'unit', label: named(this.seriesChoices, series) });
     if (skillFilter.chainFamily !== 'none') {
       const cast = skillFilter.multicastCount > 1 ? ` x${skillFilter.multicastCount}` : '';
-      list.push({ key: 'chain', group: 'support', label: `Chain: ${skillFilter.chainFamily}${cast}` });
+      list.push({
+        key: 'chain',
+        group: 'unit',
+        label: STRINGS.unitSearch.chainChip(skillFilter.chainFamily + cast),
+      });
     }
     for (const panel of PANELS) {
       const values = [
@@ -381,33 +436,94 @@ export class UnitSearch {
   /** the state the results come from: they are not searched again (back to the first page) when skills are opened */
   private readonly search = computed(() => this.state(), { equal: sameSearch });
   protected readonly results = computed<Result[]>(() =>
-    this.ready() && hasSearch(this.search()) ? sortResults(filterUnits(this.search(), this.context()), this.search()) : [],
+    this.ready() && hasSearch(this.search())
+      ? sortResults(filterUnits(this.search(), this.context()), this.search())
+      : [],
   );
   private readonly limit = linkedSignal<Result[], number>({ source: this.results, computation: () => PAGE_SIZE });
   /** the results shown so far: more come as the page is scrolled */
-  protected readonly visible = computed(() => this.results().slice(0, this.limit()));
+  protected readonly visible = computed(() => this.ordered(this.results()).slice(0, this.limit()));
   protected readonly searched = computed(() => hasSearch(this.state()));
+
+  // --- The list and the detail ---
+  protected readonly chainingTitle = STRINGS.chainingPanel.chainingFamily;
+  protected readonly folds = new Folds();
+  protected readonly picked = signal<string | undefined>(undefined);
+  private readonly sort = signal<string | undefined>(undefined);
+  protected readonly detailTab = signal<DetailTab>('skills');
+  protected readonly columns = computed(() => askedValues(this.state()).slice(0, COLUMNS));
+  /** none once its column is gone */
+  protected readonly sortedBy = computed(() => this.columns().find((column) => column.id === this.sort())?.id);
+  private readonly pickedResult = computed(() => this.results().find((result) => result.unit.id === this.picked()));
+  /** the unit of the detail: the one picked, else the first of the list */
+  protected readonly selected = computed(() => this.pickedResult() ?? this.visible()[0]);
+  /** a unit was picked: where there is room for one of the two only, the detail takes the place of the list */
+  protected readonly opened = computed(() => !!this.pickedResult());
+  private readonly split = viewChild(SplitView);
 
   constructor() {
     // the filters in the URL, so a search can be shared
     afterRenderEffect(() => {
       const state = this.state();
       if (!this.ready()) return;
-      this.location.replaceState(this.location.path(false), '', `#${stateToHash(state)}`);
+      const hash = stateToHash(state);
+      this.location.replaceState(this.location.path(false) + (hash ? `#${hash}` : ''));
     });
     showMoreOnScroll(this.end, this.limit, () => this.results().length, PAGE_SIZE, '600px');
     afterRenderEffect(() => {
+      // the words searched are highlighted again whenever the list or the detail is redrawn
       this.visible();
+      this.selected();
+      this.detailTab();
       const results = this.resultsElement()?.nativeElement;
       if (results) highlightText(results, searchTokens(this.state().searchText));
     });
-    this.start();
+    this.load();
   }
 
-  @HostListener('window:keyup.escape')
+  /** the results in the order of the column picked, else of the search */
+  private ordered(results: Result[]): Result[] {
+    const column = this.sortedBy();
+    if (!column) return results;
+    const state = this.state();
+    const amount = new Map(
+      results.map((result) => [
+        result,
+        matchedValues(result.searchData, state).find((match) => valueId(match) === column)?.amount ?? 0,
+      ]),
+    );
+    return [...results].sort((a, b) => amount.get(b)! - amount.get(a)!);
+  }
+
+  /** a second click goes back to the order of the search */
+  protected toggleSort(column: string): void {
+    this.sort.set(this.sortedBy() === column ? undefined : column);
+  }
+
+  protected pick(unitId: string): void {
+    this.picked.set(unitId);
+    this.split()?.picking();
+  }
+
+  /** a panel not touched yet is open when it is the first of its tab, or has a choice */
+
+  @HostListener('window:keydown.escape', ['$event'])
+  protected escape(event: Event): void {
+    if (escapeClearsSearch(event)) this.clearSearch();
+  }
+
   protected clearSearch(): void {
     this.patch({ searchText: '' });
     this.searchBox()?.clear();
+  }
+
+  /** at start, and again after a failed download */
+  protected load(): void {
+    this.failed.set(false);
+    this.start().catch((error) => {
+      console.error(error);
+      this.failed.set(true);
+    });
   }
 
   private async start(): Promise<void> {

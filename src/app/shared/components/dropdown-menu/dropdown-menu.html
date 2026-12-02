@@ -1,12 +1,19 @@
 <div class="dropdown" [class.plain]="plain()" (click)="$event.stopPropagation()">
-  <a class="link" (click)="open.set(!open())"
-    ><app-icon [name]="icon()" /> <span>{{ label() }} <app-icon name="caret-down" /></span
-  ></a>
+  <button
+    app-button
+    variant="link"
+    type="button"
+    class="link"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    <app-icon [name]="icon()" /> <span>{{ label() }} <app-icon name="caret-down" /></span>
+  </button>
   @if (open()) {
     <ul class="menu menu-box">
       @for (item of items(); track item.label) {
         <li>
-          <a (click)="run(item)">{{ item.label }}</a>
+          <button app-button variant="flat" type="button" (click)="run(item)">{{ item.label }}</button>
         </li>
       }
     </ul>

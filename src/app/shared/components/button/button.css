@@ -32,8 +32,8 @@
 /* the main action, or a toggle that is pressed */
 :host(:where([data-variant='primary'], .active)),
 :host(:where([data-variant='primary']:hover, .active:hover)) {
-  color: var(--color-button-selected-text);
-  background-color: var(--color-button-selected-background);
+  color: var(--color-on-accent);
+  background-color: var(--color-primary);
   border-color: var(--color-button-selected-border);
 }
 
@@ -57,4 +57,16 @@
 
 :host(:where([data-variant='link']:hover)) {
   color: var(--color-link-hover);
+}
+
+/* destructive: last, so that it wins over the primary variant */
+:host(:where(.danger)),
+:host(:where(.danger:hover)) {
+  color: var(--color-on-accent);
+  background-color: var(--color-danger-solid-background);
+  border-color: var(--color-danger-solid-background);
+}
+
+:host(:where(.danger:hover)) {
+  filter: brightness(0.9);
 }

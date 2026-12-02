@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { StatePanel } from '../shared/state-panel';
 import { Icon } from '../../../shared/components/icon/icon';
 import { iconInfo } from '../../../shared/components/icon/icon-map';
+import { STRINGS } from '../../../strings/en';
 
 /** The equipment types the unit can use: a click bans one from the build. */
 @Component({
@@ -15,8 +16,8 @@ export class UnitEquipable extends StatePanel {
   protected tooltip(entry: { type: string; usable: boolean; banned: boolean; boosted: boolean }): string {
     const name = iconInfo('equipment-' + entry.type)?.title ?? entry.type;
     if (!entry.usable) return `${name}: disabled`;
-    if (entry.banned) return `${name}: excluded from build`;
-    return entry.boosted ? `${name}: boosts a skill of the unit` : name;
+    if (entry.banned) return STRINGS.unitEquipable.excluded(name);
+    return entry.boosted ? STRINGS.unitEquipable.boostsASkill(name) : name;
   }
 
   protected toggleEquipable(type: string): void {

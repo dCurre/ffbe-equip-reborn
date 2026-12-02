@@ -3,6 +3,7 @@ import {
   filterUnits,
   hasSearch,
   prepareUnitSearch,
+  rarityPairs,
   sameSearch,
   SearchContext,
   SearchUnit,
@@ -94,7 +95,7 @@ describe('unit search', () => {
     expect(ids(state, ctx)).toEqual(['1', '2']);
   });
 
-  it('picks the NV+ units with NV+, and all the NV units with NV', () => {
+  it('keeps the NV+ units apart from the NV ones', () => {
     const nv = searchUnit('4', { maxRarity: 'NV' });
     const nvPlus = searchUnit('5', { maxRarity: 'NV', nvPlus: true });
     const ctx = { ...context(), searchUnits: [rain, nv, nvPlus], units: { ...units, '4': skillUnit('4', 'Nv'), '5': skillUnit('5', 'NvPlus') }, released: { '1': {}, '4': {}, '5': {} } };
@@ -102,7 +103,8 @@ describe('unit search', () => {
     state.maxRarity = ['NV+'];
     expect(ids(state, ctx)).toEqual(['5']);
     state.maxRarity = ['NV'];
-    expect(ids(state, ctx).sort()).toEqual(['4', '5']);
+    expect(ids(state, ctx)).toEqual(['4']);
+    expect(rarityPairs(ctx.searchUnits, ctx.released)).toEqual([['3', '5'], ['3', 'NV'], ['3', 'NV+']]);
   });
 
   it('filters by killer and sorts the best first', () => {

@@ -1,3 +1,4 @@
+import type { Formula } from './build-types.js';
 export class EnemyStats {
   races: any;
   atk: any;
@@ -11,7 +12,19 @@ export class EnemyStats {
   imperils: any;
   monsterAttack: any;
 
-  constructor(races, atk, mag, def, spr, elementalResists, breaks, buffs, breakability, imperils, monsterAttack) {
+  constructor(
+    races: string[],
+    atk: number,
+    mag: number,
+    def: number,
+    spr: number,
+    elementalResists: Record<string, number>,
+    breaks: Record<string, number>,
+    buffs: Record<string, number>,
+    breakability: Record<string, any>,
+    imperils: Record<string, number>,
+    monsterAttack: Formula | null,
+  ) {
     this.races = races;
     this.atk = atk;
     this.mag = mag;
@@ -25,7 +38,7 @@ export class EnemyStats {
     this.monsterAttack = monsterAttack;
   }
 
-  static copy(enemyStats) {
+  static copy(enemyStats: EnemyStats) {
     return new EnemyStats(
       enemyStats.races,
       enemyStats.atk,

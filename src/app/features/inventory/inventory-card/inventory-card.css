@@ -1,156 +1,111 @@
+/* A card is a grid cell: the picture, beside it what the item is over the copies and the buttons; the STMR recipe on its tab. */
 :host {
   display: contents;
 }
 
-.item.notOwned {
-  background-color: var(--card-not-owned);
+.item {
+  min-width: 0;
+  padding: 8px;
 }
 
-.item.notOwned .number,
-.item.notOwned .minus {
-  display: none;
-}
-
-.item.notOwned ::ng-deep .td.type,
-.item.notOwned ::ng-deep .td.name {
-  opacity: 0.3;
-}
-
-.item.stmr {
-  padding: 25px 5px;
-  background-color: var(--card-stmr);
-}
-
+/* more copies than can be used */
 .item.maxNumberOverflow {
-  background-color: indianred;
+  background-color: color-mix(in srgb, var(--color-card-overflow) 22%, transparent);
+  border-left-color: var(--color-card-overflow);
 }
 
-.item.clickable:hover {
-  color: white;
-  cursor: pointer;
-  background-color: #337ab7 !important;
+.head {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 6px 10px;
+  align-items: start;
 }
 
-.item.clickable:hover ::ng-deep a,
-.item.clickable:hover ::ng-deep .rarity {
-  color: white;
+/* 64px pictures shown at 52px, their small marks with them */
+.head app-item-picture {
+  grid-row: 1 / -1;
+  line-height: 0;
+  border: 2px solid var(--color-unit-pill-border);
+  border-radius: 8px;
+  zoom: 0.8125;
 }
 
-.td.inventory {
+.item.owned app-item-picture {
+  border-color: var(--color-unit-accent);
+}
+
+.item.maxNumberOverflow app-item-picture {
+  border-color: var(--color-card-overflow);
+}
+
+.item.notOwned app-item-picture {
+  filter: grayscale(85%) brightness(0.9);
+}
+
+.info {
+  overflow-wrap: anywhere;
+}
+
+.info ::ng-deep .itemName {
+  font-weight: bold;
+  line-height: 1.25;
+}
+
+.limit {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: bold;
+  border: 1px solid var(--color-card-overflow);
+  border-radius: 4px;
+}
+
+.foot {
   display: flex;
-  flex-direction: column;
+  grid-column: 2;
+  align-self: end;
+  gap: 8px;
+  align-items: center;
+}
+
+/* only the "+" when no copy is owned */
+.stepper button:only-child {
+  margin-left: 0;
+  border-radius: 6px;
+}
+
+.count {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-}
-
-.badge {
-  display: inline-block;
-  min-width: 10px;
-  margin-top: 1px;
-  padding: 3px 7px;
-  font-size: 1.2em;
-  font-weight: bold;
-  line-height: 1;
-  color: var(--badge-text);
-  text-align: center;
-  background-color: var(--badge-background);
-  border-radius: 10px;
-}
-
-.step {
+  min-width: 32px;
+  height: var(--control);
+  margin-left: -1px;
   padding: 0 6px;
-  font-size: 18px;
-  line-height: 1;
-  color: var(--step-color);
-}
-
-.item:hover .step {
-  color: var(--step-color);
-  cursor: pointer;
-}
-
-.item.notOwned .step {
-  color: var(--step-color-empty);
-}
-
-.farmed-button,
-.item-world-button,
-.exclude-button {
-  display: none;
-  position: absolute;
-  cursor: pointer;
-}
-
-.farmable:hover .farmed-button {
-  display: block;
-  right: 30px;
-  bottom: 0;
-}
-
-.item-world-button {
-  top: 2px;
-  right: 5px;
-  opacity: 0.8;
-  filter: grayscale(100%);
-}
-
-.item:hover .item-world-button {
-  display: block;
-}
-
-.exclude-button {
-  top: 40px;
-  right: 4px;
-}
-
-.item:not(.notOwned).excludedFromExpeditions .exclude-button {
-  display: block;
-  opacity: 1;
-}
-
-.item:not(.notOwned):hover .exclude-button {
-  display: block;
-  opacity: 0.8;
-  filter: grayscale(100%);
-}
-
-.item:not(.notOwned).excludedFromExpeditions:hover .exclude-button {
-  filter: none;
-}
-
-.card-level {
-  position: absolute;
-  right: 38px;
-  bottom: 5px;
-}
-
-.item.notOwned .card-level {
-  display: none;
-}
-
-.stmr-wrapper {
-  display: flex;
-  align-items: center;
-}
-
-.item.stmr {
-  flex-wrap: wrap;
+  font-weight: bold;
+  color: var(--color-on-accent);
+  background-color: var(--color-unit-pill-owned);
 }
 
 .stmr-recipe {
   display: flex;
-  margin-left: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-unit-border-soft);
 }
 
 .stmr-recipe .column {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   padding-left: 10px;
 }
 
 .stmr-recipe .recipe {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
 }
 
@@ -164,22 +119,4 @@
 
 .unit-name {
   font-weight: bold;
-}
-
-@media (max-width: 991px) {
-  .farmable .farmed-button {
-    display: block;
-    right: 30px;
-    bottom: 0;
-    height: 45px;
-    opacity: 0.8;
-    filter: grayscale(100%);
-  }
-
-  .item:not(.notOwned) .exclude-button,
-  .item-world-button {
-    display: block;
-    opacity: 0.8;
-    filter: grayscale(100%);
-  }
 }

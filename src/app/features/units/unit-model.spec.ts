@@ -2,12 +2,13 @@ import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { importUnits, isUnitFile } from './unit-import';
 import {
+  addMissing,
   addOne,
   applyEdit,
   copiesByRarity,
   exCounts,
   raiseEx,
-  initialOf,
+  initialOf, nvPlusExCounts,
   maxTrust,
   awaken,
   collectionStats,
@@ -56,7 +57,7 @@ describe('unit model', () => {
   it('removes every copy of a unit that goes up to NV, the lowest rarity first', () => {
     const nva = unit('1', '4', 'NV');
     const owned: OwnedUnits = {};
-    const edit = { number: 2, base: { '5': 1, '6': 1 }, sevenStar: 1, nv: 1, nvPlus: 0, ex: [0, 1, 0, 0], fragments: 0, tmrMoogles: '' };
+    const edit = { number: 2, base: { '5': 1, '6': 1 }, sevenStar: 1, nv: 1, ex: [0, 1, 0, 0], nvPlusEx: [0, 0, 0, 0], fragments: 0, tmrMoogles: '' };
     applyEdit(owned, nva, edit, []);
     const left = (): number[] => copiesByRarity(nva, owned['1']).map((copy) => copy.count); // 4★ 5★ 6★ 7★ EX0-3
     const seen: number[][] = [];
@@ -131,21 +132,36 @@ describe('unit model', () => {
     expect(copiesByRarity(five, { number: 2, farmable: 0, base: { 5: 1, 6: 2 } })[0]).toEqual({ rarity: '5', count: 2 });
   });
 
-  it('counts how many of the NV copies are NV+ and keeps that within the copies left', () => {
+  it('counts the NV and the NV+ copies apart at each EX level, and removes a plain NV one first', () => {
     const plus = unit('8', 'NV', 'NV', { nvPlus: true });
     const owned: Record<string, OwnedUnit> = { '8': { number: 0, farmable: 4, farmableStmr: 4, nv: 4, nvPlus: 1 } };
-    expect(copiesByRarity(plus, owned['8']).map((copy) => [copy.ex, copy.rarity, copy.count])).toEqual([
-      [0, 'NV', 4], // all the NV copies are at EX0 (no EX data); NV+ is how many of them are NV+
-      [1, 'NV', 0],
-      [2, 'NV', 0],
-      [3, 'NV', 0],
-      [undefined, 'NV+', 1],
-    ]);
+    const grades = () => ['NV', 'NV+'].map((grade) => copiesByRarity(plus, owned['8']).filter((c) => c.rarity === grade).map((c) => c.count));
+    expect(grades()).toEqual([[3, 0, 0, 0], [1, 0, 0, 0]]);
     removeOne(owned, plus);
     removeOne(owned, plus);
     removeOne(owned, plus);
-    expect(copiesByRarity(plus, owned['8']).at(-1)).toEqual({ rarity: 'NV+', count: 1 });
+    expect(grades()).toEqual([[0, 0, 0, 0], [1, 0, 0, 0]]);
     expect(owned['8'].nv).toBe(1);
+  });
+
+  it('keeps the grade of the copy at each EX level', () => {
+    const plus = unit('8', 'NV', 'NV', { nvPlus: true });
+    // older data: how many are NV+ but not at which level, so they take the highest ones
+    const owned: OwnedUnits = { '8': { number: 0, farmable: 0, nv: 3, nvPlus: 2, exCopies: [1, 1, 0, 1], exRank: 3 } };
+    expect(nvPlusExCounts(owned['8'])).toEqual([0, 1, 0, 1]);
+    addOne(owned, plus, 2, 'NV+');
+    addOne(owned, plus, 2, 'NV');
+    expect(owned['8']).toMatchObject({ nv: 5, nvPlus: 3, exCopies: [1, 1, 2, 1], nvPlusEx: [0, 1, 1, 1] });
+    removeOne(owned, plus, 1, 'NV'); // the only copy at EX1 is NV+: nothing happens
+    expect(owned['8'].nv).toBe(5);
+    removeOne(owned, plus, 2, 'NV+');
+    expect(owned['8']).toMatchObject({ nv: 4, exCopies: [1, 1, 1, 1], nvPlusEx: [0, 1, 0, 1] });
+    raiseEx(owned['8']); // the plain copy at EX0 goes up
+    expect(owned['8']).toMatchObject({ exCopies: [0, 2, 1, 1], nvPlusEx: [0, 1, 0, 1] });
+    raiseEx(owned['8']); // at EX1 a plain one goes before the NV+
+    expect(owned['8']).toMatchObject({ exCopies: [0, 1, 2, 1], nvPlusEx: [0, 1, 0, 1] });
+    raiseEx(owned['8']); // only the NV+ is left at EX1
+    expect(owned['8']).toMatchObject({ nvPlus: 2, exCopies: [0, 0, 3, 1], nvPlusEx: [0, 0, 1, 1] });
   });
 
   it('writes the rarity of a unit', () => {
@@ -179,35 +195,28 @@ describe('unit model', () => {
     expect(filterByName(list, 'rain bow')).toEqual([]);
   });
 
-  it('counts the collection by rarity, with the time limited units apart', () => {
-    const list = [unit('1', '5', '7'), unit('2', '5', '6', { summon_type: 'event' }), unit('3', '3', '5')];
-    const owned: OwnedUnits = { '1': { number: 2, farmable: 0, sevenStar: 1 }, '2': { number: 1, farmable: 0 } };
-    const stats = collectionStats(list, owned);
-    expect(stats.all['5']).toEqual({ different: 2, total: 2, number: 3 });
-    expect(stats.all['7']).toEqual({ different: 1, total: 1, number: 1 });
-    expect(stats.timeLimited['5']).toEqual({ different: 1, total: 1, number: 1 });
-    expect(stats.notLimited['5']).toEqual({ different: 1, total: 1, number: 2 });
-    expect(stats.all['3']).toEqual({ different: 0, total: 1, number: 0 });
-  });
-
-  it('counts the NV and the NVA units by their NV copies', () => {
+  it('counts each unit once, in the row of its base rarity, with the time limited ones apart', () => {
     const list = [
-      unit('1', 'NV', 'NV'),
+      unit('1', '5', '7'),
       unit('2', '5', 'NV', { summon_type: 'event' }),
-      unit('3', '5', 'NV'),
-      unit('4', '4', '6'),
+      unit('3', 'NV', 'NV', { nvPlus: true }),
+      unit('4', '3', '5'),
     ];
     const owned: OwnedUnits = {
-      '1': { number: 0, farmable: 0, nv: 2 },
-      '2': { number: 1, farmable: 0, nv: 1 },
-      '3': { number: 1, farmable: 0 }, // owned, but not awakened
+      '1': { number: 0, farmable: 0, sevenStar: 1 },
+      '2': { number: 0, farmable: 0, nv: 1 },
+      '3': { number: 0, farmable: 0, nv: 1, nvPlus: 1 },
+      '4': { number: 0, farmable: 0, tmrMoogles: [10] }, // no copies: not owned
     };
     const stats = collectionStats(list, owned);
-    expect(stats.all.NV).toEqual({ different: 1, total: 1, number: 2 });
-    expect(stats.all.NVA).toEqual({ different: 1, total: 2, number: 1 });
-    expect(stats.timeLimited.NVA).toEqual({ different: 1, total: 1, number: 1 });
-    expect(stats.notLimited.NVA).toEqual({ different: 0, total: 1, number: 0 });
-    expect(stats.all['5']).toEqual({ different: 2, total: 2, number: 2 }); // the NVA keep counting in their base rarity
+    expect(stats.all).toEqual({
+      NV: { different: 1, total: 1 },
+      '5': { different: 2, total: 2 },
+      '4': { different: 0, total: 0 },
+      '3': { different: 0, total: 1 },
+    });
+    expect(stats.timeLimited['5']).toEqual({ different: 1, total: 1 });
+    expect(stats.notLimited['5']).toEqual({ different: 1, total: 1 });
   });
 
   it('adds a copy still to farm, what was unlocked stays', () => {
@@ -292,7 +301,7 @@ describe('unit model', () => {
       base: { 5: 1 },
       sevenStar: 2,
       nv: 0,
-      nvPlus: 0,
+      nvPlusEx: [0, 0, 0, 0],
       ex: [0, 0, 0, 0],
       fragments: 0,
       tmrMoogles: '',
@@ -317,7 +326,7 @@ describe('unit model', () => {
       base: {},
       sevenStar: 0,
       nv: 1,
-      nvPlus: 0,
+      nvPlusEx: [0, 0, 0, 0],
       ex: [0, 0, 0, 1],
       fragments: 0,
       tmrMoogles: '',
@@ -437,5 +446,15 @@ describe('unit import', () => {
     expect(owned['100000207']).toMatchObject({ nv: 1 });
     expect(owned['100000207'].nvPlus).toBeUndefined();
     expect(messages).toHaveLength(1);
+  });
+});
+
+describe('addMissing', () => {
+  it('adds one copy only of the units not owned, and returns them', () => {
+    const units = [unit('1', '3', '5'), unit('2', '3', '5')];
+    const owned: OwnedUnits = { '1': { number: 2, farmable: 0 } };
+    expect(addMissing(owned, units)).toEqual([units[1]]);
+    expect(owned['1'].number).toBe(2);
+    expect(owned['2'].number).toBe(1);
   });
 });

@@ -1,3 +1,4 @@
+import type { BuildItem, Slot } from './build-types.js';
 import { applyEnhancements } from './item-combination.js';
 import { baseStats, elementList } from '../constants/base-lists.js';
 import { percentValues } from '../constants/stat-values.js';
@@ -8,11 +9,20 @@ export function isExclusiveUnit(ids: readonly string[], unit: { id: string; vari
   return ids.includes(unit.id) || (!!unit.variantOf && ids.includes(unit.variantOf));
 }
 
-export function isApplicable(item, unit) {
+/** What the exclusive items ask of a unit. */
+interface ExclusiveFields {
+  id: string;
+  variantOf?: string;
+  sex?: string;
+  roles?: readonly (string | null)[];
+  max_rarity?: string;
+}
+
+export function isApplicable(item: BuildItem, unit: ExclusiveFields) {
   if (item.exclusiveSex && item.exclusiveSex != unit.sex) {
     return false;
   }
-  if (item.exclusiveRoles && !item.exclusiveRoles.some((role) => unit.roles.includes(role))) {
+  if (item.exclusiveRoles && !item.exclusiveRoles.some((role: string) => unit.roles!.includes(role))) {
     return false;
   }
   if (item.exclusiveUnits && !isExclusiveUnit(item.exclusiveUnits, unit)) {
@@ -28,21 +38,21 @@ export const elementSet = new Set(elementList);
 
 export const typeSet = new Set(typeList);
 
-export function areConditionOK(item, equiped, level = 0, exLevel?) {
+export function areConditionOK(item: BuildItem, equiped: Slot[], level = 0, exLevel?: number) {
   if (level && item.levelCondition && item.levelCondition > level) {
     return false;
   }
 
-  if (exLevel > -1 && item.exLevelCondition) {
-    if (item.exLevelCondition > exLevel) {
+  if (exLevel! > -1 && item.exLevelCondition) {
+    if (item.exLevelCondition > exLevel!) {
       return false;
     }
   }
   if (item.equipedConditions) {
-    if (item.equipedConditions.every((condition) => weaponList.includes(condition))) {
+    if (item.equipedConditions.every((condition: any) => weaponList.includes(condition))) {
       if (
-        (equiped[0] && item.equipedConditions.includes(equiped[0].type)) ||
-        (equiped[1] && item.equipedConditions.includes(equiped[1].type))
+        (equiped[0] && item.equipedConditions.includes(equiped[0].type!)) ||
+        (equiped[1] && item.equipedConditions.includes(equiped[1].type!))
       ) {
         return true;
       }
@@ -59,7 +69,7 @@ export function areConditionOK(item, equiped, level = 0, exLevel?) {
   return true;
 }
 
-export function isEquipedConditionOK(equiped, condition) {
+export function isEquipedConditionOK(equiped: Slot[], condition: any): any {
   if (Array.isArray(condition)) {
     return condition.some((c) => isEquipedConditionOK(equiped, c));
   } else {
@@ -70,7 +80,7 @@ export function isEquipedConditionOK(equiped, condition) {
           (equiped[1] && equiped[1].element && equiped[1].element.includes(condition))
         );
       case typeSet.has(condition):
-        return equiped.some((equipment, index) => {
+        return equiped.some((equipment: Slot, index: number) => {
           if (equipment && equipment.type === condition) {
             return true;
           }
@@ -78,7 +88,7 @@ export function isEquipedConditionOK(equiped, condition) {
       case condition === 'unarmed':
         return !equiped[0] && !equiped[1];
       default:
-        return equiped.some((equipment, index) => {
+        return equiped.some((equipment: Slot, index: number) => {
           if (equipment && equipment.id) {
             if (equipment.id.toString().includes('-')) {
               let cardLevelId = equipment.id.split('-');
@@ -92,7 +102,7 @@ export function isEquipedConditionOK(equiped, condition) {
   }
 }
 
-function conditionsNotMetItem(item): any {
+function conditionsNotMetItem(item: BuildItem): any {
   var result: any = {
     id: item.id,
     name: item.name,
@@ -108,7 +118,7 @@ function conditionsNotMetItem(item): any {
   return result;
 }
 
-function countVersionConditions(item): number {
+function countVersionConditions(item: BuildItem): number {
   let count = item.equipedConditions ? item.equipedConditions.length : 0;
   if (item.exclusiveUnits) count++;
   if (item.exclusiveSex) count++;
@@ -116,7 +126,13 @@ function countVersionConditions(item): number {
   return count;
 }
 
-export function findBestItemVersion(build, item, itemWithVariation, unit, itemEnchantments?) {
+export function findBestItemVersion(
+  build: Slot[],
+  item: any,
+  itemWithVariation: Record<string, any>,
+  unit: ExclusiveFields,
+  itemEnchantments?: any,
+) {
   var itemVersions: any = itemWithVariation[item.id];
   if (!itemVersions) {
     if (isApplicable(item, unit) && (!item.equipedConditions || areConditionOK(item, build))) {
@@ -125,7 +141,7 @@ export function findBestItemVersion(build, item, itemWithVariation, unit, itemEn
       return conditionsNotMetItem(item);
     }
   } else {
-    itemVersions.sort(function (item1, item2) {
+    itemVersions.sort(function (item1: BuildItem, item2: BuildItem) {
       var conditionNumber1: any = countVersionConditions(item1);
       var conditionNumber2: any = countVersionConditions(item2);
       let result = conditionNumber2 - conditionNumber1;
@@ -149,7 +165,7 @@ export function findBestItemVersion(build, item, itemWithVariation, unit, itemEn
   }
 }
 
-export function getEsperItem(esper) {
+export function getEsperItem(esper: any) {
   var item: any = {};
   item.name = esper.name;
   item.id = esper.name;

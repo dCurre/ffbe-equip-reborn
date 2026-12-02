@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, signal } from '@angular/core';
 import { Button } from '../../shared/components/button/button';
 import { Alert } from '../../shared/components/alert/alert';
 import { Modal } from '../../shared/components/modal/modal';
@@ -7,25 +7,11 @@ import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/rou
 import { GoogleDrive } from '../../shared/services/google-drive';
 import { Inventory } from '../../shared/services/inventory';
 import { Language, LANGUAGES, ServerContext } from '../../shared/services/server-context';
-import { Theme } from '../../shared/services/theme';
+import { Theme, themeName, THEMES } from '../../shared/services/theme';
 import { STRINGS } from '../../strings/en';
 
 export type BannerName =
   'Sakura' | 'Lasswell' | 'Jake' | 'Rain' | 'Nichol' | 'Lid' | 'Fina' | 'MogChocobo' | 'Charlotte' | 'Sol';
-
-/** Left padding of the title (px) so it clears the character picture: wide screens, up to 991px, up to 768px. */
-const BANNER_PADDING: Record<BannerName, [number, number, number]> = {
-  Sakura: [350, 290, 260],
-  Lasswell: [300, 240, 210],
-  Jake: [360, 300, 270],
-  Rain: [340, 280, 250],
-  Nichol: [330, 270, 240],
-  Lid: [325, 265, 235],
-  Fina: [330, 270, 240],
-  MogChocobo: [310, 270, 240],
-  Charlotte: [330, 270, 240],
-  Sol: [250, 210, 185],
-};
 
 /** Vertical position of each flag in the `img/icons/languages.png` sprite (16px tall flags). */
 const FLAG_POSITION: Record<Language, number> = { en: -596, zh: -1156, ko: -820, fr: -660, de: -564, es: -612 };
@@ -49,6 +35,7 @@ const MENU = [
   imports: [Alert, RouterLink, RouterLinkActive, Button, Icon, Modal],
   templateUrl: './site-header.html',
   styleUrl: './site-header.css',
+  host: { '(document:pointerdown)': 'outsideMenu($event)', '(document:keydown.escape)': 'escapeMenu()' },
 })
 export class SiteHeader {
   protected readonly t = STRINGS.siteHeader;
@@ -63,10 +50,12 @@ export class SiteHeader {
     matrixParams: 'ignored',
     fragment: 'ignored',
   };
+  protected readonly themes = THEMES;
   protected readonly languages = LANGUAGES;
   protected readonly serverContext = inject(ServerContext);
   protected readonly theme = inject(Theme);
   private readonly drive = inject(GoogleDrive);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly inventory = inject(Inventory);
 
   protected readonly loggedIn = this.drive.loggedIn;
@@ -74,25 +63,23 @@ export class SiteHeader {
   protected readonly loginError = signal('');
   protected readonly loginOpen = signal(false);
 
-  protected readonly bannerPersonImage = computed(() => `url(img/banner/${this.banner()}.png)`);
-  protected readonly bannerBlankImage = computed(
-    () => `url(img/banner/banner_blank${this.theme.current() === 'dark' ? '_dark' : ''}.png)`,
-  );
-  protected readonly bannerPadding = computed(() => {
-    const [wide, medium, small] = BANNER_PADDING[this.banner()];
-    return {
-      '--title-padding': `${wide}px`,
-      '--title-padding-medium': `${medium}px`,
-      '--title-padding-small': `${small}px`,
-    };
-  });
-
   protected flagPosition(language: Language): string {
     return `0 ${FLAG_POSITION[language]}px`;
   }
 
   protected chooseTheme(event: Event): void {
-    this.theme.current.set((event.target as HTMLSelectElement).value === 'light' ? 'light' : 'dark');
+    this.theme.current.set(themeName((event.target as HTMLSelectElement).value));
+  }
+
+  protected outsideMenu(event: Event): void {
+    if (!this.element.querySelector('.mobile')?.contains(event.target as Node)) this.menuOpen.set(false);
+  }
+
+  /** The focus goes back to the menu button: the link that had it is gone. */
+  protected escapeMenu(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.element.querySelector<HTMLElement>('.mobile button')?.focus();
   }
 
   protected openLoginDialog(): void {

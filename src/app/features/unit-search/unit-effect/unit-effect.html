@@ -31,7 +31,7 @@
   <span class="effect"
     >{{ t.gain }}
     @if (gain.turns !== undefined) {
-      {{ gain.turns === 0 ? 'for current turn' : 'for ' + gain.turns + ' turns' }}
+      {{ gain.turns === 0 ? t.forCurrentTurn : t.forTurns(gain.turns) }}
     }
     :</span
   >

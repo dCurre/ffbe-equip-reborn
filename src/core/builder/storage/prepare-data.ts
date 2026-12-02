@@ -1,3 +1,5 @@
+import type { Formula, ItemEntry } from '../build-types.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
 import { applyEnhancements } from '../item-combination.js';
 import { getPlaceHolder } from '../item-entry.js';
@@ -7,8 +9,13 @@ import { adventurerIds } from '../../constants/game-ids.js';
 import { typeList, weaponList } from '../../constants/item-types.js';
 import { getSkillIds } from '../../formula/formula-queries.js';
 
-
-export function prepareData(storage: DataStorage, itemsToExclude, enemyStats, elementBuffs, formula) {
+export function prepareData(
+  storage: DataStorage,
+  itemsToExclude: string[],
+  enemyStats: EnemyStats,
+  elementBuffs: Record<string, number>,
+  formula: Formula | null,
+) {
   storage.dataByType = {};
   storage.dataWithCondition = [];
   storage.dualWieldSources = [];
@@ -179,11 +186,11 @@ export function prepareData(storage: DataStorage, itemsToExclude, enemyStats, el
       }
     }
   }
-  storage.dataWithCondition.sort(function (entry1, entry2) {
+  storage.dataWithCondition.sort(function (entry1: ItemEntry, entry2: ItemEntry) {
     if (entry1.item.id == entry2.item.id) {
-      return entry2.item.equipedConditions.length - entry1.item.equipedConditions.length;
+      return entry2.item.equipedConditions!.length - entry1.item.equipedConditions!.length;
     } else {
-      return entry1.item.id - entry2.item.id;
+      return (entry1.item.id as any) - (entry2.item.id as any);
     }
   });
   for (var typeIndex: any = 0, len = typeList.length; typeIndex < len; typeIndex++) {
@@ -255,7 +262,7 @@ export function prepareData(storage: DataStorage, itemsToExclude, enemyStats, el
     );
     itemPool.addItems(dualWieldByType[types[i]]);
     itemPool.prepare();
-    storage.dualWieldSources = storage.dualWieldSources.concat(itemPool.getEntries().map((x) => x.item));
+    storage.dualWieldSources = storage.dualWieldSources.concat(itemPool.getEntries().map((x: ItemEntry) => x.item));
     /*var tree: any = ItemTreeComparator.sort(dualWieldByType[types[i]], numberNeeded, storage.unitBuild, enemyStats, storage.desirableElements, storage.unitBuild.desirableItemIds);
           for (var index: any = 0, lenChildren = tree.children.length; index < lenChildren; index++) {
               storage.dualWieldSources.push(tree.children[index].equivalents[0].item);

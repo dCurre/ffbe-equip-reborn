@@ -164,9 +164,20 @@ export interface ItemQuery {
   elementsAnd?: boolean;
   ailmentsAnd?: boolean;
   killersAnd?: boolean;
+  /** the least % of a selected ailment (inflicted or resisted), killer, element resisted (none: any) */
+  ailmentsMin?: number;
+  killersMin?: number;
+  elementsMin?: number;
+  /** where a selected ailment is looked for: `inflict`, `resist` (none: both) */
+  ailmentsFrom?: readonly string[];
+  /** where a selected element is looked for: `imbue` (the element of a weapon), `resist` (none: both) */
+  elementsFrom?: readonly string[];
   /** the unit looking for items: the items exclusive to other units, roles or sex are left out */
   unit?: Pick<UnitData, 'id'> & Partial<Pick<UnitData, 'variantOf' | 'roles' | 'sex'>>;
-  showNotReleasedYet?: boolean;
+  /** leave out the items of the Japan version (`server: 'JP'`) */
+  excludeJapan?: boolean;
+  /** the user's inventory: a JP item that is owned is shown all the same */
+  owned?: Readonly<Record<string, unknown>>;
   /** only the items of this inventory (`itemInventory`) */
   onlyOwned?: Readonly<Record<string, unknown>>;
 }
@@ -179,7 +190,7 @@ const matchValues = <T>(
 ): boolean => !values?.length || (and ? values.every(test) : values.some(test));
 
 export function itemMatches(item: Item, query: ItemQuery): boolean {
-  if (!query.showNotReleasedYet && item.access.includes('not released yet')) return false;
+  if (query.excludeJapan && item['server'] === 'JP' && !query.owned?.[item.id]) return false;
   if (!query.showItemsWithoutStat && query.stat && !hasStat(query.stat, item)) return false;
   if (query.text && !containsText(query.text, item)) return false;
   if (query.additionalStats?.length && !query.additionalStats.every((s) => hasStat(s, item))) return false;
@@ -188,27 +199,37 @@ export function itemMatches(item: Item, query: ItemQuery): boolean {
     const allowed = accessList.filter((a) => !forbidden.some((f) => a.startsWith(f) || a.endsWith(f)));
     if (!allowed.some((a) => item.access?.includes(a))) return false;
   }
+  const enough = (percent: number | undefined, min: number | undefined): boolean =>
+    !!percent && (!min || percent >= min);
   if (
     !matchValues(query.magicalKillers, query.killersAnd, (k) =>
-      item['killers']?.some((x: { name: string; magical?: number }) => x.name === k && x.magical),
+      item['killers']?.some(
+        (x: { name: string; magical?: number }) => x.name === k && enough(x.magical, query.killersMin),
+      ),
     )
   ) {
     return false;
   }
   if (
     !matchValues(query.physicalKillers, query.killersAnd, (k) =>
-      item['killers']?.some((x: { name: string; physical?: number }) => x.name === k && x.physical),
+      item['killers']?.some(
+        (x: { name: string; physical?: number }) => x.name === k && enough(x.physical, query.killersMin),
+      ),
     )
   ) {
     return false;
   }
+  const hasPercent = (list: { name: string; percent?: number }[] | undefined, name: string, min?: number): boolean =>
+    !!list?.some((x) => x.name === name && (!min || (x.percent ?? 0) >= min));
+  const ailmentsFrom = query.ailmentsFrom?.length ? query.ailmentsFrom : ['inflict', 'resist'];
+  const elementsFrom = query.elementsFrom?.length ? query.elementsFrom : ['imbue', 'resist'];
   if (
     !matchValues(
       query.ailments,
       query.ailmentsAnd,
       (a) =>
-        item['ailments']?.some((x: { name: string }) => x.name === a) ||
-        item['resist']?.some((r: { name: string }) => r.name === a),
+        (ailmentsFrom.includes('inflict') && hasPercent(item['ailments'], a, query.ailmentsMin)) ||
+        (ailmentsFrom.includes('resist') && hasPercent(item['resist'], a, query.ailmentsMin)),
     )
   ) {
     return false;
@@ -218,9 +239,9 @@ export function itemMatches(item: Item, query: ItemQuery): boolean {
       query.elements,
       query.elementsAnd,
       (e) =>
-        item['element']?.includes(e) ||
-        (e === 'noElement' && !item['element']) ||
-        item['resist']?.some((r: { name: string }) => r.name === e),
+        (elementsFrom.includes('imbue') && (item['element']?.includes(e) || (e === 'noElement' && !item['element']))) ||
+        // the % asked is of the resistance: an imbued element has none
+        (elementsFrom.includes('resist') && hasPercent(item['resist'], e, query.elementsMin)),
     )
   ) {
     return false;
@@ -345,9 +366,29 @@ export function sortItems(items: Item[], unitIds: string | readonly string[] = [
 export function exclusiveForbidAccess(item: Item, unitId: string, units: Units): boolean {
   const unit = units[unitId];
   if (item['exclusiveSex'] && unit.sex !== item['exclusiveSex']) return true;
-  if (item['exclusiveUnits'] && !isExclusiveUnit(item['exclusiveUnits'], { id: unitId, variantOf: unit.variantOf })) return true;
+  if (item['exclusiveUnits'] && !isExclusiveUnit(item['exclusiveUnits'], { id: unitId, variantOf: unit.variantOf }))
+    return true;
   return !!item['exclusiveRoles'] && !item['exclusiveRoles'].some((role: string) => unit.roles?.includes(role));
 }
 
 /** The name as used in the picture class of an Esper (`img-esper-<name>`). */
 export const escapeName = (name: unknown): string => String(name).replace(/[+%&': ().]/g, '_');
+
+/** The names of the units an item is exclusive to, each once (the versions of a unit share it). */
+export function exclusiveUnitNames(item: Item, units: Readonly<Record<string, { name: string }>>): string {
+  return [...new Set((item['exclusiveUnits'] as string[]).map((id) => units[id]?.name ?? id))].join(', ');
+}
+
+/** The versions of an item with a unit-exclusive bonus get their plain version and the fields the bonus changes, to show the bonus apart. */
+export function withExclusiveBonus(items: readonly Item[]): Item[] {
+  const plain = new Map(items.filter((item) => !item['exclusiveUnits']).map((item) => [item.id, item]));
+  return items.map((item) => {
+    const base = item['exclusiveUnits'] && plain.get(item.id);
+    if (!base) return item;
+    // shortcut: a changed field is shown whole (a list with one more resist shows them all), fine for the current data
+    const changed = Object.entries(item).filter(
+      ([key, value]) => key !== 'exclusiveUnits' && JSON.stringify(value) !== JSON.stringify(base[key]),
+    );
+    return { ...item, baseVersion: base, exclusiveBonus: { type: item.type, ...Object.fromEntries(changed) } };
+  });
+}

@@ -14,3 +14,21 @@
 .body:empty {
   display: none;
 }
+
+:host(.foldable) .heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* the heading takes the room, so the fold arrow is always at the right */
+:host(.foldable) .heading ::ng-deep [panelHeading] {
+  flex: 1;
+  min-width: 0;
+}
+
+.fold {
+  display: inline-flex;
+  padding: 4px 8px;
+}

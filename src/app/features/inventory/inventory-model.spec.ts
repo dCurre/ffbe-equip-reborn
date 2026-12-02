@@ -20,7 +20,6 @@ import {
   dropEmptyCopy,
   startEnhancement,
   toggleEnhancement,
-  toggleExcludedFromExpedition,
 } from './inventory-model';
 
 const item = (id: string, name: string, extra: Partial<Item> = {}): Item => ({
@@ -254,14 +253,6 @@ describe('inventory changes', () => {
     expect(inventory.enchantments['100']).toBeUndefined();
   });
 
-  it('marks an item to leave out of the expeditions, and back', () => {
-    const inventory = empty();
-    toggleExcludedFromExpedition(inventory, '100');
-    expect(inventory['excludeFromExpeditions']).toEqual(['100']);
-    toggleExcludedFromExpedition(inventory, '100');
-    expect(inventory['excludeFromExpeditions']).toEqual([]);
-  });
-
   it('adds up to an amount of each item, and says which ones were added', () => {
     const inventory = empty();
     const limited = item('300', 'Limited', { maxNumber: 1 });
@@ -276,9 +267,9 @@ describe('inventory changes', () => {
     inventory['100'] = 2;
     inventory['102'] = 1;
     expect(inventoryStats(data, inventory)).toEqual({
-      sword: { different: 1, total: 2, number: 2 },
-      dagger: { different: 1, total: 1, number: 1 },
-      materia: { different: 0, total: 1, number: 0 },
+      sword: { different: 1, total: 2 },
+      dagger: { different: 1, total: 1 },
+      materia: { different: 0, total: 1 },
     });
   });
 });
@@ -331,6 +322,8 @@ describe('inventory import and export', () => {
     inventory.enchantments['100'] = [['atk_20']];
     inventory['900'] = 1;
     inventory.visionCardsLevels['900'] = [4];
+    // entries of old saves that are not items
+    Object.assign(inventory, { version: 2, excludeFromExpeditions: ['100'] });
     const result = JSON.parse(exportJson(inventory, data, {}));
     expect(result).toHaveLength(3);
     expect(result).toContainEqual({ id: '900', count: 1, level: 4 });

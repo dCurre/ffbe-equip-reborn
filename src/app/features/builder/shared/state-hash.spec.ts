@@ -22,7 +22,7 @@ describe('state hash', () => {
       { id: '310001700', slot: 0, pinned: false },
       { id: '403044500', slot: 2, pinned: false },
     ]);
-    expect(data.itemSelector.additionalFilters).toEqual(['excludeNotReleasedYet']);
+    expect(data.itemSelector.additionalFilters).toEqual([]);
   });
 
   it('refuses an unknown unit', () => {

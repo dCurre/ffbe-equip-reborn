@@ -34,6 +34,12 @@ jobs:
 
       - run: npm ci
 
+      # A wrong type in a data file or a broken calculation stops the publication.
+      - name: Test the calculation core
+        run: npm test
+      - name: Test the pages and the data files
+        run: npx ng test --watch=false
+
       # Data (ALL), images and the generated unit files live in public/ and are copied into the build as they are;
       # tools/ is not, so it never reaches the site.
       - name: Build the site

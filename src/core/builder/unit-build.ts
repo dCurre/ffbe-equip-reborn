@@ -13,6 +13,8 @@ import { hasDualWield } from './item-values.js';
 import { isDualWieldItem, UnitForm } from './unit-form.js';
 import { baseStats } from '../constants/base-lists.js';
 import { bodyList, headList, shieldList, weaponList } from '../constants/item-types.js';
+import { statGrowth } from '../constants/unit-growth.js';
+import { maxLevelByRarity } from '../constants/unit-restrictions.js';
 
 /** The share (%) of the growth from the minimum to the maximum stats at each level from 101 to 120. */
 const statProgression = [71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100];
@@ -81,7 +83,13 @@ export class UnitBuild {
     if (!unit) return;
     const { minStats, maxStats } = unit.stats;
     const stats: StatValues = { ...maxStats };
-    if (this.level > 100) {
+    const top = maxLevelByRarity[unit.max_rarity];
+    if (minStats && Number(unit.max_rarity) <= 6 && this.level && this.level < top) {
+      // up to 6★: the curve of the game between the minimum (level 1) and the maximum stats
+      const curve = statGrowth[`${top}/${unit.stats_pattern ?? 1}`] ?? statGrowth[`${top}/1`];
+      for (const stat of baseStats)
+        stats[stat] = minStats![stat] + Math.floor(((maxStats[stat] - minStats![stat]) * curve[this.level - 1]) / 100);
+    } else if (this.level > 100) {
       const progression = statProgression[Math.min(this.level, 120) - 101];
       for (const stat of baseStats) {
         const grown = minStats![stat] + Math.floor(((maxStats[stat] - minStats![stat]) * progression) / 100);

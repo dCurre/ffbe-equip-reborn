@@ -5,6 +5,12 @@
   margin-top: 10px;
 }
 
+.caption {
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--soft-text);
+}
+
 .stats-group {
   flex-grow: 1;
   width: 100%;
@@ -38,11 +44,6 @@ td {
   margin: 1px;
 }
 
-.number {
-  font-size: 0.9em;
-  color: var(--soft-text);
-}
-
 .compact {
   display: none;
 }
@@ -54,6 +55,7 @@ td {
     margin-bottom: 20px;
   }
 
+  .caption,
   .stats-group {
     display: none;
   }
@@ -97,9 +99,5 @@ td {
   .compact .total {
     display: block;
     font-weight: bold;
-  }
-
-  .compact .number {
-    display: block;
   }
 }

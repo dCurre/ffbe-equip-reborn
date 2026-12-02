@@ -32,8 +32,10 @@
   background:
     linear-gradient(to right, var(--color-background) 30%, transparent) left center / 40px 100% no-repeat local,
     linear-gradient(to left, var(--color-background) 30%, transparent) right center / 40px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.5), transparent) left center / 14px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.5), transparent) right center / 14px 100% no-repeat scroll;
+    radial-gradient(farthest-side at 0 50%, var(--color-scroll-shadow), transparent) left center / 14px 100% no-repeat
+      scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--color-scroll-shadow), transparent) right center / 14px 100%
+      no-repeat scroll;
 }
 
 .tabs.all {
@@ -57,13 +59,13 @@
 }
 
 .tabs li.active a {
-  background-color: #337ab7;
-  border-bottom-color: #dddddd;
+  background-color: var(--color-primary);
+  border-bottom-color: var(--color-esper-tab-selected-border);
 }
 
 .tabs app-icon {
   border-radius: 5px;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 4px 8px var(--color-esper-tab-icon-shadow));
 }
 
 .tabs li.not-owned {
@@ -71,7 +73,7 @@
 }
 
 .tabs li.not-owned app-icon {
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4)) grayscale(1);
+  filter: drop-shadow(0 4px 8px var(--color-esper-tab-icon-shadow)) grayscale(1);
 }
 
 @media (max-width: 768px) {

@@ -5,9 +5,9 @@
   margin-right: 6px;
   font-size: 0.7em;
   font-weight: bold;
-  color: #fff;
+  color: var(--color-on-accent);
   vertical-align: middle;
-  background-color: #474747;
+  background-color: var(--color-experimental-background);
   border-radius: 3px;
 }
 

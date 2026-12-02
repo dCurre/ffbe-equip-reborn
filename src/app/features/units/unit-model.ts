@@ -1,8 +1,8 @@
 import type { SpriteName } from '../../shared/components/icon/icon';
 import { is7StarOrNV, isNV, isNVA, type Rarity } from '../../../core/constants/unit-restrictions';
 import type { Item } from '../../game/helpers/item';
-import type { UnitData } from '../../game/models/unit.model';
-import { ItemInventory, OwnedUnit, OwnedUnits, totalCopies } from '../../shared/services/inventory';
+import { compareUnitNames, type UnitData } from '../../game/models/unit.model';
+import { isOwned, ItemInventory, OwnedUnit, OwnedUnits, totalCopies } from '../../shared/services/inventory';
 import { STRINGS } from '../../strings/en';
 import { searchName } from '../../shared/helpers/search-name';
 import { rarityPictureId } from '../../shared/helpers/unit-picture';
@@ -36,7 +36,7 @@ export function withVersionForms(units: Readonly<Record<string, GameUnit>>): Rec
 
 /** A rarity to draw: an NV / NVA crystal picture, then the stars (`filled` of the base, up to `total` with empty ones). */
 export interface RarityParts {
-  icon: SpriteName | null;
+  icon: SpriteName | 'crystal-NVPlus' | null;
   filled: number;
   total: number;
 }
@@ -61,7 +61,8 @@ export function sortByRarity(units: readonly GameUnit[]): GameUnit[] {
     const maxA = rarityValue(a);
     const maxB = rarityValue(b);
     if (maxA !== maxB) return maxB - maxA;
-    if (a.min_rarity === b.min_rarity) return a.name.localeCompare(b.name);
+    // the units that reach NV+ come before the other ones born NV
+    if (a.min_rarity === b.min_rarity) return Number(!!b.nvPlus) - Number(!!a.nvPlus) || compareUnitNames(a, b);
     return (isNV(b) ? 8 : Number(b.min_rarity)) - (isNV(a) ? 8 : Number(a.min_rarity));
   });
 }
@@ -73,7 +74,7 @@ export function initialOf(name: string): string {
 }
 
 export const sortAlphabetically = (units: readonly GameUnit[]): GameUnit[] =>
-  [...units].sort((a, b) => a.name.localeCompare(b.name));
+  [...units].sort(compareUnitNames);
 
 /** Units that have a TMR, by the name of the TMR. */
 export const sortByTrustName = (units: readonly GameUnit[], tmrs: Readonly<Record<string, TrustItem>>): GameUnit[] =>
@@ -98,14 +99,12 @@ export function filterByTrustName(
 
 // --- Collection statistics ---
 
-/** The rows of the statistics: the NV / NVA are counted by their NV copies, the others by the copies of that base rarity. */
-export type RarityKey = 'NV' | 'NVA' | '7' | '5' | '4' | '3';
+/** The rows of the statistics: each unit is in one only, the one of its base rarity, whatever it reaches. */
+export type RarityKey = 'NV' | '5' | '4' | '3';
 export interface StatLine {
   /** units owned (different ones) */
   different: number;
   total: number;
-  /** copies owned */
-  number: number;
 }
 export type StatGroup = Record<RarityKey, StatLine>;
 export interface CollectionStats {
@@ -115,48 +114,22 @@ export interface CollectionStats {
 }
 
 const emptyGroup = (): StatGroup => ({
-  NV: { different: 0, total: 0, number: 0 },
-  NVA: { different: 0, total: 0, number: 0 },
-  '7': { different: 0, total: 0, number: 0 },
-  '5': { different: 0, total: 0, number: 0 },
-  '4': { different: 0, total: 0, number: 0 },
-  '3': { different: 0, total: 0, number: 0 },
+  NV: { different: 0, total: 0 },
+  '5': { different: 0, total: 0 },
+  '4': { different: 0, total: 0 },
+  '3': { different: 0, total: 0 },
 });
 
 export function collectionStats(units: readonly GameUnit[], owned: OwnedUnits): CollectionStats {
   const all = emptyGroup();
   const timeLimited = emptyGroup();
-  const add = (group: StatGroup, unit: GameUnit, mine: OwnedUnit | undefined, sevenStar: boolean): void => {
-    const base = group[String(unit.min_rarity) as RarityKey];
-    base.total++;
-    if (sevenStar) group['7'].total++;
-    if (!mine) return;
-    base.number += mine.number;
-    base.different++;
-    if (sevenStar && mine.sevenStar) {
-      group['7'].number += mine.sevenStar;
-      group['7'].different++;
-    }
-  };
-  /** An NV unit, or the NVA form of a unit: it counts when the unit has NV copies. */
-  const addNv = (group: StatGroup, key: 'NV' | 'NVA', mine: OwnedUnit | undefined): void => {
-    group[key].total++;
-    if (!mine?.nv) return;
-    group[key].different++;
-    group[key].number += mine.nv;
-  };
   for (const unit of units) {
-    const mine = owned[unit.id];
-    const groups = unit.summon_type === 'event' ? [all, timeLimited] : [all];
-    if (isNV(unit)) {
-      for (const group of groups) addNv(group, 'NV', mine);
-      continue;
-    }
-    if (!['3', '4', '5'].includes(String(unit.min_rarity))) continue;
-    const sevenStar = String(unit.max_rarity) === '7';
-    for (const group of groups) {
-      add(group, unit, mine, sevenStar);
-      if (isNVA(unit)) addNv(group, 'NVA', mine);
+    const key = String(unit.min_rarity) as RarityKey;
+    if (!(key in all)) continue;
+    const mine = Number(isOwned(owned[unit.id])); // in any form
+    for (const group of unit.summon_type === 'event' ? [all, timeLimited] : [all]) {
+      group[key].total++;
+      group[key].different += mine;
     }
   }
   const notLimited = emptyGroup();
@@ -164,7 +137,6 @@ export function collectionStats(units: readonly GameUnit[], owned: OwnedUnits): 
     notLimited[key] = {
       different: all[key].different - timeLimited[key].different,
       total: all[key].total - timeLimited[key].total,
-      number: all[key].number - timeLimited[key].number,
     };
   }
   return { all, timeLimited, notLimited };
@@ -204,8 +176,8 @@ function dropIfEmpty(owned: OwnedUnits, id: string): void {
 
 /**
  * One more copy of a unit: its TMR (and its STMR, for an awakened one) is still to farm, whatever the inventory holds. With
- * an `exLevel` the copy is an NV one at that EX level (the pill of that level), whatever the base of the unit; with a
- * `rarity` (`"1"` … `"7"`, the other pills) it is a copy of that rarity, else one of the lowest rarity.
+ * an `exLevel` the copy is an NV one (NV+ with that `rarity`) at that EX level, whatever the base of the unit; with only a
+ * `rarity` (`"1"` … `"7"`) it is a copy of that rarity, else one of the lowest rarity.
  */
 export function addOne(
   owned: OwnedUnits,
@@ -223,9 +195,12 @@ export function addOne(
   // the copies of an NV unit live in `nv` only (like in an import); `number` stays 0
   if (nv) {
     const counts = [...exCounts(mine)];
-    counts[exLevel ?? 0]++; // a new copy is at EX0 unless the pill of a level asked for it
+    const plus = [...nvPlusExCounts(mine)];
+    const level = exLevel ?? 0; // a new copy is at EX0 unless the pill of a level asked for it
+    counts[level]++;
+    if (rarity === 'NV+') plus[level]++;
     mine.nv = (mine.nv ?? 0) + 1;
-    setExCounts(mine, counts);
+    setNvCopies(mine, counts, plus);
   } else if (sevenStar) {
     mine.sevenStar = (mine.sevenStar ?? 0) + 1;
   } else {
@@ -238,6 +213,13 @@ export function addOne(
   if (nv || sevenStar) mine.farmableStmr = (mine.farmableStmr ?? 0) + 1;
 }
 
+/** What the "tools" tab adds: one copy of each unit the user has none of; returns those units. */
+export function addMissing(owned: OwnedUnits, units: readonly GameUnit[]): GameUnit[] {
+  const missing = units.filter((unit) => !isOwned(owned[unit.id]));
+  for (const unit of missing) addOne(owned, unit);
+  return missing;
+}
+
 /** A copy of any rarity can be removed; an NV unit has its copies in `nv` only (as in an import). */
 export const canRemove = (unit: GameUnit, mine: OwnedUnit | undefined): boolean =>
   !!mine && (isNV(unit) ? (mine.nv ?? 0) : totalCopies(mine)) >= 1;
@@ -248,9 +230,9 @@ export const canAwaken = (unit: GameUnit, mine: OwnedUnit | undefined): boolean 
 
 /**
  * One copy less (the reverse of `addOne`): a copy still to farm goes first, so what is unlocked stays. The unit leaves the
- * collection when nothing is left. The lowest copy goes first: a base one, then a 7* one, then an NV one. With an
- * `exLevel` it is an NV copy of that EX level that goes, with a `rarity` a copy of that rarity (nothing happens when there
- * is none).
+ * collection when nothing is left. The lowest copy goes first: a base one, then a 7* one, then an NV one (a plain NV one
+ * before an NV+). With an `exLevel` it is a copy of that EX level that goes (of the grade of `rarity`, `"NV"` or `"NV+"`),
+ * with only a `rarity` a copy of that rarity (nothing happens when there is none).
  */
 export function removeOne(
   owned: OwnedUnits,
@@ -261,9 +243,12 @@ export function removeOne(
   const mine = owned[unit.id];
   if (!mine) return;
   const nvUnit = isNV(unit);
+  const counts = [...exCounts(mine)];
+  const plus = [...nvPlusExCounts(mine)];
+  const plain = counts.map((n, level) => n - plus[level]);
   const there =
     exLevel !== undefined
-      ? exCounts(mine)[exLevel] > 0
+      ? (rarity === 'NV+' ? plus : rarity === 'NV' ? plain : counts)[exLevel] > 0
       : rarity === undefined
         ? canRemove(unit, mine)
         : (rarity === '7' ? (mine.sevenStar ?? 0) : (baseCopies(unit, mine)[rarity] ?? 0)) > 0;
@@ -271,11 +256,13 @@ export function removeOne(
   const nv = nvUnit || exLevel !== undefined || (rarity === undefined && !mine.number && !mine.sevenStar);
   const sevenStar = !nv && (rarity === undefined ? !mine.number : rarity === '7');
   if (nv) {
-    const counts = [...exCounts(mine)];
-    counts[exLevel ?? counts.findIndex((n) => n > 0)]--; // without a level, the copy with the lowest EX level
+    // without a level, the plain NV copy with the lowest EX level; an NV+ one when there is no plain one
+    const lowestPlain = plain.findIndex((n) => n > 0);
+    const level = exLevel ?? (lowestPlain >= 0 ? lowestPlain : plus.findIndex((n) => n > 0));
+    if (rarity === 'NV+' || !plain[level]) plus[level]--;
+    counts[level]--;
     mine.nv! -= 1;
-    setExCounts(mine, counts);
-    if (mine.nvPlus) mine.nvPlus = Math.min(mine.nvPlus, mine.nv!); // a copy removed is a plain NV one first
+    setNvCopies(mine, counts, plus);
     if (nvUnit) mine.number = 0; // an NV unit never keeps base copies
   } else if (sevenStar) {
     mine.sevenStar! -= 1;
@@ -330,7 +317,7 @@ export function useStmrSource(mine: OwnedUnit, source: StmrSource): void {
 export interface RarityCopies {
   rarity: string;
   count: number;
-  /** the EX level of the NV copies counted (an NV copy has its own EX level) */
+  /** the EX level of the NV / NV+ copies counted (each of them has its own EX level) */
   ex?: number;
 }
 
@@ -363,20 +350,51 @@ export function exCounts(mine: OwnedUnit | undefined): number[] {
   return counts;
 }
 
-/** Writes the EX breakdown of the NV copies, and the highest EX level that follows from it. */
-function setExCounts(mine: OwnedUnit, counts: number[]): void {
-  mine.exCopies = counts;
-  mine.exRank = counts.reduce((top, n, level) => (n > 0 ? level : top), 0);
+/**
+ * The NV+ copies at each EX level: a part of `exCounts`. The breakdown is kept while it adds up to `nvPlus` and fits in
+ * those; else (the older data knew only how many are NV+) they are the copies at the highest levels.
+ */
+export function nvPlusExCounts(mine: OwnedUnit | undefined): number[] {
+  const all = exCounts(mine);
+  let left = Math.min(mine?.nvPlus ?? 0, mine?.nv ?? 0);
+  const kept = mine?.nvPlusEx;
+  const fits = kept?.length === 4 && kept.every((n, level) => n <= all[level]);
+  if (fits && kept.reduce((sum, n) => sum + n, 0) === left) return kept;
+  const counts = [0, 0, 0, 0];
+  for (let level = 3; level >= 0; level--) {
+    counts[level] = Math.min(all[level], left);
+    left -= counts[level];
+  }
+  return counts;
 }
 
-/** One NV copy goes up one EX level: the lowest one that is not at EX3 yet. */
+/** Writes the NV copies (all of them, and the NV+ among them, by EX level) and the numbers that follow from them. */
+function setNvCopies(mine: OwnedUnit, counts: number[], plus: number[]): void {
+  mine.exCopies = counts;
+  mine.exRank = counts.reduce((top, n, level) => (n > 0 ? level : top), 0);
+  const nvPlus = plus.reduce((sum, n) => sum + n, 0);
+  if (nvPlus) {
+    mine.nvPlus = nvPlus;
+    mine.nvPlusEx = plus;
+  } else {
+    delete mine.nvPlus;
+    delete mine.nvPlusEx;
+  }
+}
+
+/** One NV copy goes up one EX level: the lowest one that is not at EX3 yet, a plain NV one before an NV+. */
 export function raiseEx(mine: OwnedUnit): void {
   const counts = [...exCounts(mine)];
   const from = counts.findIndex((n, level) => level < 3 && n > 0);
   if (from < 0) return;
+  const plus = [...nvPlusExCounts(mine)];
+  if (counts[from] === plus[from]) {
+    plus[from]--;
+    plus[from + 1]++;
+  }
   counts[from]--;
   counts[from + 1]++;
-  setExCounts(mine, counts);
+  setNvCopies(mine, counts, plus);
 }
 
 /** The copies of a unit by each rarity it can have, from the base to NV (NV+ only for the units that have it). */
@@ -390,8 +408,9 @@ export function copiesByRarity(unit: GameUnit, mine: OwnedUnit | undefined): Rar
     if (max === 'NV' || max === '7') list.push({ rarity: '7', count: mine?.sevenStar ?? 0 });
   }
   if (max === 'NV') {
-    exCounts(mine).forEach((count, ex) => list.push({ rarity: 'NV', count, ex }));
-    if (unit.nvPlus) list.push({ rarity: 'NV+', count: Math.min(mine?.nvPlus ?? 0, mine?.nv ?? 0) });
+    const plus = unit.nvPlus ? nvPlusExCounts(mine) : [0, 0, 0, 0];
+    exCounts(mine).forEach((count, ex) => list.push({ rarity: 'NV', count: count - plus[ex], ex }));
+    if (unit.nvPlus) plus.forEach((count, ex) => list.push({ rarity: 'NV+', count, ex }));
   }
   return list;
 }
@@ -419,10 +438,10 @@ export interface UnitEdit {
   base: Record<string, number>;
   sevenStar: number;
   nv: number;
-  /** how many of the `nv` copies are NV+ */
-  nvPlus: number;
-  /** the NV copies at EX0 to EX3: its sum is `nv` */
+  /** the NV and NV+ copies at EX0 to EX3: its sum is `nv` */
   ex: number[];
+  /** how many of the `ex` copies of each level are NV+ */
+  nvPlusEx: number[];
   fragments: number;
   tmrMoogles: string;
 }
@@ -500,10 +519,10 @@ export function applyEdit(
   else delete mine.base;
   if (max === 'NV') {
     mine.nv = edit.nv;
-    if (unit.nvPlus && edit.nvPlus) mine.nvPlus = Math.min(edit.nvPlus, edit.nv);
-    else delete mine.nvPlus;
-    if (edit.nv) setExCounts(mine, edit.ex);
+    if (edit.nv) setNvCopies(mine, edit.ex, unit.nvPlus ? edit.nvPlusEx : [0, 0, 0, 0]);
     else {
+      delete mine.nvPlus;
+      delete mine.nvPlusEx;
       delete mine.exCopies;
       delete mine.exRank;
     }

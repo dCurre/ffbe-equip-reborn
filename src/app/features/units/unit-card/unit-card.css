@@ -1,53 +1,30 @@
-/* A card is a grid cell: the picture, the name with the copies owned and the buttons, the TMR / STMR progress. */
+/* A card is a grid cell, with the same three rows at every width: who the unit is, the copies with the buttons, the TMR / STMR. */
 :host {
   display: block;
   min-width: 0;
-  container-type: inline-size;
-}
-
-/* the card with an item line open is over the cards that come after it (the container above makes each card a layer of its own) */
-:host(:has(.trust-tip)) {
-  position: relative;
-  z-index: 10;
 }
 
 .unit {
   position: relative;
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
   height: 100%;
-  padding: 10px 12px;
-  background-color: var(--unit-not-owned);
-  border: 1px solid var(--unit-border);
-  border-left: 4px solid transparent;
-  border-radius: 10px;
+  padding: 10px;
   transition:
     background-color 0.2s ease,
-    border-color 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.unit.owned {
-  background-color: var(--unit-owned);
-  border-left-color: var(--unit-accent);
-  box-shadow: 0 4px 12px #00000047;
+    border-color 0.2s ease;
 }
 
 .unit.owned.sevenStars {
-  background-color: var(--unit-owned-seven);
-  border-color: var(--unit-seven-border);
-  border-left-color: var(--unit-seven-accent);
-}
-
-.unit.notOwned {
-  opacity: 0.8;
+  background-color: var(--color-unit-owned-seven);
+  border-color: var(--color-unit-seven-border);
+  border-left-color: var(--color-unit-seven-accent);
 }
 
 .unit:hover {
-  border-color: var(--unit-accent);
-  opacity: 1;
+  border-color: var(--color-unit-accent);
+}
+
+.unit.sevenStars:hover {
+  border-color: var(--color-unit-seven-accent);
 }
 
 :host-context(.read-only) .unit {
@@ -55,15 +32,28 @@
 }
 
 :host-context(.read-only) .unit:hover {
-  border-color: var(--unit-border);
+  border-color: var(--color-unit-border);
 }
 
 :host-context(.read-only) .unit.notOwned .counts {
   display: none;
 }
 
+/* the picture beside the name and the corner buttons; the roles and the stars under both */
+.head {
+  display: grid;
+  grid-template-areas:
+    'avatar name corner'
+    'avatar meta meta';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(var(--control), auto) 1fr;
+  gap: 4px 10px;
+  align-items: center;
+}
+
 .avatar {
   position: relative;
+  grid-area: avatar;
   align-self: start;
   line-height: 0;
 }
@@ -72,8 +62,16 @@
   width: 56px;
   height: 56px;
   object-fit: cover;
-  border: 1px solid var(--unit-pill-border);
+  border: 2px solid var(--color-unit-pill-border);
   border-radius: 8px;
+}
+
+.unit.owned .unit-image {
+  border-color: var(--color-unit-accent);
+}
+
+.unit.owned.sevenStars .unit-image {
+  border-color: var(--color-unit-seven-accent);
 }
 
 .unit.notOwned .unit-image {
@@ -86,27 +84,34 @@
   right: -4px;
   bottom: -4px;
   padding: 2px 4px;
-  background-color: var(--unit-tag);
+  background-color: var(--color-unit-tag);
   border-radius: 5px;
 }
 
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-/* the name keeps clear of the edit button on the corner */
 .unit-name {
   display: -webkit-box;
-  padding-right: 34px;
+  grid-area: name;
   overflow: hidden;
   font-weight: bold;
   line-height: 1.25;
   word-break: break-word;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+.corner {
+  display: flex;
+  grid-area: corner;
+  gap: 4px;
+  align-self: start;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: meta;
+  gap: 4px;
+  align-items: center;
 }
 
 .role {
@@ -117,32 +122,52 @@
   opacity: 0.35;
 }
 
-.unit.notOwned .unit-name {
-  color: var(--soft-text);
-}
-
 .time {
   margin-left: 5px;
   color: var(--soft-text);
 }
 
-.rarity {
-  opacity: 0.6;
-}
-
 /* the numbers: copies owned, and how far the TMR / STMR are */
 .pill {
+  box-sizing: border-box;
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  padding: 2px 9px;
-  font-size: 0.9em;
+  justify-content: center;
+  height: var(--control);
+  padding: 0 6px;
+  font-size: 12px;
   font-weight: bold;
-  line-height: 1.3;
   white-space: nowrap;
-  background-color: var(--unit-pill);
-  border: 1px solid var(--unit-pill-border);
-  border-radius: 999px;
+  background-color: var(--color-unit-pill);
+  border: 1px solid var(--color-unit-pill-border);
+  border-radius: 6px;
+}
+
+/* NV and NV+ each take a whole row: the grade, then its EX levels in columns that line up */
+.counts:has(.grade) {
+  width: 100%;
+}
+
+.grade {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: 30px repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  order: 1; /* after the other pills of the line above */
+}
+
+.grade .pill {
+  gap: 3px;
+  padding: 0 2px;
+}
+
+/* an EX level: one diamond with the number of the level beside it */
+.ex {
+  display: inline-flex;
+  gap: 1px;
+  align-items: center;
 }
 
 .tap-pill {
@@ -155,27 +180,27 @@
 }
 
 .pill.has {
-  color: #fff;
-  background-color: var(--unit-pill-owned);
-  border-color: var(--unit-accent);
+  color: var(--color-on-accent);
+  background-color: var(--color-unit-pill-owned);
+  border-color: var(--color-unit-accent);
 }
 
 .pill.partial {
-  color: var(--unit-partial-text);
-  background-color: var(--unit-partial-bg);
-  border-color: var(--unit-partial);
+  color: var(--color-unit-partial-text);
+  background-color: var(--color-unit-partial-bg);
+  border-color: var(--color-unit-partial);
 }
 
 .pill.complete {
-  color: var(--unit-complete-text);
-  background-color: var(--unit-complete-bg);
-  border-color: var(--unit-complete);
+  color: var(--color-unit-complete-text);
+  background-color: var(--color-unit-complete-bg);
+  border-color: var(--color-unit-complete);
 }
 
 .counts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
 }
 
@@ -195,42 +220,42 @@
   cursor: help;
 }
 
-/* the STMR, the fragments of an NV unit and the TMR; the narrow card puts them in a row (see the container query) */
-.progress {
+/* the copies on the left, the buttons on the right; the buttons take a second line when both do not fit */
+.tools {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: space-between;
+}
+
+/* the STMR, the fragments of an NV unit and the TMR, at the bottom of the card: three cells so that the fragments are in the middle, whichever of the two is missing */
+.progress {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid var(--color-unit-border-soft);
+}
+
+.progress .trust-counter.stmr {
+  grid-column: 1;
 }
 
 .progress .count.fragments {
-  align-self: center;
+  grid-column: 2;
 }
 
-/* the edit button on the top right corner of the card, over the name's line; the favourite one beside it */
-.edit,
-.favourite {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-}
-
-.favourite {
-  right: 40px;
+.progress .trust-counter.tmr {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .favourite.on {
   color: var(--color-accent);
 }
 
-.unit.owned .unit-name {
-  padding-right: 66px;
-}
-
-
 .trust-counter {
-  position: relative;
   display: flex;
   align-items: center;
   white-space: nowrap;
@@ -247,21 +272,15 @@
 }
 
 .trust-label .pill {
-  position: relative;
   cursor: help;
 }
 
-/* the TMR / STMR button: square like the other buttons of the card (the pill states partial and complete keep their colors) */
+/* the TMR / STMR button: it looks like the other buttons of the card (the pill states partial and complete keep their colors) */
 .trust-pill {
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
   font-family: inherit;
-  font-size: 12px;
-  color: var(--unit-action-text);
-  background-color: var(--unit-action-background);
-  border-color: var(--unit-action-border);
-  border-radius: 6px;
+  color: var(--color-unit-action-text);
+  background-color: var(--color-unit-action-background);
+  border-color: var(--color-unit-action-border);
 }
 
 /* a TMR / STMR that can be marked as farmed */
@@ -271,7 +290,7 @@
 
 .trust-counter.stmr .trust-pill,
 .trust-counter.tmr .trust-pill {
-  opacity: 0.45;
+  opacity: 0.65;
 }
 
 .unit:not(.showStmr) .trust-counter.stmr {
@@ -283,96 +302,29 @@
   opacity: 1;
 }
 
-/* --- The buttons of a card --- */
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+/* the item line of a TMR / STMR, under the card and as wide as it (so never off the screen) while the pointer is on its pill */
+.trust-tip {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 10;
+  /* the long rows of icons wrap, so the line stays about as narrow as the card */
+  --value-group-icons-wrap: wrap;
+  color: var(--color-text);
+  white-space: normal;
+  cursor: default;
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 8px var(--color-trust-tip-shadow);
 }
 
-.stepper {
-  display: inline-flex;
-}
-
-.stepper button,
-.action-button {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  padding: 0 8px;
-  font-size: 12px;
-  font-weight: bold;
-  color: var(--unit-action-text);
-  background-color: var(--unit-action-background);
-  border-color: var(--unit-action-border);
-  border-radius: 6px;
-}
-
-.stepper button {
-  width: 28px;
-  padding: 0;
-  border-radius: 0;
-}
-
-.stepper button:first-child {
-  border-radius: 6px 0 0 6px;
-}
-
-.stepper button:last-child {
-  margin-left: -1px;
-  border-radius: 0 6px 6px 0;
-}
-
-.action-button {
-  width: 28px;
-  padding: 0;
-}
-
-.unit.notOwned .actions {
-  opacity: 0.7;
-}
-
-/* a narrow card (several columns): the progress goes under the name, in a row */
-@container (max-width: 380px) {
-  .unit {
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 10px;
-    padding: 9px 10px;
-  }
-
-  .unit-image {
-    width: 48px;
-    height: 48px;
-  }
-
-  /* three cells so that the fragments are in the middle between the STMR and the TMR, whichever of them is missing */
-  .progress {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr auto 1fr;
-    padding-top: 8px;
-    border-top: 1px solid var(--unit-border-soft);
-  }
-
-  .progress .trust-counter.stmr {
-    grid-column: 1;
-  }
-
-  .progress .count.fragments {
-    grid-column: 2;
-  }
-
-  .progress .trust-counter.tmr {
-    grid-column: 3;
-    justify-self: end;
-  }
-
-  .trust-counter {
-    gap: 8px;
+/* the narrowest phones: tighter pills, so that three high counts stay inside the card */
+@media (max-width: 359px) {
+  .progress .pill {
+    gap: 2px;
+    padding: 0 3px;
+    font-size: 11px;
   }
 }
 
@@ -384,25 +336,9 @@
     right: 8px;
     bottom: 8px;
     left: 8px;
-    box-sizing: border-box;
-    width: auto;
-    max-width: none;
+    /* there is room here: the icons stay in a row */
+    --value-group-icons-wrap: nowrap;
     max-height: 60vh;
     overflow: auto;
   }
-}
-
-/* the item line of a TMR / STMR, under its pill while the pointer is on it */
-.trust-tip {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 10;
-  max-width: 600px;
-  color: var(--color-text);
-  white-space: normal;
-  cursor: default;
-  background-color: var(--color-panel);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 2px 8px #00000040;
 }

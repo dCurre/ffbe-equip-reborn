@@ -1,9 +1,10 @@
-<app-modal [heading]="'Edit ' + (unit()?.name ?? '')" confirmLabel="Save" [(open)]="open" (confirmed)="save()">
+<app-modal [heading]="t.edit(unit()?.name ?? '')" [confirmLabel]="t.save" [(open)]="open" (confirmed)="save()">
   <form class="edit-form" (submit)="$event.preventDefault(); save()">
     @for (copy of rarities; track copy.key) {
       <label>
-        <app-rarity-stars [rarity]="copy.rarity" />@if (copy.ex !== undefined) {
-          <app-ex-level [level]="copy.ex" />
+        <app-rarity-stars [rarity]="copy.rarity" />
+        @if (copy.ex !== undefined) {
+          <app-ex-level [level]="copy.ex" [plus]="copy.rarity === 'NV+'" />
         }
         {{ t.copiesOwned }}
         <input type="number" min="0" [name]="'copies-' + copy.key" [(ngModel)]="copies[copy.key]" />

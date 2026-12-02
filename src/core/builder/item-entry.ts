@@ -1,17 +1,21 @@
 import { baseStats } from '../constants/base-lists.js';
 
-export function computeFarmableStmr(data, ownedUnits, itemInventory) {
-  let result = {};
+export function computeFarmableStmr(
+  data: readonly any[],
+  ownedUnits: Record<string, any>,
+  itemInventory: Record<string, any>,
+) {
+  let result: Record<string, any> = {};
   if (ownedUnits) {
-    let stmrs = data.filter((item) => {
+    let stmrs = data.filter((item: any) => {
       return (
         item.stmrUnit &&
         ownedUnits[item.stmrUnit] &&
         (ownedUnits[item.stmrUnit].farmableStmr > 0 || ownedUnits[item.stmrUnit].number >= 2)
       );
     });
-    stmrs = stmrs.map((item) => getItemEntry(item.originalItem || item, itemInventory?.[item.id] || 0));
-    stmrs.forEach((stmr) => {
+    stmrs = stmrs.map((item: any) => getItemEntry(item.originalItem || item, itemInventory?.[item.id] || 0));
+    stmrs.forEach((stmr: any) => {
       stmr.stmrAccess = {
         base: '',
         sevenStar: 0,
@@ -40,14 +44,14 @@ export function computeFarmableStmr(data, ownedUnits, itemInventory) {
         }
       }
     });
-    stmrs.forEach((stmr) => (result[stmr.item.id] = stmr));
+    stmrs.forEach((stmr: any) => (result[stmr.item.id] = stmr));
   }
   return result;
 }
 
 let itemEntryId = 0;
 
-export function getItemEntry(item, number, enhanced = false, enhancementPos = 0) {
+export function getItemEntry(item: any, number: number, enhanced = false, enhancementPos = 0) {
   let itemEntry = {
     item: item,
     name: item.name,
@@ -66,6 +70,6 @@ export function getItemEntry(item, number, enhanced = false, enhancementPos = 0)
   return itemEntry;
 }
 
-export function getPlaceHolder(type) {
+export function getPlaceHolder(type: string) {
   return { name: 'Any ' + type, type: type, placeHolder: true };
 }

@@ -1,9 +1,20 @@
 <footer>
-  <div>
-    <a href="https://github.com/dCurre/ffbe-equip-reborn" target="_blank" rel="noreferrer">{{ t.code }}</a>
-    <a routerLink="/contribute" [queryParams]="serverContext.linkParams()">{{ t.issue }}</a>
-    <a [href]="koFiUrl" target="_blank" rel="noreferrer">{{ t.support }}</a>
-    <a routerLink="/privacy" [queryParams]="serverContext.linkParams()">{{ t.privacy }}</a>
-  </div>
-  <app-credits />
+  <p class="name">{{ t.name }}</p>
+  <p class="disclaimer">{{ t.disclaimer }}</p>
+  <nav [attr.aria-label]="t.links">
+    <a app-button class="github" href="https://github.com/dCurre/ffbe-equip-reborn" target="_blank" rel="noreferrer">
+      <app-icon name="github" /> {{ t.github }}
+    </a>
+    <a app-button class="support" [href]="koFiUrl" target="_blank" rel="noreferrer">
+      <!-- decorative: the text beside it says what the link does -->
+      <app-icon name="kofi" height="16" title="" /> {{ t.support }}
+    </a>
+    <span class="separator" aria-hidden="true"></span>
+    <a app-button variant="flat" class="quiet" routerLink="/contribute" [queryParams]="serverContext.linkParams()">
+      <app-icon name="alert-outline" /> {{ t.issue }}
+    </a>
+    <a app-button variant="flat" class="quiet" routerLink="/privacy" [queryParams]="serverContext.linkParams()">
+      <app-icon name="privacy" /> {{ t.privacy }}
+    </a>
+  </nav>
 </footer>

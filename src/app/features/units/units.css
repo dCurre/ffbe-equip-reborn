@@ -1,45 +1,6 @@
 :host {
   display: block;
-  --unit-owned: #d2edf9;
-  --unit-owned-seven: #f9d2da;
-  --unit-not-owned: color-mix(in srgb, currentcolor 6%, transparent);
-  --unit-border: color-mix(in srgb, currentcolor 14%, transparent);
-  --unit-border-soft: #00000020;
-  --unit-seven-border: transparent;
-  --unit-accent: var(--color-accent);
-  --unit-seven-accent: #e8788f;
-  --unit-complete: #3d9a5c;
-  --unit-complete-bg: #3d9a5c2e;
-  --unit-complete-text: #1d6b3a;
-  --unit-partial: #d9a21b;
-  --unit-partial-bg: #d9a21b2e;
-  --unit-partial-text: #8a6100;
-  --unit-pill: color-mix(in srgb, currentcolor 8%, transparent);
-  --unit-pill-border: color-mix(in srgb, currentcolor 18%, transparent);
-  --unit-pill-owned: #2a9fd6;
-  --unit-tag: #0f172ae6;
-  --unit-action-background: aliceblue;
-  --unit-action-text: #333;
-  --unit-action-border: grey;
-  --badge-seven: #ff8888;
-  --soft-text: #808080;
-}
-
-:host-context([data-theme='dark']) {
-  --unit-owned: #222;
-  --unit-owned-seven: #222;
-  --unit-border-soft: #ffffff20;
-  --unit-seven-border: indianred;
-  --unit-seven-accent: indianred;
-  --unit-complete: #2f7d4f;
-  --unit-complete-bg: #2f7d4f59;
-  --unit-complete-text: #86efac;
-  --unit-partial-text: #ffd36b;
-  --unit-pill-owned: #1f6f99;
-  --unit-action-background: #424242;
-  --unit-action-text: #ddd;
-  --unit-action-border: #888;
-  --badge-seven: indianred;
+  --soft-text: var(--color-soft-text);
 }
 
 /* --- Layout: the statistics on the left, the units on the right --- */
@@ -53,20 +14,8 @@
   padding: 10px;
 }
 
-/* the filters in a panel: a label, then its buttons */
-.filter-panel {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px 14px;
-  align-items: center;
-}
-
-.filter-label {
-  font-size: 0.8em;
-  font-weight: bold;
-  color: var(--soft-text);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.controls[hidden] {
+  display: none;
 }
 
 .search-row {
@@ -78,22 +27,6 @@
 .search-row .search-box {
   flex: 1;
   min-width: 0;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-/* a filter is a button that is pressed or not, joined to the next ones like the buttons of the groups below */
-.chip {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  padding: 3px 11px;
-  margin: 0 0 -1px -1px;
-  border-radius: 0;
 }
 
 .results {
@@ -112,7 +45,7 @@
 
 .unit-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 10px;
   align-self: stretch;
   margin-top: 10px;
@@ -122,7 +55,7 @@
 
 ::ng-deep ::highlight(search) {
   color: inherit;
-  background-color: #c5c5f5;
+  background-color: var(--color-search-highlight);
 }
 
 .end {

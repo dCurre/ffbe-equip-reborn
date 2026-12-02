@@ -17,12 +17,13 @@ class Build implements OnDestroy {
 }
 
 describe('KeepBuilder', () => {
-  it('keeps the Builder through the Events page and ends it on any other page', async () => {
+  it('keeps the Builder through Events and Unit Search, and ends it on any other page', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: 'builder', component: Build },
           { path: 'events', component: Page },
+          { path: 'unitSearch', component: Page },
           { path: 'units', component: Page },
         ]),
         { provide: RouteReuseStrategy, useClass: KeepBuilder },
@@ -34,6 +35,8 @@ describe('KeepBuilder', () => {
     await harness.navigateByUrl('/events');
     await harness.navigateByUrl('/events?event=a');
     expect(await harness.navigateByUrl('/builder', Build)).toBe(build);
+    await harness.navigateByUrl('/unitSearch');
+    expect(await harness.navigateByUrl('/builder?unit=1', Build)).toBe(build);
     expect(ended).toBe(0);
 
     await harness.navigateByUrl('/events');

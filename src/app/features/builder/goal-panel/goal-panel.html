@@ -97,7 +97,7 @@
             variant="link"
             type="button"
             class="label switch"
-            title='Switch between "All ailment", "Disabling ailments" and "No ailments"'
+            [title]="t.switchBetweenAilments"
             (click)="switchAilments()"
           >
             {{ t.ailmentImmunity }}
@@ -120,7 +120,7 @@
                 </span>
                 <app-number-field
                   [width]="60"
-                  [title]="'Base ' + element + ' resistance'"
+                  [title]="t.baseResistance(element)"
                   [value]="s.goalResists()[element]"
                   (valueChange)="setGoalResist(element, $event)"
                 />

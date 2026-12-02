@@ -3,6 +3,12 @@
 }
 
 
+.to-unit-search:hover,
+.to-unit-search:focus {
+  color: var(--color-button-text);
+  text-decoration: none;
+}
+
 .unit-icon {
   height: 38px;
 }

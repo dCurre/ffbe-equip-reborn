@@ -1,9 +1,16 @@
+import type { TreeNode } from './build-types.js';
+import type { EnemyStats } from './enemy-stats.js';
 import { TreeComparator } from './tree-comparator.js';
 import { baseStats } from '../constants/base-lists.js';
 import { percentValues } from '../constants/stat-values.js';
 
 export class EsperTreeComparator {
-  static sort(espers, alreadyUsedEspers, involvedStats, enemyStats) {
+  static sort(
+    espers: Record<string, any>,
+    alreadyUsedEspers: string[],
+    involvedStats: string[],
+    enemyStats: EnemyStats,
+  ) {
     var keptEsperRoot: any = { parent: null, children: [], root: true };
     for (var index in espers) {
       if (!alreadyUsedEspers.includes(espers[index].id)) {
@@ -24,7 +31,7 @@ export class EsperTreeComparator {
     return keptEsperRoot;
   }
 
-  static getComparison(treeNode1, treeNode2, stats, enemyStats) {
+  static getComparison(treeNode1: TreeNode, treeNode2: TreeNode, stats: string[], enemyStats: EnemyStats) {
     if (treeNode1.root) {
       return 'strictlyWorse';
     }
@@ -67,7 +74,7 @@ export class EsperTreeComparator {
     return TreeComparator.combineComparison(comparisionStatus);
   }
 
-  static getDepth(treeItem, currentDepth) {
+  static getDepth(treeItem: TreeNode, currentDepth: number) {
     return currentDepth + 1;
   }
 }

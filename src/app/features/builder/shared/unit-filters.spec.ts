@@ -62,7 +62,21 @@ describe('the filters of the unit list', () => {
 
   it('labels a 7★ unit that has a 6★ form (the rarity is a string in the data)', () => {
     const s = setup(null);
-    s.units.set({ a: { ...unit('a', 'Alpha', '7'), '6_form': { name: 'Alpha' } } as BuilderUnit });
+    s.units.set({ a: { ...unit('a', 'Alpha', '7'), '6_form': { name: 'Alpha' } } as unknown as BuilderUnit });
     expect(s.unitOptions()[0].label).toBe('Alpha 7★ ');
+  });
+
+  it('lists the lower forms of a unit, highest first, owned only with a copy of that rarity', () => {
+    const chizuru = {
+      ...unit('a', 'Chizuru', '6'),
+      min_rarity: '4',
+      '5_form': { name: 'Chizuru' },
+      '4_form': { name: 'Chizuru' },
+    } as unknown as BuilderUnit;
+    const s = setup({ a: { number: 2, farmable: 0, base: { '4': 1, '5': 1 } } });
+    s.units.set({ a: chizuru });
+    expect(s.unitOptions().map((o) => o.label)).toEqual(['Chizuru 6★ ', 'Chizuru 5★', 'Chizuru 4★']);
+    s.onlyOwnedUnits.set(true);
+    expect(s.unitOptions().map((o) => o.id)).toEqual(['a-5', 'a-4']);
   });
 });

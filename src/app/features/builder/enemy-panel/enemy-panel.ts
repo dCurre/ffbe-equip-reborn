@@ -41,7 +41,7 @@ const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 export class EnemyPanel extends StatePanel {
   protected readonly t = STRINGS.enemyPanel;
   protected readonly serverContext = inject(ServerContext);
-  protected readonly stats = ['atk', 'def', 'mag', 'spr'];
+  protected readonly stats = ['atk', 'def', 'mag', 'spr'] as const;
   protected readonly elements = elementList;
   protected readonly raceChoices: Choice[] = RACES.map((value) => ({ value, label: ucFirst(value) }));
   protected readonly tone = fieldTone;

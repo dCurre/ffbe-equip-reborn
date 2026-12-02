@@ -51,14 +51,13 @@
                     {{ t.shortSources[monster.source] }}
                   </span>
                 </div>
-                @if (monster.enemy) {
+                @if (monster.builderParams) {
                   <a
                     app-button
                     small
                     class="to-builder"
                     routerLink="/builder"
-                    [queryParams]="serverContext.linkParams()"
-                    [state]="{ enemy: monster.enemy }"
+                    [queryParams]="monster.builderParams"
                     [title]="monster.statsMissing ? t.useWithoutStats : t.useInBuilder"
                     [attr.aria-label]="
                       (monster.statsMissing ? t.useWithoutStats : t.useInBuilder) + ': ' + monster.name

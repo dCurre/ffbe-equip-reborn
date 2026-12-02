@@ -5,11 +5,19 @@
   margin-top: 10px;
 }
 
+/* what the numbers of each row are */
+.legend {
+  margin-bottom: 5px;
+  font-size: 0.85em;
+  color: var(--soft-text);
+  text-align: center;
+}
+
 /* fixed columns, the numbers aligned to their right: room for 5 digits each, the same in every row */
 table {
   table-layout: fixed;
   width: 100%;
-  max-width: 200px;
+  max-width: 150px;
   margin: 0 auto;
 }
 
@@ -24,10 +32,6 @@ td:nth-child(3) {
   text-align: center;
 }
 
-td:nth-child(5) {
-  width: 8ch;
-}
-
 table.materia {
   padding-bottom: 5px;
   margin-bottom: 5px;
@@ -40,14 +44,9 @@ td {
 }
 
 .type {
-  width: 40px;
+  width: 28px;
   padding: 0;
   text-align: center;
-}
-
-.number {
-  font-size: 0.9em;
-  color: var(--soft-text);
 }
 
 @media (max-width: 991px) {
@@ -58,8 +57,14 @@ td {
     margin-bottom: 20px;
   }
 
+  .legend {
+    flex-basis: 100%;
+  }
+
+  /* two a row at least, on the narrowest phone too */
   table {
-    width: 200px;
-    padding: 0 4px;
+    width: 150px;
+    max-width: 50%;
+    margin: 0;
   }
 }

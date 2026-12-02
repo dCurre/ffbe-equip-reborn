@@ -1,4 +1,5 @@
-export function getValue(item, valuePath, defaultValue = 0) {
+import type { BuildItem } from './build-types.js';
+export function getValue(item: BuildItem, valuePath: string, defaultValue = 0) {
   var value: any = item[valuePath];
 
   if (value === undefined) {
@@ -17,7 +18,7 @@ export function getValue(item, valuePath, defaultValue = 0) {
   return value;
 }
 
-export function getValueFromPath(item, valuePath) {
+export function getValueFromPath(item: BuildItem, valuePath: string) {
   var pathTokens: any = valuePath.split('.');
   var currentItem: any = item;
   for (var index = 0, len = pathTokens.length; index < len; index++) {
@@ -44,18 +45,18 @@ export function getValueFromPath(item, valuePath) {
   return currentItem;
 }
 
-export function isStackable(item) {
+export function isStackable(item: BuildItem) {
   return !(item.special && item.special.includes('notStackable'));
 }
 
-export function isTwoHanded(item) {
+export function isTwoHanded(item: BuildItem) {
   return item && item.special && item.special.includes('twoHanded');
 }
 
-export function hasDualWieldOrPartialDualWield(item) {
+export function hasDualWieldOrPartialDualWield(item: BuildItem) {
   return hasDualWield(item) || item.partialDualWield;
 }
 
-export function hasDualWield(item) {
+export function hasDualWield(item: BuildItem) {
   return item.special && item.special.includes('dualWield');
 }

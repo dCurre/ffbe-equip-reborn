@@ -26,7 +26,7 @@ export const damageFormulaNames = [
 
 export const operatorsInFormula = ['/', '*', '+', '-', 'OR', 'AND', '>'];
 
-export const weaponBaseDamageVariance = {
+export const weaponBaseDamageVariance: Record<string, any> = {
   '1h': {
     dagger: { min: 1.1, avg: 1.15, max: 1.2 },
     sword: { min: 1.05, avg: 1.15, max: 1.25 },

@@ -1,14 +1,9 @@
-<section #mainmenu class="mainmenu" style="--fixed-background: url(img/homepage/background-fixed/background-fixed.jpg)">
+<section #mainmenu class="mainmenu">
   <div class="content">
     @for (line of lines; track $index) {
       <div class="line">
         @for (button of line; track button.path) {
-          <a
-            class="button"
-            [routerLink]="button.path"
-            [queryParams]="serverContext.linkParams()"
-            style="background-image: url(img/homepage/button.png)"
-          >
+          <a class="button" [routerLink]="button.path" [queryParams]="serverContext.linkParams()">
             <span class="title">{{ button.title }}</span>
             <i
               class="illustration"
@@ -18,21 +13,20 @@
           </a>
         }
         @if ($first) {
-          <div class="kuppo" style="background-image: url(img/homepage/kuppo_message.png)">
+          <div class="kuppo">
             {{ t.findTheBestEquipments }}
           </div>
         }
       </div>
     }
   </div>
-  <div class="layer layer-1" style="background-image: url(img/homepage/backgrounds/background-1.jpg)"></div>
-  <div class="layer layer-2" style="background-image: url(img/homepage/backgrounds/background-2.png)"></div>
-  <div class="layer layer-3" style="background-image: url(img/homepage/backgrounds/background-3.png)"></div>
-  <div class="layer layer-4" style="background-image: url(img/homepage/backgrounds/background-4.png)"></div>
+  <div class="layer layer-1"></div>
+  <div class="layer layer-2"></div>
+  <div class="layer layer-3"></div>
+  <div class="layer layer-4"></div>
   <div class="layer-border">
-    <div class="side-left" style="background-image: url(img/homepage/border-left.png)"></div>
-    <div class="side-fill" style="background-image: url(img/homepage/border-fill.png)"></div>
-    <div class="side-right" style="background-image: url(img/homepage/border-right.png)"></div>
+    <div class="side-left"></div>
+    <div class="side-fill"></div>
+    <div class="side-right"></div>
   </div>
 </section>
-<app-site-footer />

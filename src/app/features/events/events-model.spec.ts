@@ -2,16 +2,36 @@ import {
   dungeonProgress,
   eventKey,
   eventType,
+  linkedMonster,
   matchingDungeons,
   matchingStages,
   Monster,
   monsterHits,
+  monsterRef,
   questCount,
+  savedSort,
+  saveSort,
   sortEvents,
   stageLabel,
 } from './events-model';
 
 describe('events model', () => {
+  it('finds the monster a link to the Builder points to', () => {
+    const data = { monsters: [{ name: 'Knight' }, { name: 'Wolf' }] as Monster[], missions: { 7: [1, 0] } };
+    expect(linkedMonster(data, monsterRef(data, 7, 0))?.name).toBe('Knight');
+    for (const wrong of ['7.2', '8.0', '7', '', 'constructor.0']) expect(linkedMonster(data, wrong)).toBeUndefined();
+  });
+
+  it('opens in the order chosen last, else the oldest first', () => {
+    localStorage.removeItem('eventsSort');
+    expect(savedSort()).toEqual({ by: 'date', descending: false });
+    saveSort({ by: 'name', descending: true });
+    expect(savedSort()).toEqual({ by: 'name', descending: true });
+    localStorage.setItem('eventsSort', 'broken');
+    expect(savedSort()).toEqual({ by: 'date', descending: false });
+    localStorage.removeItem('eventsSort');
+  });
+
   const events = [
     { name: 'Rush #10', date: '2018-01-01' },
     { name: 'Undated' },

@@ -1,6 +1,6 @@
 <app-modal
   [heading]="t.customFormula"
-  confirmLabel="OK"
+  [confirmLabel]="t.ok"
   [wide]="true"
   [(open)]="goal().open"
   (confirmed)="goal().apply()"
@@ -30,7 +30,7 @@
     <input
       id="custom-condition"
       type="text"
-      placeholder="Enter condition(s) to meet (for instance, R_FIRE > 50 AND I_PARALYSIS) - optional"
+      [placeholder]="t.enterConditionsToMeet"
       [value]="goal().text().condition"
       (input)="goal().text.set({ formula: goal().text().formula, condition: $any($event.target).value })"
     />
@@ -88,15 +88,15 @@
               </tr>
               <tr>
                 <td class="token"><span class="code">Maximize M_DAMAGE With HP > 6000</span></td>
-                <td>Maximize Magical Damage while keeping HP > 6000</td>
+                <td>{{ t.maximizeMagicalDamageKeepingHp }}</td>
               </tr>
               <tr>
                 <td class="token"><span class="code">Maximize P_DAMAGE With P_EVADE > 100 AND HP > 5000</span></td>
-                <td>Maximize Physical Damage while reaching 100% physical evade and HP > 5000</td>
+                <td>{{ t.maximizePhysicalDamageEvading }}</td>
               </tr>
               <tr>
                 <td class="token"><span class="code">Maximize P_DAMAGE With I_PHYSICAL AND HP > 5000</span></td>
-                <td>Maximize Physical Damage while reaching 100% physical evade and HP > 5000</td>
+                <td>{{ t.maximizePhysicalDamageEvading }}</td>
               </tr>
               <tr>
                 <td class="token"><span class="code">Maximize HP With LB > 12</span></td>
@@ -247,15 +247,15 @@
             <tbody>
               <tr>
                 <td class="token">{{ t.iPhysical }}</td>
-                <td>Shortcut for P_EVADE > 100</td>
+                <td>{{ t.shortcutForPhysicalEvade }}</td>
               </tr>
               <tr>
                 <td class="token">{{ t.iPoisonIBlind }}</td>
-                <td>I_XXX is a shortcut for R_XXX > 100</td>
+                <td>{{ t.immunityIsAShortcut }}</td>
               </tr>
               <tr>
                 <td class="token">{{ t.iAilments }}</td>
-                <td>This condition is a shortcut for all R_&lt;ailment&gt; > 100</td>
+                <td>{{ t.shortcutForAllAilments }}</td>
               </tr>
               <tr>
                 <td class="token">{{ t.iDisable }}</td>

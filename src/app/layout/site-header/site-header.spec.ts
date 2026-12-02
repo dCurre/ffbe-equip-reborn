@@ -84,6 +84,29 @@ describe('SiteHeader', () => {
     login.mockRestore();
   });
 
+  it('closes the mobile menu with a tap outside or Escape', async () => {
+    const send = (target: Element, event: Event) => {
+      target.dispatchEvent(event);
+      fixture.detectChanges();
+    };
+    const tap = () => new Event('pointerdown', { bubbles: true });
+    document.body.appendChild(page);
+
+    await click('.mobile .logo');
+    send(page.querySelector('.dropdown a')!, tap());
+    expect(page.querySelector('.dropdown')).not.toBeNull();
+    send(page.querySelector('h1')!, tap());
+    expect(page.querySelector('.dropdown')).toBeNull();
+
+    await click('.mobile .logo');
+    // the test window is wide, where this menu is hidden and cannot really take the focus
+    const focus = vi.spyOn(page.querySelector<HTMLElement>('.mobile .logo')!, 'focus');
+    send(page.querySelector('.dropdown a')!, new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(page.querySelector('.dropdown')).toBeNull();
+    expect(focus).toHaveBeenCalled();
+    page.remove();
+  });
+
   it('opens and closes the mobile menu', async () => {
     expect(page.querySelector('.dropdown')).toBeNull();
     await click('.mobile .logo');

@@ -1,0 +1,17 @@
+@if (filters().length) {
+  <div class="chips">
+    @for (filter of filters(); track filter.key) {
+      <button
+        app-button
+        small
+        type="button"
+        class="chip"
+        [title]="t.removeThisFilter"
+        (click)="removed.emit(filter.key)"
+      >
+        {{ filter.label }}<app-icon name="remove" />
+      </button>
+    }
+    <button app-button variant="link" type="button" class="clear" (click)="cleared.emit()">{{ t.clearAll }}</button>
+  </div>
+}

@@ -11,11 +11,11 @@ import { NumberField, withinLimits } from '../../../shared/components/number-fie
 import { Icon } from '../../../shared/components/icon/icon';
 import { STRINGS } from '../../../strings/en';
 
-const UNSUPPORTED = ' - Not supported yet';
+const UNSUPPORTED = STRINGS.goal.notSupportedYet;
 const TAGS: Record<string, string | undefined> = {
   damage: 'damage',
   stat: 'stat',
-  lb: 'Limit burst',
+  lb: STRINGS.goalPanel.limitBurst,
   skill: 'skill',
   magic: 'magic',
   multicast: 'multicast',
@@ -39,13 +39,13 @@ export class GoalPanel extends StatePanel {
   protected readonly goalChoices = computed<RichOption[]>(() =>
     this.s.goalOptions().map((option) => {
       const unsupported = option.label.includes(UNSUPPORTED);
-      const label = option.label.replace(UNSUPPORTED, '').replace(' (Limit Burst)', '');
+      const label = option.label.replace(UNSUPPORTED, '').replace(STRINGS.goal.limitBurstSuffix, '');
       return {
         value: option.value,
         label,
         disabled: option.disabled,
         icon: option.icon,
-        tag: unsupported ? 'Not yet' : TAGS[option.kind],
+        tag: unsupported ? STRINGS.goalPanel.notYet : TAGS[option.kind],
         tagKind: unsupported ? 'unsupported' : option.kind,
         mark: option.upgraded ? '☆' : undefined,
         markTitle: option.upgraded,
@@ -59,7 +59,8 @@ export class GoalPanel extends StatePanel {
   });
   protected readonly forcedElementChoices: Choice[] = [...elementList, 'noElement'].map((value) => ({
     value,
-    tooltip: value === 'noElement' ? 'Prevent use of elemental weapons' : `Force use of ${ucFirst(value)}`,
+    tooltip:
+      value === 'noElement' ? STRINGS.goalPanel.preventElementalWeapons : STRINGS.goalPanel.forceUseOf(ucFirst(value)),
   }));
   protected readonly ailmentChoices: Choice[] = ailmentList
     .slice(0, 9)

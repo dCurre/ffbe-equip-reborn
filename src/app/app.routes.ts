@@ -84,12 +84,6 @@ export const routes: Routes = [
     data: { header: STRINGS.appRoutes.contribute, banner: 'Fina' },
   },
   {
-    path: 'algorithm',
-    loadComponent: () => import('./features/algorithm/algorithm').then((m) => m.Algorithm),
-    title: STRINGS.appRoutes.ffbeEquipRebornAlgorithm,
-    data: { theme: 'light' },
-  },
-  {
     path: 'builderHelp',
     loadComponent: () => import('./features/builder-help/builder-help').then((m) => m.BuilderHelp),
     title: STRINGS.appRoutes.ffbeEquipRebornBuilder2,
@@ -111,7 +105,6 @@ export const routes: Routes = [
     'espers',
     'data-import',
     'contribute',
-    'algorithm',
     'builderHelp',
     'privacy',
   ].map((path) => ({ path: `${path}.html`, redirectTo: path })),

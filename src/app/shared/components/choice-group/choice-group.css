@@ -29,6 +29,6 @@ button {
   height: 100%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  color: red;
+  color: var(--color-danger);
   pointer-events: none;
 }

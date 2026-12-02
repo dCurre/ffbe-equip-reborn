@@ -65,15 +65,23 @@ export function nodeView(node: BoardNode): NodeView {
   }
   if (node.lbPerTurn)
     show('ability', { icon: 'ability_91.png', text: `+${node.lbPerTurn.min} LS/turn`, wiki: 'Auto-Limit' });
-  if (node.lbFillRate) show('ability', { icon: 'ability_78.png', text: `+${node.lbFillRate}% LB fill rate` });
-  if (node.lbDamage) show('ability', { icon: 'ability_78.png', text: `+${node.lbDamage}% LB damage` });
+  if (node.lbFillRate) show('ability', { icon: 'ability_78.png', text: STRINGS.nodeView.lbFillRate(node.lbFillRate) });
+  if (node.lbDamage) show('ability', { icon: 'ability_78.png', text: STRINGS.nodeView.lbDamage(node.lbDamage) });
   if (node.evade?.physical) {
-    show('ability', { icon: 'ability_97.png', text: `${node.evade.physical}% physical evasion`, wiki: 'Air_Step' });
+    show('ability', {
+      icon: 'ability_97.png',
+      text: STRINGS.nodeView.physicalEvasion(node.evade.physical),
+      wiki: 'Air_Step',
+    });
   }
   if (node.evade?.magical) {
-    show('ability', { icon: 'ability_97.png', text: `${node.evade.magical}% magical evasion`, wiki: 'Air_Wall' });
+    show('ability', {
+      icon: 'ability_97.png',
+      text: STRINGS.nodeView.magicalEvasion(node.evade.magical),
+      wiki: 'Air_Wall',
+    });
   }
-  if (node.jumpDamage) show('ability', { icon: 'ability_80.png', text: `+${node.jumpDamage}% jump damage` });
+  if (node.jumpDamage) show('ability', { icon: 'ability_80.png', text: STRINGS.nodeView.jumpDamage(node.jumpDamage) });
   if (node.conditional) {
     const parts = node.conditional
       .filter((c) => c.equipedCondition && typeList.includes(c.equipedCondition))

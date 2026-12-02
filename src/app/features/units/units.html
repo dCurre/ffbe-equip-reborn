@@ -1,5 +1,5 @@
 <app-page-content>
-  <app-load-status [ready]="ready()" [loginNeeded]="loginNeeded()" subject="your units" />
+  <app-load-status [ready]="ready()" [loginNeeded]="loginNeeded()" [subject]="t.yourUnits" />
 
   @if (showCollection()) {
     <app-collection-layout [(collapsed)]="sidebarCollapsed" [narrow]="true" [hideActions]="readOnly()">
@@ -8,18 +8,17 @@
         [counts]="stats()"
         [groups]="statGroups"
         [rows]="statRows"
+        [caption]="t.byBaseRarity"
         [rarityLabel]="t.rarityShort"
       />
 
-      <div actions>
-        <app-dropdown-menu [label]="t.shareUnitCollection" [items]="exportItems" />
-        <app-action-link icon="save" [label]="t.importUnitCollection" route="/data-import" />
-        <app-action-link icon="save" [label]="t.importConsumables" route="/data-import" />
-      </div>
+      <app-dropdown-menu actions [label]="t.shareUnitCollection" [items]="exportItems" />
+      <app-action-link actions icon="upload" [label]="t.importUnitCollection" route="/data-import" />
+      <app-action-link actions icon="upload" [label]="t.importConsumables" route="/data-import" />
 
       <div [class.read-only]="readOnly()">
-        <app-tab-panel [tabs]="tabs" [active]="tab()" (selected)="showTab($event)">
-          <div class="controls">
+        <app-tab-panel [tabs]="tabs()" [active]="tab()" (selected)="showTab($event)">
+          <div class="controls" [hidden]="tab() === 'settings'">
             <div class="search-row">
               <app-search-box
                 #searchBox
@@ -97,8 +96,7 @@
               </div>
               <app-rarity-filter
                 heading
-                [bases]="filters.baseRarities()"
-                [maxes]="filters.maxRarities()"
+                [pairs]="filters.rarityPairs()"
                 [baseLabel]="t.base"
                 [maxLabel]="t.max"
                 [(base)]="filters.selectedBase"
@@ -123,44 +121,54 @@
               }
             </div>
           </div>
-          <div #results class="results">
-            @for (group of visibleGroups(); track group.id) {
-              @if (group.title) {
-                <div class="separator" [id]="group.id">
-                  <ng-container *ngTemplateOutlet="groupLabel; context: { group: group }" />
+          @if (tab() === 'settings') {
+            <app-collection-tools
+              [heading]="t.unitTools"
+              [addLabel]="t.addAllUnits"
+              [removeLabel]="t.removeAllUnits"
+              [canUndo]="undoAvailable()"
+              (addAll)="addAllOpen.set(true)"
+              (undo)="undoAddAll()"
+              (removeAll)="removeAllOpen.set(true)"
+            />
+          } @else {
+            <div #results class="results">
+              @for (group of visibleGroups(); track group.id) {
+                @if (group.title) {
+                  <div class="separator" [id]="group.id">
+                    <ng-container *ngTemplateOutlet="groupLabel; context: { group: group }" />
+                  </div>
+                }
+                <div class="unit-list">
+                  @for (card of group.cards; track card.unit.id) {
+                    <app-unit-card
+                      [card]="card"
+                      [tab]="tab()"
+                      [readOnly]="readOnly()"
+                      [searchedRoles]="filters.selectedRoles()"
+                      (add)="add(card.unit)"
+                      (remove)="remove(card.unit)"
+                      (farmedTmr)="farmedTmr(card.unit)"
+                      (farmedStmr)="askFarmedStmr(card.unit)"
+                      (awaken)="askAwaken(card.unit)"
+                      (raiseEx)="raiseEx(card.unit)"
+                      (copyTap)="$event.delta > 0 ? add(card.unit, $event.copy) : remove(card.unit, $event.copy)"
+                      (edit)="editModal().show(card.unit)"
+                      (favourite)="toggleFavourite(card.unit)"
+                    />
+                  }
                 </div>
               }
-              <div class="unit-list">
-                @for (card of group.cards; track card.unit.id) {
-                  <app-unit-card
-                    [card]="card"
-                    [tab]="tab()"
-                    [readOnly]="readOnly()"
-                    [searchedRoles]="filters.selectedRoles()"
-                    (add)="add(card.unit)"
-                    (remove)="remove(card.unit)"
-                    (farmedTmr)="farmedTmr(card.unit)"
-                    (farmedStmr)="askFarmedStmr(card.unit)"
-                    (awaken)="askAwaken(card.unit)"
-                    (raiseEx)="raiseEx(card.unit)"
-                    (copyTap)="$event.delta > 0 ? add(card.unit, $event.copy) : remove(card.unit, $event.copy)"
-                    (edit)="editModal().show(card.unit)"
-                    (favourite)="toggleFavourite(card.unit)"
-                  />
-                }
-              </div>
-            }
-            @if (shown() === 0) {
-              <p>{{ t.no }} {{ tab() === 'tmr' ? 'TMR' : 'units' }} {{ t.found }}</p>
-            }
-            <div #end class="end"></div>
-          </div>
+              @if (shown() === 0) {
+                <p>{{ t.no }} {{ tab() === 'tmr' ? 'TMR' : 'units' }} {{ t.found }}</p>
+              }
+              <div #end class="end"></div>
+            </div>
+          }
         </app-tab-panel>
       </div>
     </app-collection-layout>
   }
-
-  <app-site-footer />
 </app-page-content>
 
 <app-unit-edit-modal [tmr]="trust().tmr" [stmr]="trust().stmr" (saved)="changed()" />
@@ -169,11 +177,41 @@
 
 <app-unit-awaken-modal [unit]="awakenUnit()" [(open)]="awakenOpen" (chosen)="awakenWith($event)" />
 
+<app-modal
+  [heading]="t.addAllUnitsTo"
+  [confirmLabel]="t.addUnits"
+  [(open)]="addAllOpen"
+  (confirmed)="addAllUnits()"
+>
+  <p>{{ t.thisWillAddOne }}</p>
+  <p>
+    <strong>{{ t.areYouSureYou }}</strong>
+  </p>
+</app-modal>
+
+<app-modal
+  [heading]="t.removeAllUnitsFrom"
+  [confirmLabel]="t.emptyCollection"
+  [danger]="true"
+  [(open)]="removeAllOpen"
+  (confirmed)="removeAllUnits()"
+>
+  <!-- a copy to keep, before emptying -->
+  <button app-button modalFooter type="button" (click)="exportCsv()">{{ t.exportAsCsv }}</button>
+  <p>{{ t.thisWillEmptyYour }}</p>
+  <p>
+    <strong>{{ t.thisIsNotReversible }}</strong>
+  </p>
+  <p>
+    <strong>{{ t.areYouSureYou }}</strong>
+  </p>
+</app-modal>
+
 <app-text-export-modal [heading]="t.ownedUnits" [text]="textExport()" [(open)]="textOpen" (copy)="copyText()" />
 
 <app-share-link-modal
   [heading]="t.linkToYourUnit"
-  intro="This link will allow anyone to see your unit collection (as it is now)"
+  [intro]="t.thisLinkShowsYourUnits"
   [link]="share.link()"
   [copied]="share.copied()"
   [(open)]="share.open"
@@ -182,8 +220,12 @@
 <ng-template #groupLabel let-group="group">
   @if (group.rarity) {
     @if (group.rarity.icon) {
-      <!-- the crystals of the sheet are 22x13 (NV) and 28x13 (NVA): twice their size to match the heading -->
-      <app-icon [name]="group.rarity.icon" [width]="group.rarity.icon === 'crystal-NVA' ? 56 : 44" height="26" />
+      <!-- the crystals of the sheet are 22x13 (NV), 28x13 (NVA): twice their size to match the heading; the NV+ picture is 40x21 -->
+      <app-icon
+        [name]="group.rarity.icon"
+        [width]="group.rarity.icon === 'crystal-NVPlus' ? 50 : group.rarity.icon === 'crystal-NVA' ? 56 : 44"
+        height="26"
+      />
     }
     @if (group.rarity.filled) {
       <app-rarity-stars [rarity]="'' + group.rarity.filled" [max]="group.rarity.total" [size]="26" />

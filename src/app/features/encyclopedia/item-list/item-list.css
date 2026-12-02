@@ -1,0 +1,43 @@
+/* over the styles of the result lists (`result-list.css`): an item picture is square */
+.entry img,
+.entry .picture {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+/* the labels of a row: same pill, the owned count in neutral colours */
+.owned,
+.exclusiveBonus {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  border-radius: 10px;
+}
+
+.owned {
+  background-color: var(--color-panel-heading);
+}
+
+/* none owned: only the outline */
+.owned.none {
+  color: var(--color-soft-text);
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+/* the same colours as the exclusive bonus of the detail; the primary blue, as white text on the accent is too faint */
+.exclusiveBonus {
+  color: var(--color-on-accent);
+  background-color: var(--color-primary);
+}
+
+/* one line: a long list of stats is cut, the whole of it is in the title */
+.stats {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

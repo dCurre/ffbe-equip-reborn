@@ -32,6 +32,9 @@ const gameData: Record<string, unknown> = {
   lastItemReleases: [{ date: 'May 1st, 2024', sources: [{ type: 'banner', units: ['100000206'] }] }],
 };
 
+// the "Owned" filter is saved for the next visit: no test starts with the one of another
+beforeEach(() => localStorage.clear());
+
 describe('Units page', () => {
   let page: HTMLElement;
   let inventory: Inventory;
@@ -74,8 +77,8 @@ describe('Units page', () => {
 
   it('counts the owned units in the statistics', () => {
     const rows = [...page.querySelectorAll('app-unit-collection-stats tbody tr')];
-    const sevenStar = rows.find((row) => row.querySelector('[data-icon="crystal-sevenStarCrystal"]'));
-    expect(sevenStar?.textContent?.replace(/\s+/g, ' ')).toContain('1/1(1)');
+    const base5 = rows.find((row) => row.querySelector('[data-icon="crystal-rainbowCrystal"]'));
+    expect(base5?.textContent?.replace(/\s+/g, ' ')).toContain('1/1');
   });
 
   it('shows the copies that unlocked the TMR and the buttons to change the collection', () => {
@@ -147,7 +150,7 @@ describe('Units page', () => {
 });
 
 describe('Units page rarity filter', () => {
-  it('has an NV+ choice that keeps the NV+ units only, wherever their group is', async () => {
+  it('puts the NV+ units under their own heading, first, and has an NV+ choice that keeps them only', async () => {
     const nv = [unit('100000207', 'Plain NV', 'NV', 'NV'), unit('100000307', 'Plus NV', 'NV', 'NV', { nvPlus: true })];
     const data: Record<string, unknown> = {
       units: Object.fromEntries(nv.map((u) => [u.id, u])),
@@ -164,6 +167,8 @@ describe('Units page rarity filter', () => {
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelectorAll('.unit').length).toBe(2);
+    const headings = [...page.querySelectorAll('.separator app-icon')].map((icon) => icon.getAttribute('data-icon'));
+    expect(headings).toEqual(['crystal-NVPlus', 'crystal-NV']);
     (fixture.componentInstance as unknown as { filters: UnitFilters }).filters.selectedMax.set(['NV+']);
     fixture.detectChanges();
     const names = [...page.querySelectorAll('.unit .unit-name')].map((n) => n.textContent?.trim());

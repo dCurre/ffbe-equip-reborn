@@ -1,8 +1,9 @@
-export function isAttackFormula(formula) {
+import type { Formula, FormulaSkill, FormulaUnit } from '../builder/build-types.js';
+export function isAttackFormula(formula: Formula): boolean {
   switch (formula.type) {
     case '*':
     case '+':
-      return isAttackFormula(formula.value1) && isAttackFormula(formula.value2);
+      return isAttackFormula(formula.value1!) && isAttackFormula(formula.value2!);
     case 'constant':
       return true;
     case 'skill':
@@ -19,15 +20,15 @@ export function isAttackFormula(formula) {
   }
 }
 
-export function getSkillIds(formula) {
+export function getSkillIds(formula: Formula): string[] {
   if (formula.type == 'skill') {
     if (formula.id) {
     }
     return [formula.id];
   } else if (formula.type == 'multicast') {
-    return formula.skills
-      .map((skill) => getSkillIds(skill))
-      .reduce((arr, ids) => {
+    return formula
+      .skills!.map((skill: any) => getSkillIds(skill))
+      .reduce((arr: string[], ids: string[]) => {
         if (ids && ids.length > 0) {
           return [...arr, ...ids];
         } else {
@@ -35,7 +36,7 @@ export function getSkillIds(formula) {
         }
       }, []);
   } else if (formula.type == 'condition') {
-    return getSkillIds(formula.formula).concat(getSkillIds(formula.condition));
+    return getSkillIds(formula.formula!).concat(getSkillIds(formula.condition!));
   } else if (
     formula.type == 'value' ||
     formula.type == 'constant' ||
@@ -46,12 +47,12 @@ export function getSkillIds(formula) {
   ) {
     return [];
   } else {
-    return getSkillIds(formula.value1).concat(getSkillIds(formula.value2));
+    return getSkillIds(formula.value1!).concat(getSkillIds(formula.value2!));
   }
   return [];
 }
 
-export function getMulticastSkillAbleToMulticast(skills, unit) {
+export function getMulticastSkillAbleToMulticast(skills: FormulaSkill[], unit: FormulaUnit) {
   for (var skillList of [unit.actives, unit.passives]) {
     for (var i = skillList.length; i--;) {
       var skill = skillList[i];
@@ -66,12 +67,12 @@ export function getMulticastSkillAbleToMulticast(skills, unit) {
   }
 }
 
-export function multicaEffectMatch(multicastEffect, skills) {
+export function multicaEffectMatch(multicastEffect: any, skills: FormulaSkill[]) {
   if (multicastEffect.time === skills.length) {
-    return skills.every((skill) => {
+    return skills.every((skill: any) => {
       if (
         multicastEffect.excludedSkills &&
-        multicastEffect.excludedSkills.some((excludedSkill) => excludedSkill.id === skill.id)
+        multicastEffect.excludedSkills.some((excludedSkill: { id: string }) => excludedSkill.id === skill.id)
       )
         return false;
       if (
@@ -82,7 +83,10 @@ export function multicaEffectMatch(multicastEffect, skills) {
         return true;
       }
       if (!skill.magic && multicastEffect.type.includes('allSkills')) return true;
-      if (multicastEffect.skills && multicastEffect.skills.some((includedSkill) => skill.id === includedSkill.id))
+      if (
+        multicastEffect.skills &&
+        multicastEffect.skills.some((includedSkill: { id: string }) => skill.id === includedSkill.id)
+      )
         return true;
       return false;
     });
@@ -90,7 +94,7 @@ export function multicaEffectMatch(multicastEffect, skills) {
   return false;
 }
 
-export function hasMulticast(unit) {
+export function hasMulticast(unit: FormulaUnit) {
   var actives = unit.actives;
   for (var i = actives.length; i--;) {
     var skill = actives[i];
@@ -103,13 +107,13 @@ export function hasMulticast(unit) {
   return false;
 }
 
-export function hasStack(formula) {
+export function hasStack(formula: Formula) {
   if (!formula) {
     return false;
   }
   if (formula.type == 'multicast') {
-    for (var i = formula.skills.length; i--;) {
-      if (hasStack(formula.skills[i])) {
+    for (var i = formula.skills!.length; i--;) {
+      if (hasStack(formula.skills![i])) {
         return true;
       }
     }
@@ -117,7 +121,7 @@ export function hasStack(formula) {
   } else if (formula.type == 'skill') {
     return formula.stack;
   } else if (formula.type == 'condition') {
-    return hasStack(formula.formula);
+    return hasStack(formula.formula!);
   } else {
     return false;
   }

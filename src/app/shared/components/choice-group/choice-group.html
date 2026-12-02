@@ -5,7 +5,7 @@
     [active]="isSelected(choice.value)"
     [disabled]="choice.disabled"
     [style.min-width.px]="cellWidth()"
-    [title]="choice.tooltip ?? (choice.label === undefined ? null : choice.value)"
+    [title]="tooltip(choice)"
     (click)="toggle(choice.value)"
   >
     @if (choice.rarity) {

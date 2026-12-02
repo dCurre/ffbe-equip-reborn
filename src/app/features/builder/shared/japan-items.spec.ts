@@ -18,18 +18,17 @@ function storage(excludeJapan: boolean): any {
   result.setData(data);
   result.alreadyUsedItems = { enhancements: {} };
   result.unstackablePinnedItems = [];
-  result.excludeNotReleasedYet = false;
   result.excludeJapan = excludeJapan;
   return result;
 }
 
 describe('the equipment of the Japan version', () => {
   const japanOnly = data.find((item) => item.server === 'JP' && item.type === 'sword');
-  const global = data.find((item) => item.server !== 'JP' && item.type === 'sword' && !item.access.includes('not released yet'));
+  const global = data.find((item) => item.server !== 'JP' && item.type === 'sword');
 
   it('has its items marked: they are not in the Global data', () => {
     const marked = new Set(data.filter((item) => item.server === 'JP').map((item) => item.id));
-    expect(marked.size).toBe(599);
+    expect(marked.size).toBe(1160);
     expect(japanOnly).toBeDefined();
   });
 

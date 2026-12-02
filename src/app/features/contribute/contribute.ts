@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { PageColumn } from '../../layout/page-column/page-column';
 import { PageContent } from '../../layout/page-content/page-content';
-import { KO_FI_URL, SiteFooter } from '../../layout/site-footer/site-footer';
+import { KO_FI_URL } from '../../layout/site-footer/site-footer';
 import { Button } from '../../shared/components/button/button';
 import { Icon } from '../../shared/components/icon/icon';
 import { Panel } from '../../shared/components/panel/panel';
@@ -13,7 +13,7 @@ const issueUrl = (template: string): string => `${NEW_ISSUE_URL}?${new URLSearch
 
 @Component({
   selector: 'app-contribute',
-  imports: [PageContent, PageColumn, SiteFooter, Panel, Button, Icon],
+  imports: [PageContent, PageColumn, Panel, Button, Icon],
   templateUrl: './contribute.html',
   styleUrl: './contribute.css',
 })

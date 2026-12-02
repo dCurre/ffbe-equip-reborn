@@ -1,0 +1,8 @@
+@if (killers()?.length) {
+  <div class="limit-break" [class.compact]="compact()" [title]="t.limitBreakTitle">
+    @if (!compact()) {
+      <span class="label">{{ t.limitBreak }}</span>
+    }
+    <app-killer-list [killers]="killers()" />
+  </div>
+}

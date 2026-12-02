@@ -17,7 +17,10 @@ export function isAccessAllowed(forbidden: readonly string[], access: string): b
 
 /** The names of the data (`debuffer`, `female`, `males`) as the old site showed them. */
 const readable = (text: string): string =>
-  text.replace('debuffer', 'Breakers').replace('female', 'Female').replace('males', 'Male');
+  text
+    .replace('debuffer', STRINGS.itemAccess.breakers)
+    .replace('female', STRINGS.itemAccess.female)
+    .replace('males', STRINGS.itemAccess.male);
 
 /** Where an item comes from (accesses, the unit it belongs to) and who can equip it. */
 @Component({
@@ -58,7 +61,9 @@ export class ItemAccess {
     })),
   );
   protected readonly conditionSeparator = computed(() =>
-    this.conditions().every((condition) => weaponList.includes(condition.name)) ? ' or ' : ' and ',
+    this.conditions().every((condition) => weaponList.includes(condition.name))
+      ? STRINGS.itemAccess.or
+      : STRINGS.itemAccess.and,
   );
 
   protected raceTitle(race: string): string {

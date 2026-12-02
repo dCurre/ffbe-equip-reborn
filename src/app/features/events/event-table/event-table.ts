@@ -2,14 +2,17 @@ import {
   afterRenderEffect,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
+  linkedSignal,
   resource,
   signal,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Button } from '../../../shared/components/button/button';
 import { Combobox } from '../../../shared/components/combobox/combobox';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -32,14 +35,23 @@ import {
   monsterHits,
   sortEvents,
   dungeonProgress,
+  savedSort,
+  saveSort,
 } from '../events-model';
 import { EventDetail } from '../event-detail/event-detail';
 
 /** How many of the stages, dungeons or monsters found are written under an event. */
 const SHOWN = 3;
 
-/** A line under a found event: the first names found (each opens its stage) and how many more there are. */
-const line = (label: string, hits: Hit[]) => ({ label, hits: hits.slice(0, SHOWN), more: hits.length - SHOWN });
+/**
+ * A line under a found event: the first names found (each opens its stage), all of them when the line is in `expanded`,
+ * and how many more than the first there are.
+ */
+const line = (event: string, label: string, hits: Hit[], expanded: ReadonlySet<string>) => {
+  const key = `${event}|${label}`;
+  const all = expanded.has(key);
+  return { key, label, all, hits: all ? hits : hits.slice(0, SHOWN), more: hits.length - SHOWN };
+};
 
 const distinct = (values: (string | undefined)[]): string[] =>
   [...new Set(values.filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b));
@@ -47,7 +59,8 @@ const distinct = (values: (string | undefined)[]): string[] =>
 /**
  * All the events, with search (by name, stage, dungeon or monster), filters by type and series, and the order by name or
  * release. As the story: its areas in game order under a heading for each season, with the completed dungeons, and the
- * search only. One event at a time opens under its row; the link of the page keeps which one and which stage.
+ * search only. One event at a time opens under its row; the link of the page keeps which one and which stage, with the
+ * search and the filters.
  */
 @Component({
   selector: 'app-event-table',
@@ -72,10 +85,13 @@ export class EventTable {
   private readonly route = inject(ActivatedRoute);
   private readonly openedRow = viewChild<ElementRef<HTMLElement>>('openedRow');
 
-  protected readonly query = signal('');
-  protected readonly type = signal('');
-  protected readonly series = signal('');
-  protected readonly sort = signal<EventSort>({ by: 'date', descending: false });
+  private readonly params = toSignal(this.route.queryParamMap);
+  protected readonly query = this.linked('search');
+  protected readonly type = this.linked('type');
+  protected readonly series = this.linked('series');
+  /** the lines showing every name found; another search starts again from the first ones */
+  private readonly expanded = linkedSignal({ source: this.query, computation: () => new Set<string>() });
+  protected readonly sort = signal(savedSort());
   protected readonly types = computed(() => distinct(this.events().map(eventType)));
   protected readonly allSeries = computed(() => distinct(this.events().map((event) => event.series)));
   /** the stages of the imported save, in the account of the user */
@@ -131,29 +147,53 @@ export class EventTable {
     return shown.map((event, index) => {
       const hit = matched.get(event);
       const quests = questCount(event);
+      const key = eventKey(event);
       return {
         event,
-        key: eventKey(event),
+        key,
         quests,
         several: quests > 1,
+        kind: [event.kind, event.series && `(${event.series})`].filter(Boolean).join(' '),
         season: story && event.series !== shown[index - 1]?.series ? event.series : undefined,
         progress: story ? dungeonProgress(event, this.completed()) : undefined,
         lines: [
-          line(this.t.dungeons, hit?.dungeons ?? []),
-          line(this.t.missions, hit?.stages ?? []),
-          line(this.t.monsters, hit?.monsters ?? []),
+          line(key, this.t.dungeons, hit?.dungeons ?? [], this.expanded()),
+          line(key, this.t.missions, hit?.stages ?? [], this.expanded()),
+          line(key, this.t.monsters, hit?.monsters ?? [], this.expanded()),
         ].filter(({ hits }) => hits.length),
       };
     });
   });
 
+  /** A filter that starts as the link of the page has it. */
+  private linked(param: string) {
+    return signal(this.route.snapshot.queryParamMap.get(param) ?? '');
+  }
+
   constructor() {
+    // the link follows the search and the filters, so that coming back (from the Builder) finds the same list; it is also
+    // written again when "back" in the browser brings an older link, as the list stays as it is
+    effect(() => {
+      const filters = { search: this.query(), type: this.type(), series: this.series() };
+      const params = this.params();
+      if (Object.entries(filters).every(([key, value]) => (params?.get(key) ?? '') === value)) return;
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, value || null])),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
     // a link to an event, or the one above closing, can leave the opened row out of sight
     afterRenderEffect(() => {
       const row = this.openedRow()?.nativeElement.previousElementSibling;
       if (!row) return;
+      // the header stays at the top of the window and would cover the row; on a phone it can take two lines
+      const header = row.closest('table')?.tHead?.offsetHeight ?? 0;
       const { top } = row.getBoundingClientRect();
-      if (top < 0 || top > window.innerHeight * 0.7) row.scrollIntoView({ block: 'start' });
+      if (top >= header && top <= window.innerHeight * 0.7) return;
+      (row as HTMLElement).style.scrollMarginTop = `${header}px`;
+      row.scrollIntoView({ block: 'start' });
     });
   }
 
@@ -162,6 +202,14 @@ export class EventTable {
     this.type.set('');
     this.series.set('');
     this.searchBox().clear();
+  }
+
+  protected toggleLine(key: string): void {
+    this.expanded.update((lines) => {
+      const next = new Set(lines);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   }
 
   protected toggle(key: string): void {
@@ -181,6 +229,7 @@ export class EventTable {
   /** A second click on a column turns the order around; a new column starts with A–Z or the oldest. */
   protected sortBy(by: EventSort['by']): void {
     this.sort.update((sort) => ({ by, descending: sort.by === by && !sort.descending }));
+    saveSort(this.sort());
   }
 
   protected ariaSort(by: EventSort['by']): string | null {

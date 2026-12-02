@@ -54,6 +54,10 @@ export const ICONS = {
     kind: 'svg',
     path: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
   },
+  upload: {
+    kind: 'svg',
+    path: 'M9 16h6v-6h4l-7-7-7 7h4zM5 18v2h14v-2H5z',
+  },
   link: {
     kind: 'svg',
     path: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
@@ -72,9 +76,28 @@ export const ICONS = {
     // a horned ghost: the eyes are drawn the other way round, so they are holes
     path: 'M12 5C7.6 5 4 8.4 4 12.6V19l2.5-1.5L9 19l3-1.5L15 19l2.5-1.5L20 19v-6.4C20 8.4 16.4 5 12 5zM9 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM15 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM4 3.5l4 2.3-3.2 2.4zM20 3.5l-4 2.3 3.2 2.4z',
   },
+  build: {
+    kind: 'svg',
+    title: 'Builder',
+    // a wrench (Material "build")
+    path: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
+  },
   'new-window': {
     kind: 'svg',
     path: 'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+  },
+  github: {
+    kind: 'svg',
+    path: 'M11.963928.52459327C5.4710564.52459327.2046159 5.7910338.2046159 12.283906c0 5.194298 3.390722 9.595021 8.0078753 11.182168.577144.07214.7935731-.288572.7935731-.577144v-2.020005c-3.2464358.721431-3.9678661-1.587146-3.9678661-1.587146-.5050011-1.370718-1.2985744-1.731433-1.2985744-1.731433-1.0821452-.72143.072144-.72143.072144-.72143 1.1542882.07214 1.8035754 1.226432 1.8035754 1.226432 1.0821454 1.803575 2.7414347 1.298574 3.3907219 1.010002.072144-.793573.4328581-1.298574.7214303-1.587146-2.5971487-.288573-5.3385836-1.298575-5.3385836-5.843586 0-1.298573.4328582-2.3085764 1.2264314-3.1742926-.1442868-.2885721-.5050018-1.5150036.1442853-3.1021498 0 0 1.0100022-.2885721 3.2464358 1.2264312.9378588-.2885722 1.9478617-.3607151 2.9578637-.3607151 1.010003 0 2.020005.1442861 2.957865.3607151 2.236432-1.5150033 3.246436-1.2264312 3.246436-1.2264312.649286 1.5871462.216429 2.8135777.144285 3.1021498.72143.7935733 1.226431 1.8757196 1.226431 3.1742926 0 4.545011-2.741434 5.48287-5.338583 5.771442.432858.360716.793573 1.082146.793573 2.164291v3.246435c0 .288573.21643.649288.793573.577145 4.689297-1.587147 8.007876-5.987871 8.007876-11.182169C23.72324 5.7910338 18.456799.52459327 11.963928.52459327z',
+  },
+  privacy: {
+    kind: 'svg',
+    // a shield with a check
+    path: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm7 10c0 4.52-2.98 8.69-7 9.93-4.02-1.24-7-5.41-7-9.93V6.3l7-3.11 7 3.11V11zm-11.59.59L6 13l4 4 8-8-1.41-1.42L10 14.17z',
+  },
+  'alert-outline': {
+    kind: 'svg',
+    path: 'M12 5.99 19.53 19H4.47L12 5.99M12 2 1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2v-4z',
   },
   alert: {
     kind: 'svg',
@@ -198,11 +221,20 @@ export const ICONS = {
   },
   'restriction-physicalTank': { kind: 'image', src: 'img/icons/series/unit_type_pdef.png', title: 'Physical tank' },
   'restriction-magicalTank': { kind: 'image', src: 'img/icons/series/unit_type_mdef.png', title: 'Magical tank' },
-  'restriction-physicalAttacker': { kind: 'image', src: 'img/icons/series/unit_type_patk.png', title: 'Physical attacker' },
-  'restriction-magicalAttacker': { kind: 'image', src: 'img/icons/series/unit_type_matk.png', title: 'Magical attacker' },
+  'restriction-physicalAttacker': {
+    kind: 'image',
+    src: 'img/icons/series/unit_type_patk.png',
+    title: 'Physical attacker',
+  },
+  'restriction-magicalAttacker': {
+    kind: 'image',
+    src: 'img/icons/series/unit_type_matk.png',
+    title: 'Magical attacker',
+  },
   'restriction-healer': { kind: 'image', src: 'img/icons/series/unit_type_recovery.png', title: 'Healer' },
   'restriction-support': { kind: 'image', src: 'img/icons/series/unit_type_support.png', title: 'Support' },
   'restriction-debuffer': { kind: 'image', src: 'img/icons/series/unit_type_obstruct.png', title: 'Breaker' },
+  logo: { kind: 'image', src: 'img/logo-reborn.png' },
   // --- Sprites: crystal ---
   'crystal-NV': { kind: 'sprite', title: 'NV unit' },
   'crystal-NVA': { kind: 'sprite', title: 'NVA unit (can become NV)' },
@@ -492,8 +524,8 @@ export const ICONS = {
   kofi: { kind: 'image', src: 'img/icons/kofi.png', title: 'Ko-fi' },
   'ex-level': { kind: 'image', src: 'img/icons/exLevel.png', title: 'EX level' },
   'ex-star': { kind: 'image', src: 'img/icons/ex/unit_list_exawakeningstar.png', title: 'EX level reached' },
+  'ex-star-plus': { kind: 'image', src: 'img/icons/ex/nvplus_exawakeningstar.png', title: 'NV+ EX level reached' },
   'ex-star-empty': { kind: 'image', src: 'img/icons/ex/unit_exawakeningstar_frame.png', title: 'EX level not reached' },
-  exclude: { kind: 'image', src: 'img/icons/excludeExpedition.png', title: 'Exclude from expeditions' },
 } as const satisfies Record<string, IconInfo>;
 
 export type IconId = keyof typeof ICONS;

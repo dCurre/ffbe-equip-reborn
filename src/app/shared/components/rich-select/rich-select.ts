@@ -28,7 +28,7 @@ export class RichSelect {
   protected readonly t = STRINGS.richSelect;
   readonly options = input.required<readonly RichOption[]>();
   readonly value = model('');
-  readonly placeholder = input('Select...');
+  readonly placeholder = input<string>(STRINGS.richSelect.select);
   readonly picked = output<string>();
   protected readonly open = signal(false);
   protected readonly query = signal('');

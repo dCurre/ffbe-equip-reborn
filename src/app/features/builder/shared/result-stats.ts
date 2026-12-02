@@ -71,7 +71,13 @@ export interface ResultStats {
 
 /** The stats that show only when the build has some, with the unit they are written in. */
 const EXTRAS: { key: string; stat: string; label: string; title?: string; suffix: string }[] = [
-  { key: 'evadePhysical', stat: 'evade.physical', label: STRINGS.resultStats.pEvade, title: STRINGS.resultStats.physicalEvade, suffix: '%' },
+  {
+    key: 'evadePhysical',
+    stat: 'evade.physical',
+    label: STRINGS.resultStats.pEvade,
+    title: STRINGS.resultStats.physicalEvade,
+    suffix: '%',
+  },
   { key: 'lbPerTurn', stat: 'lbPerTurn', label: STRINGS.resultStats.lbTurn, suffix: '' },
   { key: 'accuracy', stat: 'accuracy', label: STRINGS.resultStats.accuracy, suffix: '%' },
   { key: 'drawAttacks', stat: 'drawAttacks', label: STRINGS.resultStats.dAttacks, suffix: '%' },
@@ -130,7 +136,8 @@ function singleSkillName(formula: any): string | null {
   if (formula.type === 'value' || formula.type === 'skill') return formula.name;
   if (formula.type === 'condition' && formula.formula.type === 'skill') return formula.formula.name;
   if (formula.type === '*' && formula.value1.type === 'chainMultiplier') {
-    const label = formula.value1.value === 'MAX' ? 'MAX chain' : `${formula.value1.value}x chain`;
+    const label =
+      formula.value1.value === 'MAX' ? STRINGS.resultStats.maxChain : STRINGS.resultStats.chain(formula.value1.value);
     if (formula.value2.type === 'value' || formula.value2.type === 'skill') return `${label} ${formula.value2.name}`;
   }
   return null;
@@ -140,11 +147,7 @@ function singleSkillName(formula: any): string | null {
 const DUAL_WIELD_SHOWN_CAP = 600;
 
 /** Everything the page shows about a build: the stats, the resists and killers, and the damage on the enemy (the old `logBuild`). */
-export function resultStats(
-  build: any,
-  enemy: EnemyStats,
-  variation: 'min' | 'avg' | 'max',
-): ResultStats {
+export function resultStats(build: any, enemy: EnemyStats, variation: 'min' | 'avg' | 'max'): ResultStats {
   const items = build.build;
   const involved: string[] = build.involvedStats ?? [];
   const totals: StatTotal[] = baseStats.map((stat) => {
@@ -184,8 +187,26 @@ export function resultStats(
   ): void => {
     if (amount) extras.push({ key, label, title, value: amount, suffix, over, cap, involved: isInvolved });
   };
-  addExtra('evadeMagical', 'M. Evade', 'Magical Evade', raw('evade.magical'), '%', false, 0, false);
-  addExtra('mpRefresh', 'MP/turn', undefined, Math.floor((value('mp') * raw('mpRefresh')) / 100), '', false, 0, false);
+  addExtra(
+    'evadeMagical',
+    STRINGS.resultStats.mEvade,
+    STRINGS.resultStats.magicalEvade,
+    raw('evade.magical'),
+    '%',
+    false,
+    0,
+    false,
+  );
+  addExtra(
+    'mpRefresh',
+    STRINGS.resultStats.mpTurn,
+    undefined,
+    Math.floor((value('mp') * raw('mpRefresh')) / 100),
+    '',
+    false,
+    0,
+    false,
+  );
   for (const extra of EXTRAS) {
     const { overcap } = calculateStatValue(items, extra.stat, build);
     const cap = getStatBonusCap(extra.stat, build);
@@ -232,10 +253,10 @@ export function resultStats(
     ['heal', 'heal', involved.includes('mag') && involved.includes('spr')],
   ];
   const labels: Record<string, string> = {
-    physical: `Physical damage on a ${enemy.def} DEF enemy with a 1x skill`,
-    magical: `Magical damage on a ${enemy.spr} SPR enemy with a 1x skill`,
-    hybrid: `Hybrid damage on a ${enemy.def} DEF ${enemy.spr} SPR enemy with a 1x skill`,
-    heal: 'Healing coef',
+    physical: STRINGS.resultStats.physicalOnEnemy(enemy.def),
+    magical: STRINGS.resultStats.magicalOnEnemy(enemy.spr),
+    hybrid: STRINGS.resultStats.hybridOnEnemy(enemy.def, enemy.spr),
+    heal: STRINGS.resultStats.healingCoef,
   };
   const perKind: any[] = [];
   if (!skillName) {
@@ -248,7 +269,12 @@ export function resultStats(
   }
   // the goal line shows when the goal is one skill, or when no other line has the same value
   if (goal && (skillName || !perKind.some((result) => result[variation] === goal[variation]))) {
-    damage.unshift({ kind: 'build', label: skillName ?? 'Build goal calculated value', value: goal, secondary: false });
+    damage.unshift({
+      kind: 'build',
+      label: skillName ?? STRINGS.resultStats.buildGoalValue,
+      value: goal,
+      secondary: false,
+    });
     for (const line of damage) if (line.kind !== 'build') line.secondary = true;
   }
   const damageTaken = Math.floor(calculateMonsterDamage(enemy.monsterAttack, items, build, enemy)?.max ?? 0);

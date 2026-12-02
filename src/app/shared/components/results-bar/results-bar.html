@@ -1,0 +1,9 @@
+<button app-button variant="primary" type="button" (click)="toggle()">
+  @if (showingResults()) {
+    {{ t.filters(filters()) }}
+  } @else if (count() === undefined) {
+    {{ t.showResults }}
+  } @else {
+    {{ t.showCount(count()!) }}
+  }
+</button>

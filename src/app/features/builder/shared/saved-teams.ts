@@ -17,7 +17,7 @@ export class SavedTeams {
   readonly current = signal(-1);
   readonly title = computed(() => {
     const team = this.teams()[this.current()];
-    return team ? `Saved team : ${team.name}` : 'New team';
+    return team ? STRINGS.savedTeams.savedTeam(team.name) : STRINGS.savedTeams.newTeam;
   });
 
   private file: Record<string, unknown> = {};

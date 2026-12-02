@@ -1,17 +1,14 @@
 <app-page-content>
-  <app-load-status [ready]="ready()" [loginNeeded]="loginNeeded()" subject="your inventory" />
+  <app-load-status [ready]="ready()" [loginNeeded]="loginNeeded()" [subject]="t.yourInventory" />
 
   @if (showInventory()) {
-    <app-collection-layout [(collapsed)]="sidebarCollapsed">
+    <app-collection-layout [(collapsed)]="sidebarCollapsed" [narrow]="true">
       <app-inventory-stats stats [counts]="stats()" />
 
-      <div actions>
-        <app-dropdown-menu [label]="t.exportInventory" [items]="exportItems" />
-        <app-action-link icon="save" [label]="t.importInventory" route="/data-import" />
-      </div>
+      <app-dropdown-menu actions [label]="t.exportInventory" [items]="exportItems" />
+      <app-action-link actions icon="upload" [label]="t.importInventory" route="/data-import" />
 
       <app-tab-panel [tabs]="tabs" [active]="tab()" (selected)="showTab($event)">
-        <div corner class="sort-label">{{ sortLabel() }}</div>
         <div class="search-header">
           <app-search-box
             #searchBox
@@ -20,7 +17,19 @@
             [placeholder]="t.enterItemNameOr"
             (search)="search.set($event)"
           />
-          @if (activeFilters() > 0 && (showSort() || (byType() && typeChoices().length > 1))) {
+          @if (showSort()) {
+            <button
+              app-button
+              small
+              type="button"
+              class="filters-toggle"
+              [attr.aria-expanded]="filtersOpen()"
+              (click)="filtersOpen.set(!filtersOpen())"
+            >
+              {{ t.filters }} <app-icon name="caret-down" />
+            </button>
+          }
+          @if (activeFilters() > 0 && showSort()) {
             <app-clear-filters
               class="clear"
               [count]="activeFilters()"
@@ -28,37 +37,67 @@
               (cleared)="clearFilters()"
             />
           }
-          @if (tab() === 'equipment' || tab() === 'materia') {
-            <app-checkbox class="only-owned" [(checked)]="onlyOwned">{{ t.onlyOwned }}</app-checkbox>
-          }
-          @if (tab() === 'equipment') {
-            <app-checkbox class="only-owned" [(checked)]="onlyEnhanced">{{ t.hasEnhancement }}</app-checkbox>
-          }
           @if (tab() === 'farmableStmr') {
             <div class="stmr-moogle">
-              {{ t.available }} <app-icon name="stmr-farmed" size="40" />
-              <input
-                type="number"
-                min="0"
-                step="50"
-                [value]="stmrMoogle()"
-                (input)="numberInput($event.target, stmrMoogle, 0)"
-              />
-              %
               <label>
+                {{ t.available }} <app-icon name="stmr-farmed" size="40" />
                 <input
-                  type="checkbox"
-                  [checked]="onlyTimeLimited()"
-                  (change)="onlyTimeLimited.set($any($event.target).checked)"
+                  type="number"
+                  min="0"
+                  step="50"
+                  [value]="stmrMoogle()"
+                  (input)="numberInput($event.target, stmrMoogle, 0)"
                 />
-                {{ t.onlyTimeLimitedUnits }}
+                %
               </label>
             </div>
           }
         </div>
 
-        @if (showSort() || (byType() && typeChoices().length > 1)) {
-          <div class="filter-panel">
+        @if (showSort()) {
+          <div class="filter-panel" [class.open]="filtersOpen()">
+            <span class="filter-label">{{ t.show }}</span>
+            <div class="chips">
+              @if (tab() === 'equipment' || tab() === 'materia') {
+                <button
+                  app-button
+                  small
+                  type="button"
+                  class="chip"
+                  [active]="onlyOwned()"
+                  [title]="t.showOnlyOwned"
+                  (click)="onlyOwned.set(!onlyOwned())"
+                >
+                  <app-icon name="check" />{{ t.owned }}
+                </button>
+              }
+              @if (tab() === 'equipment') {
+                <button
+                  app-button
+                  small
+                  type="button"
+                  class="chip"
+                  [active]="onlyEnhanced()"
+                  [title]="t.showOnlyEnhanced"
+                  (click)="onlyEnhanced.set(!onlyEnhanced())"
+                >
+                  <app-icon name="dwarf" height="16" title="" />{{ t.enhanced }}
+                </button>
+              }
+              @if (tab() === 'farmableStmr') {
+                <button
+                  app-button
+                  small
+                  type="button"
+                  class="chip"
+                  [active]="onlyTimeLimited()"
+                  [title]="t.onlyTimeLimitedUnits"
+                  (click)="onlyTimeLimited.set(!onlyTimeLimited())"
+                >
+                  <app-icon name="timer" />{{ t.timeLimited }}
+                </button>
+              }
+            </div>
             @if (byType() && typeChoices().length > 1) {
               <span class="filter-label">{{ t.type }}</span>
               <div class="type-rows">
@@ -86,53 +125,63 @@
                 [(selected)]="selectedRestrictions"
               />
             }
-            @if (showSort()) {
-              <span class="filter-label">{{ t.sortBy }}</span>
-              <app-choice-group
-                [single]="true"
-                ownSize
-                iconType="stat"
-                [iconSize]="28"
-                [choices]="sortChoices()"
-                [selected]="sortSelected()"
-                (selectedChange)="pickSort($event)"
-              />
-            }
+            <span class="filter-label">{{ t.sortBy }}</span>
+            <app-choice-group
+              [single]="true"
+              ownSize
+              iconType="stat"
+              [iconSize]="28"
+              [choices]="sortChoices()"
+              [selected]="sortSelected()"
+              (selectedChange)="pickSort($event)"
+            />
           </div>
         }
 
         <div class="results item-cards">
           @if (tab() === 'settings') {
-            <div class="tools">
-              <div class="source">{{ t.inventoryTools }}</div>
-              <button app-button type="button" (click)="addAllOpen.set(true)">{{ t.addAllEquipmentAnd2 }}</button>
-              @if (undoAvailable()) {
-                <button app-button type="button" (click)="undoAddAll()">{{ t.undoAddAll }}</button>
-              }
-              <button app-button type="button" class="danger" (click)="removeAllOpen.set(true)">
-                {{ t.removeAllEquipmentAnd2 }}
-              </button>
-            </div>
+            <app-collection-tools
+              [heading]="t.inventoryTools"
+              [addLabel]="t.addAllEquipmentAnd2"
+              [removeLabel]="t.removeAllEquipmentAnd2"
+              [canUndo]="undoAvailable()"
+              (addAll)="addAllOpen.set(true)"
+              (undo)="undoAddAll()"
+              (removeAll)="removeAllOpen.set(true)"
+            />
           } @else if (tab() === 'history') {
+            @if (!search()) {
+              <p class="sort-label">{{ t.sortedByReleaseDate }}</p>
+            }
             @for (release of history().slice(0, historyCount()); track release.date) {
-              <div class="date">{{ release.date }}</div>
+              <h2 class="date">{{ release.date }}</h2>
               @for (source of release.sources; track $index) {
-                <div class="source">{{ source.title }}</div>
+                <h3 class="source">{{ source.title }}</h3>
                 <ng-container *ngTemplateOutlet="cardList; context: { lines: source.items }" />
               }
+            }
+            @if (history().length === 0) {
+              <p>{{ t.noItemsFound }}</p>
             }
             <div #end class="end"></div>
           } @else {
             @for (group of visibleGroups(); track group.type) {
               @if (byType() && !sort()) {
-                <div class="separator">
-                  <app-icon [name]="'equipment-' + group.type" size="50" />
-                </div>
+                <h2 class="separator">
+                  <app-icon [name]="'equipment-' + group.type" size="28" title="" />
+                  {{ typeName(group.type) }}
+                  <span class="group-count">{{ group.total }}</span>
+                </h2>
               }
               <ng-container *ngTemplateOutlet="cardList; context: { lines: group.lines }" />
             }
             @if (lines().length === 0) {
-              <p>{{ t.noItemsFound }}</p>
+              <p>
+                {{ t.noItemsFound }}
+                @if (tab() === 'farmableStmr') {
+                  {{ t.noStmrFound }}
+                }
+              </p>
             }
             <div #end class="end"></div>
           }
@@ -140,8 +189,6 @@
       </app-tab-panel>
     </app-collection-layout>
   }
-
-  <app-site-footer />
 </app-page-content>
 
 <app-inventory-enhancement-modal
@@ -153,13 +200,13 @@
   (cleared)="clearEnhancementValues()"
 />
 
-<app-modal [heading]="t.limitedItem" confirmLabel="Add anyway" [(open)]="limitOpen" (confirmed)="addAnyway()">
+<app-modal [heading]="t.limitedItem" [confirmLabel]="t.addAnyway" [(open)]="limitOpen" (confirmed)="addAnyway()">
   <p>{{ t.youCanOnlyHave }} {{ limitNumber() }} {{ t.ofTheseIfYou }}</p>
 </app-modal>
 
 <app-modal
   [heading]="t.addAllEquipmentAnd"
-  confirmLabel="Add all items"
+  [confirmLabel]="t.addAllItems"
   [(open)]="addAllOpen"
   (confirmed)="addAllItems()"
 >
@@ -171,11 +218,13 @@
 
 <app-modal
   [heading]="t.removeAllEquipmentAnd"
-  confirmLabel="Empty inventory"
+  [confirmLabel]="t.emptyInventory"
   [danger]="true"
   [(open)]="removeAllOpen"
   (confirmed)="removeAllItems()"
 >
+  <!-- a copy to import back, before emptying -->
+  <button app-button modalFooter type="button" (click)="exportJson()">{{ t.exportAsJson }}</button>
   <p>{{ t.thisWillEmptyYour }}</p>
   <p>
     <strong>{{ t.thisIsNotReversible }}</strong>
@@ -196,9 +245,7 @@
         [stmrUnitName]="stmrUnitName(line)"
         (add)="add(line)"
         (remove)="remove(line)"
-        (farmedTmr)="farmedTmr(line)"
         (enhance)="openEnhancements(line)"
-        (excluded)="toggleExcluded(line)"
         (levelChange)="cardLevel(line, $event)"
       />
     }

@@ -104,8 +104,40 @@ describe('UnitLoader.braveShift', () => {
     expect(s.forceTmrAbility()).toBe(true);
     await loader.choose('100005905-6');
     expect(s.unit()?.max_rarity).toBe('6');
-    expect(s.showLevel()).toBe(false);
+    expect(s.level()).toBe('100'); // the top of 6★
     expect(s.forceTmrAbility()).toBe(false);
+  });
+
+  it('loads a unit at a rarity under its max: the stats and passives of that rarity', async () => {
+    const { s, loader } = setup(['100004604']); // Chizuru, 4★ to 6★
+    s.unitsWithSkills.set('100004604', JSON.parse(readFileSync(join(process.cwd(), 'public/ALL/unit/100004604.json'), 'utf8')));
+    await loader.choose('100004604-4');
+    expect(s.unit()?.max_rarity).toBe('4');
+    expect(s.unit()?.stats.maxStats.atk).toBe(92);
+    expect(s.unit()?.skills).toEqual([{ 'atk%': 20, levelCondition: 6 }]);
+    expect(s.level()).toBe('60');
+    expect(s.unitWithSkills().lb.name).toBe('Skysplitter'); // the 4★ LB, not Phantom Blade
+    expect(s.unitWithSkills().lb.maxEffects[0].effect.damage.coef).toBe(3.3);
+    const names = s.unitWithSkills().actives.map((a: any) => a.name);
+    expect(names).toContain('Light Shell'); // 4★, level 31
+    expect(names).not.toContain('Nonpareil'); // 5★
+    expect(names).not.toContain('Phantom Shadow'); // 6★
+    // at level 20: the stats of the game curve (30 + (92 - 30) × 32%), and no skill learned after it
+    s.build().level = 20;
+    s.tick.update((n) => n + 1);
+    expect(s.build().stats.atk).toBe(49);
+    expect(s.unitWithSkills().actives.map((a: any) => a.name)).not.toContain('Light Shell');
+    await loader.choose('100004604-5');
+    expect(s.unit()?.stats.maxStats.atk).toBe(120);
+    expect(s.unit()?.enhancementLevels).toEqual([2]); // High Tide is a 5★ passive
+  });
+
+  it('loads an NV unit at its base rarity, without the NV passives', async () => {
+    const { s, loader } = setup(['100000315', '100000337']); // Dark Fina and its Brave Shift form
+    await loader.choose('100000315-5');
+    expect(s.unit()?.max_rarity).toBe('5');
+    expect(s.unit()?.stats.maxStats.atk).toBe(88);
+    expect(s.level()).toBe('80'); // the top of 5★
   });
 
   it('does not add the skills of the enhancements of the other form again at each choice', async () => {

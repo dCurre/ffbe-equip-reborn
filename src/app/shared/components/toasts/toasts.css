@@ -7,15 +7,15 @@
 p {
   margin: 0 0 5px;
   padding: 8px 15px;
-  color: #ffffff;
+  color: var(--color-on-accent);
   border-radius: var(--radius);
 }
 .success {
-  background-color: #5cb85c;
+  background-color: var(--color-toast-success);
 }
 .warn {
-  background-color: #f0ad4e;
+  background-color: var(--color-toast-warning);
 }
 .error {
-  background-color: #d9534f;
+  background-color: var(--color-toast-error);
 }

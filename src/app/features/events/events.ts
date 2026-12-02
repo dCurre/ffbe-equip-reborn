@@ -15,7 +15,7 @@ type View = 'events' | 'story';
 
 /**
  * The events and the story of the game; the `view`, `event` and `stage` parameters of the link say which tab is shown
- * and what is open in it.
+ * and what is open in it (the table adds `search`, `type` and `series`).
  */
 @Component({
   selector: 'app-events',

@@ -1,7 +1,10 @@
+import type { Slot, Formula, DamageContext } from '../build-types.js';
+import type { UnitBuild } from '../unit-build.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import { getStatCalculatedValue } from '../stat-calculation.js';
 import { addWeaponElements, getChainMult } from './damage-helpers.js';
 
-export function calculateHeal(itemAndPassives, unitBuild, formula, context) {
+export function calculateHeal(itemAndPassives: Slot[], unitBuild: UnitBuild, formula: Formula, context: DamageContext) {
   // declared in the multicast branch of the original function (a hoisted var)
   let result: any;
   var sprStat: any = getStatCalculatedValue(context, itemAndPassives, 'spr', unitBuild).total / 2;
@@ -23,7 +26,7 @@ export function calculateHeal(itemAndPassives, unitBuild, formula, context) {
   return result;
 }
 
-export function calculateConstant(formula) {
+export function calculateConstant(formula: Formula) {
   return {
     min: formula.value,
     avg: formula.value,
@@ -32,7 +35,7 @@ export function calculateConstant(formula) {
   };
 }
 
-export function calculateChainMultiplier(itemAndPassives, unitBuild, formula) {
+export function calculateChainMultiplier(itemAndPassives: Slot[], unitBuild: UnitBuild, formula: Formula) {
   if (formula.value === 'MAX') {
     let chainMult = getChainMult(unitBuild, itemAndPassives);
     return {
@@ -51,7 +54,7 @@ export function calculateChainMultiplier(itemAndPassives, unitBuild, formula) {
   }
 }
 
-export function calculateImperil(enemyStats, formula, context) {
+export function calculateImperil(enemyStats: EnemyStats, formula: Formula, context: DamageContext) {
   var imperiledElements: any = Object.keys(formula.value);
   for (let i = imperiledElements.length; i--;) {
     var element: any = imperiledElements[i];
@@ -68,33 +71,33 @@ export function calculateImperil(enemyStats, formula, context) {
   };
 }
 
-export function calculateStatsBuff(unitBuild, formula, context) {
+export function calculateStatsBuff(unitBuild: UnitBuild, formula: Formula, context: DamageContext) {
   if (formula.value.atk) {
-    if (unitBuild.baseValues.atk.buff < formula.value.atk) {
-      unitBuild.baseValues.atk.buff = formula.value.atk;
+    if (unitBuild.baseValues.atk!.buff! < formula.value.atk) {
+      unitBuild.baseValues.atk!.buff = formula.value.atk;
       delete context.savedValues.atk;
     }
   }
   if (formula.value.def) {
-    if (unitBuild.baseValues.def.buff < formula.value.def) {
-      unitBuild.baseValues.def.buff = formula.value.def;
+    if (unitBuild.baseValues.def!.buff! < formula.value.def) {
+      unitBuild.baseValues.def!.buff = formula.value.def;
       delete context.savedValues.def;
     }
   }
   if (formula.value.mag) {
-    if (unitBuild.baseValues.mag.buff < formula.value.mag) {
-      unitBuild.baseValues.mag.buff = formula.value.mag;
+    if (unitBuild.baseValues.mag!.buff! < formula.value.mag) {
+      unitBuild.baseValues.mag!.buff = formula.value.mag;
       delete context.savedValues.mag;
     }
   }
   if (formula.value.spr) {
-    if (unitBuild.baseValues.spr.buff < formula.value.spr) {
-      unitBuild.baseValues.spr.buff = formula.value.spr;
+    if (unitBuild.baseValues.spr!.buff! < formula.value.spr) {
+      unitBuild.baseValues.spr!.buff = formula.value.spr;
       delete context.savedValues.spr;
     }
   }
   if (formula.value.lbDamage) {
-    if (unitBuild.baseValues.lbDamage < formula.value.lbDamage) {
+    if (unitBuild.baseValues.lbDamage! < formula.value.lbDamage) {
       unitBuild.baseValues.lbDamage = formula.value.lbDamage;
       delete context.savedValues.lbDamage;
     }
@@ -107,7 +110,7 @@ export function calculateStatsBuff(unitBuild, formula, context) {
   };
 }
 
-export function calculateBerserk(formula, context) {
+export function calculateBerserk(formula: Formula, context: DamageContext) {
   if (!context.berserk || context.berserk < formula.value) {
     context.berserk = formula.value;
     delete context.savedValues.atk;
@@ -120,7 +123,7 @@ export function calculateBerserk(formula, context) {
   };
 }
 
-export function calculateBreak(enemyStats, formula) {
+export function calculateBreak(enemyStats: EnemyStats, formula: Formula) {
   if (formula.value.def && enemyStats.breakability.def) {
     if (enemyStats.breaks.def < formula.value.def) {
       enemyStats.breaks.def = formula.value.def;
@@ -139,7 +142,7 @@ export function calculateBreak(enemyStats, formula) {
   };
 }
 
-export function calculateKillers(formula, context) {
+export function calculateKillers(formula: Formula, context: DamageContext) {
   if (!context.killerBuff) {
     context.killerBuff = {};
   }
@@ -177,7 +180,7 @@ export function calculateKillers(formula, context) {
   };
 }
 
-export function calculateImbue(formula, context) {
+export function calculateImbue(formula: Formula, context: DamageContext) {
   for (var elementIndex = formula.value.length; elementIndex--;) {
     if (!context.imbues.includes(formula.value[elementIndex])) {
       context.imbues.push(formula.value[elementIndex]);
@@ -192,7 +195,7 @@ export function calculateImbue(formula, context) {
   };
 }
 
-export function calculateSkillEnhancement(formula, context) {
+export function calculateSkillEnhancement(formula: Formula, context: DamageContext) {
   var skills: any = Object.keys(formula.value);
   for (let i = skills.length; i--;) {
     if (!context.skillEnhancement[skills[i]]) {
@@ -209,7 +212,7 @@ export function calculateSkillEnhancement(formula, context) {
   };
 }
 
-export function calculateElementCondition(itemAndPassives, formula) {
+export function calculateElementCondition(itemAndPassives: Slot[], formula: Formula) {
   var elements: any = addWeaponElements([], itemAndPassives);
   if (formula.element == 'none') {
     return elements.length == 0;

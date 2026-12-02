@@ -25,7 +25,19 @@ export interface UnitData {
   /** An NV unit that can be enhanced to NV+ with Azure Pearls (level 130, LB level 50): from the raw `awakening` of the unit. */
   nvPlus?: boolean;
   fragmentId?: string;
+  /** a unit only Japan has */
+  server?: 'JP';
 }
+
+/**
+ * In Chinese and Korean only the Global units have a translated name: by name alone, the English names of the Japan
+ * ones would all come first. The language (`?l=`) is read once: a new language reloads the page (`ServerContext`).
+ */
+const JAPAN_LAST = ['zh', 'ko'].includes(new URLSearchParams(globalThis.location?.search).get('l') ?? '');
+
+/** By name; in Chinese and Korean the Japan units after the Global ones. */
+export const compareUnitNames = (a: UnitData, b: UnitData): number =>
+  (JAPAN_LAST ? Number(a.server === 'JP') - Number(b.server === 'JP') : 0) || a.name.localeCompare(b.name);
 
 /** A line of `releasedUnits.json`. `type` is how the unit is obtained (`event` = time limited). */
 export interface ReleasedUnit {

@@ -2,6 +2,28 @@ import { signal } from '@angular/core';
 import { UnitFilters } from './unit-filters';
 
 describe('UnitFilters', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('opens with the "Owned" choice the user left, and on the owned units of a shared collection', () => {
+    const open = (shared: boolean) => {
+      const filters = new UnitFilters(signal([]));
+      filters.restore(shared);
+      return filters;
+    };
+    expect(open(false).onlyOwned()).toBe(false);
+
+    open(false).toggleOnlyOwned(true);
+    expect(open(false).onlyOwned()).toBe(true);
+
+    open(false).clear();
+    expect(open(false).onlyOwned()).toBe(false);
+
+    const shared = open(true);
+    expect(shared.onlyOwned()).toBe(true);
+    shared.toggleOnlyOwned(true);
+    expect(open(false).onlyOwned()).toBe(false); // not saved from a shared collection
+  });
+
   it('counts each choice, and clears them all', () => {
     const filters = new UnitFilters(signal([]));
     filters.toggleOnlyOwned(true);

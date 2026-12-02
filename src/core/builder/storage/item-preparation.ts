@@ -1,3 +1,5 @@
+import type { BuildItem, BaseValues } from '../build-types.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
 import { includeAll, matches } from '../../array-utils.js';
 import { getElementCoef } from '../damage/damage-helpers.js';
@@ -9,23 +11,23 @@ import { weaponList } from '../../constants/item-types.js';
 
 export function prepareItem(
   storage: DataStorage,
-  item,
-  baseValues,
-  enemyStats,
-  elementBuffs,
-  availableNumber,
-  ownedAvailableNumber,
-  adventurersAvailable,
-  alreadyAddedIds,
-  equipable,
-  pinnedItemIds,
+  item: BuildItem,
+  baseValues: BaseValues,
+  enemyStats: EnemyStats,
+  elementBuffs: Record<string, number>,
+  availableNumber: number,
+  ownedAvailableNumber: number,
+  adventurersAvailable: Record<string, any>,
+  alreadyAddedIds: string[],
+  equipable: string[],
+  pinnedItemIds: string[],
   tmrAbilityEnhancedItem = false,
 ) {
   var added: any = false;
   if (
     storage.defaultWeaponEnhancement &&
     storage.defaultWeaponEnhancement.length > 0 &&
-    weaponList.includes(item.type) &&
+    weaponList.includes(item.type!) &&
     !item.enhancements
   ) {
     item = applyEnhancements(item, storage.defaultWeaponEnhancement, storage.itemEnchantments);
@@ -51,11 +53,11 @@ export function prepareItem(
       storage.dualWieldSources.push(storage.getItemEntry(item, 1, ownedAvailableNumber > 0));
     }
     if (item.allowUseOf) {
-      let allowUseOf = item.allowUseOf;
+      let allowUseOf: any = item.allowUseOf;
       if (!Array.isArray(item.allowUseOf)) {
         allowUseOf = [allowUseOf];
       }
-      if (allowUseOf.filter((a) => !equipable.includes(a)).length > 0) {
+      if (allowUseOf.filter((a: string) => !equipable.includes(a)).length > 0) {
         storage.equipSources.push(item);
       }
     }
@@ -64,9 +66,9 @@ export function prepareItem(
         availableNumber = Math.min(1, availableNumber);
         ownedAvailableNumber = Math.min(1, ownedAvailableNumber);
       }
-      if (adventurerIds.includes(item.id)) {
+      if (adventurerIds.includes(item.id!)) {
         // Manage adventurers to only keep the best available
-        adventurersAvailable[item.id] = item;
+        adventurersAvailable[item.id!] = item;
         return;
       }
       if (item.equipedConditions) {
@@ -79,48 +81,48 @@ export function prepareItem(
           storage.dataWithCondition.push(storage.getItemEntry(item, availableNumber, true));
         }
       } else {
-        if (!alreadyAddedIds.includes(item.id)) {
-          if (!storage.dataByType[item.type]) {
-            storage.dataByType[item.type] = [];
+        if (!alreadyAddedIds.includes(item.id!)) {
+          if (!storage.dataByType[item.type!]) {
+            storage.dataByType[item.type!] = [];
           }
           if (ownedAvailableNumber < availableNumber) {
             if (ownedAvailableNumber > 0) {
-              storage.dataByType[item.type].push(storage.getItemEntry(item, ownedAvailableNumber, true));
+              storage.dataByType[item.type!].push(storage.getItemEntry(item, ownedAvailableNumber, true));
             }
-            storage.dataByType[item.type].push(
+            storage.dataByType[item.type!].push(
               storage.getItemEntry(item, availableNumber - ownedAvailableNumber, false),
             );
           } else {
-            storage.dataByType[item.type].push(storage.getItemEntry(item, availableNumber, true));
+            storage.dataByType[item.type!].push(storage.getItemEntry(item, availableNumber, true));
           }
           if (!tmrAbilityEnhancedItem) {
-            alreadyAddedIds.push(item.id);
+            alreadyAddedIds.push(item.id!);
           }
           added = true;
         }
       }
     }
-    if (weaponList.includes(item.type)) {
+    if (weaponList.includes(item.type!)) {
       storage.addToWeaponsByTypeAndHands(item);
     }
-  } else if (pinnedItemIds.includes(item.id)) {
+  } else if (pinnedItemIds.includes(item.id!)) {
     storage.addToWeaponsByTypeAndHands(item);
   }
   return added;
 }
 
-export function addToWeaponsByTypeAndHands(storage: DataStorage, item) {
-  if (weaponList.includes(item.type)) {
-    if (!storage.weaponsByTypeAndHands[item.type]) {
-      storage.weaponsByTypeAndHands[item.type] = {};
+export function addToWeaponsByTypeAndHands(storage: DataStorage, item: BuildItem) {
+  if (weaponList.includes(item.type!)) {
+    if (!storage.weaponsByTypeAndHands[item.type!]) {
+      storage.weaponsByTypeAndHands[item.type!] = {};
     }
     var handNumber: any = 1;
     if (item.special && item.special.includes('twoHanded')) {
       handNumber = 2;
     }
-    if (!storage.weaponsByTypeAndHands[item.type][handNumber]) {
-      storage.weaponsByTypeAndHands[item.type][handNumber] = 0;
+    if (!storage.weaponsByTypeAndHands[item.type!][handNumber]) {
+      storage.weaponsByTypeAndHands[item.type!][handNumber] = 0;
     }
-    storage.weaponsByTypeAndHands[item.type][handNumber]++;
+    storage.weaponsByTypeAndHands[item.type!][handNumber]++;
   }
 }

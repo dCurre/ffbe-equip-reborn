@@ -47,10 +47,10 @@
 /* the old red label (bootstrap label-danger) */
 .warning {
   padding: 3px 8px;
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 75%;
   font-weight: bold;
   line-height: 1.4;
-  background: #d9534f;
+  background: var(--color-danger-solid-background);
   border-radius: 0.25em;
 }

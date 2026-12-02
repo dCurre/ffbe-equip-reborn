@@ -1,9 +1,15 @@
+import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
 import { includeAll, matches } from '../../array-utils.js';
 import { getElementCoef } from '../damage/damage-helpers.js';
 import { getValue } from '../item-values.js';
 
-export function itemCanBeOfUseForGoal(storage: DataStorage, item, enemyStats, elementBuffs = {}) {
+export function itemCanBeOfUseForGoal(
+  storage: DataStorage,
+  item: Record<string, any>,
+  enemyStats: EnemyStats,
+  elementBuffs: Record<string, number> = {},
+) {
   if (storage.currentBuild.formula.type == 'condition' && storage.currentBuild.formula.elements && item.element) {
     if (storage.currentBuild.formula.elements.includes('none')) {
       return false;
@@ -21,7 +27,7 @@ export function itemCanBeOfUseForGoal(storage: DataStorage, item, enemyStats, el
       if (
         item.element &&
         (getElementCoef(item.element, enemyStats) < 0 ||
-          item.element.map((e) => elementBuffs[e] || 0).reduce((acc, val) => acc + val, 0))
+          item.element.map((e: string) => elementBuffs[e] || 0).reduce((acc: number, val: number) => acc + val, 0))
       )
         return true;
     } else if (stats[index] == 'physicalKiller') {
@@ -41,7 +47,7 @@ export function itemCanBeOfUseForGoal(storage: DataStorage, item, enemyStats, el
 
       if (item.type == 'visionCard') {
         let vcLevels = item.levels;
-        vcLevels.forEach((levelNumber) => {
+        vcLevels.forEach((levelNumber: Record<string, any>) => {
           if (levelNumber.chainMastery && levelNumber.chainMastery > 0) {
             return true;
           }
@@ -70,11 +76,16 @@ export function itemCanBeOfUseForGoal(storage: DataStorage, item, enemyStats, el
     if (storage.unitBuild.desirableItemIds.includes(item.id)) return true;
   }
   if (storage.skillIds.length > 0 && item.skillEnhancement) {
-    if (storage.skillIds.some((id) => item.skillEnhancement[id])) return true;
+    if (storage.skillIds.some((id: string) => item.skillEnhancement[id])) return true;
   }
 }
 
-export function itemWithUnstackableSkillOnlyUsefulInOne(storage: DataStorage, item, enemyStats, elementBuffs) {
+export function itemWithUnstackableSkillOnlyUsefulInOne(
+  storage: DataStorage,
+  item: Record<string, any>,
+  enemyStats: EnemyStats,
+  elementBuffs: Record<string, number>,
+) {
   if (item.notStackableSkills) {
     var itemWithoutUnstackableSkills: any = JSON.parse(JSON.stringify(item));
     Object.keys(itemWithoutUnstackableSkills.notStackableSkills).forEach((id) => {
@@ -88,7 +99,7 @@ export function itemWithUnstackableSkillOnlyUsefulInOne(storage: DataStorage, it
   return false;
 }
 
-export function removeStat(storage: DataStorage, item, stat, value) {
+export function removeStat(storage: DataStorage, item: Record<string, any>, stat: string, value: any) {
   if (typeof value === 'number') {
     if (item[stat] == value) {
       delete item[stat];
@@ -108,7 +119,7 @@ export function removeStat(storage: DataStorage, item, stat, value) {
   }
 }
 
-function getKillerCoef(item, applicableKillerType, enemyStats) {
+function getKillerCoef(item: Record<string, any>, applicableKillerType: string, enemyStats: EnemyStats) {
   var cumulatedKiller: any = 0;
   if (enemyStats.races.length > 0 && item.killers) {
     for (var killerIndex: any = item.killers.length; killerIndex--;) {

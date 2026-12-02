@@ -1,5 +1,20 @@
-
-.miniIcon {
-  margin-top: 14px;
-  margin-left: 15px;
+/* the same small shield over the element / ailment as app-resist-list */
+:host {
+  --resist-size: 30px;
+}
+.value {
+  position: relative;
+  display: inline-block;
+  width: var(--resist-size);
+  height: var(--resist-size);
+  vertical-align: middle;
+}
+.mini {
+  position: absolute;
+  margin-top: calc(var(--resist-size) / 2);
+  margin-left: calc(var(--resist-size) / 2);
+  border-radius: 5px;
+}
+.with-mini {
+  margin-right: 2px;
 }

@@ -1,0 +1,52 @@
+@if (columns().length) {
+  <div class="line head">
+    <span class="headName">{{ t.unit }}</span>
+    @for (column of columns(); track column.id) {
+      <button
+        app-button
+        variant="flat"
+        type="button"
+        class="column"
+        [class.sorted]="sortedBy() === column.id"
+        [attr.aria-pressed]="sortedBy() === column.id"
+        [attr.aria-label]="t.sortBy(column.title + ' ' + column.value)"
+        [title]="t.sortBy(column.title + ' ' + column.value)"
+        (click)="sort.emit(column.id)"
+      >
+        <app-icon [name]="column.icon" size="24" />
+        <span class="label"
+          >{{ column.title }}
+          @if (sortedBy() === column.id) {
+            <app-icon name="chevron-down" />
+          }
+        </span>
+      </button>
+    }
+  </div>
+}
+@for (row of rows(); track row.id) {
+  <button type="button" class="line row" [attr.aria-pressed]="selected() === row.id" (click)="picked.emit(row.id)">
+    <span class="entry">
+      <img [src]="row.image" loading="lazy" alt="" (error)="showPlaceholder($event)" />
+      <span class="who">
+        <strong class="name" [title]="row.name">{{ row.name }}</strong>
+        <span class="tags">
+          <app-rarity-stars [rarity]="row.rarity" />
+          @for (role of row.roles; track role.name) {
+            <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="18" />
+          }
+        </span>
+      </span>
+    </span>
+    @for (cell of row.cells; track cell.id) {
+      <span class="cell">
+        @if (cell.amount !== undefined) {
+          <strong>{{ cell.amount }}%</strong>
+          <small>{{ cell.where }}</small>
+        } @else {
+          –
+        }
+      </span>
+    }
+  </button>
+}

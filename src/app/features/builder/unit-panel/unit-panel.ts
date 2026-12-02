@@ -1,7 +1,8 @@
 import { Component, computed, inject, input, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { baseStats, elementList } from '../../../../core/constants/base-lists';
 import type { Rarity } from '../../../../core/constants/unit-restrictions';
-import { MAX_POTS } from '../shared/unit-loader';
+import { MAX_POTS, topLevel } from '../shared/unit-loader';
 import { Choice, ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
 import { Button } from '../../../shared/components/button/button';
 import { Combobox } from '../../../shared/components/combobox/combobox';
@@ -14,6 +15,7 @@ import { UnitBuffs } from '../unit-buffs/unit-buffs';
 import { UnitEquipable } from '../unit-equipable/unit-equipable';
 import { UnitStats } from '../unit-stats/unit-stats';
 import { Icon } from '../../../shared/components/icon/icon';
+import { ServerContext } from '../../../shared/services/server-context';
 import { STRINGS } from '../../../strings/en';
 
 const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -21,13 +23,14 @@ const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 /** The unit of the page: its level, enhancements, stats with pots and buffs, and the equipment it can use. */
 @Component({
   selector: 'app-unit-panel',
-  imports: [Button, Combobox, Panel, ChoiceGroup, UnitStats, UnitBuffs, UnitEquipable, Icon],
+  imports: [Button, Combobox, Panel, ChoiceGroup, UnitStats, UnitBuffs, UnitEquipable, Icon, RouterLink],
   templateUrl: './unit-panel.html',
   styleUrls: ['../shared/form-common.css', './unit-panel.css'],
 })
 export class UnitPanel extends StatePanel {
   protected readonly rarityPictureId = rarityPictureId;
   protected readonly t = STRINGS.unitPanel;
+  protected readonly serverContext = inject(ServerContext);
   readonly loader = input.required<UnitLoader>();
   /** `choose`: the line to choose the unit (inside the card of the goal); `details`: its panel with the stats */
   readonly part = input<'choose' | 'details'>('details');
@@ -38,10 +41,13 @@ export class UnitPanel extends StatePanel {
     this.unitList()?.focus();
   }
 
-  /** The levels above 100 (the core scales the stats between 100 and 130): an NV+ unit goes to 130, the others to 120. */
+  /** Up to 6★ from the top of the rarity down to 1; 7★ and NV above 100 (to 120, 130 for NV+), as the core scales them. */
   protected levels(): string[] {
-    const top = this.s.unit()?.nvPlus ? 130 : 120;
-    return Array.from({ length: top - 100 }, (_, i) => String(top - i));
+    const unit = this.s.unit();
+    if (!unit) return [];
+    const top = unit.nvPlus ? 130 : topLevel(unit);
+    const lowest = top > 100 ? 101 : 1;
+    return Array.from({ length: top - lowest + 1 }, (_, i) => String(top - i));
   }
 
   protected wikiUrl(): string {
@@ -78,10 +84,16 @@ export class UnitPanel extends StatePanel {
     const levels = enhancement.levels;
     return levels.map((_, j) => {
       let label: string;
-      if (levels.length === 2 && levels[0].length === 0) label = `${enhancement.name} ${j === 0 ? 'not ' : ''}unlocked`;
+      if (levels.length === 2 && levels[0].length === 0)
+        label =
+          j === 0 ? STRINGS.unitPanel.notUnlocked(enhancement.name) : STRINGS.unitPanel.unlocked(enhancement.name);
       else if (levels.length === 4 && levels[0].length === 0)
         label =
-          j === 0 ? `${enhancement.name} not unlocked` : j === 1 ? enhancement.name : `${enhancement.name} +${j - 1}`;
+          j === 0
+            ? STRINGS.unitPanel.notUnlocked(enhancement.name)
+            : j === 1
+              ? enhancement.name
+              : `${enhancement.name} +${j - 1}`;
       else label = `${enhancement.name} +${j}`;
       return { value: j, label };
     });

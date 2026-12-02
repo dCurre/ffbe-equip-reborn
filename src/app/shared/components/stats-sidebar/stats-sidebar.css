@@ -45,19 +45,25 @@ button:hover {
   display: none;
 }
 
-/* on a phone the pages stack the sidebar above the content */
+/* on a phone the button and the statistics are cells of the grid of the page (collection-layout):
+   the button shares the first line with the actions, the statistics take the second */
 @media (max-width: 991px) {
   :host,
-  :host(.collapsed) {
-    width: auto;
-  }
-
+  :host(.collapsed),
   .internal {
-    position: static;
+    display: contents;
   }
 
   button {
-    margin: 5px 0 15px;
+    grid-area: 1 / 1;
+    place-self: center start;
+    margin: 5px 0 15px 10px;
+  }
+
+  .stats {
+    grid-area: 2 / 1 / auto / -1;
+    min-width: 0;
+    padding: 0 10px;
   }
 
   .chevron {

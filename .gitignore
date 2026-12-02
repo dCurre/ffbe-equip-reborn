@@ -18,5 +18,6 @@ public/ALL/unit/
 # Downloads of the Events scripts (tools/events)
 /.cache
 
-# Sample FFBE Offline save (personal data)
+# A save of a game account: personal data, never in the repository
 /campaign.json
+/ffbe-revision-save-*.json

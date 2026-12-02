@@ -25,23 +25,7 @@ app-choice-group {
 
 ::ng-deep ::highlight(search) {
   color: inherit;
-  background-color: #c5c5f5;
-}
-
-/* the right side is one box: the search, the filters on and the count of the results, then the results */
-.top {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.top app-active-filters:empty {
-  display: none;
-}
-
-.top app-results-heading {
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
+  background-color: var(--color-search-highlight);
 }
 
 /* the filters are sections of the one box of the tabs, not boxes inside a box */
@@ -86,13 +70,65 @@ app-choice-group {
   .hidden-on-phone {
     display: none;
   }
-
-  .filters-view ::ng-deep .body {
-    display: none;
-  }
 }
 
 /* the filters start with a heading: the active tab has its color */
 app-tab-panel {
   --tab-panel-top: var(--color-panel-heading);
+}
+
+.no-result {
+  text-align: center;
+}
+
+/* wide screens: narrow filters that stay on screen with a scroll of their own, the rest to the results */
+@media (min-width: 992px) {
+  .page {
+    max-width: 1700px;
+    margin-inline: auto;
+  }
+
+  .filters-column {
+    position: sticky;
+    top: 0;
+    flex: 0 0 clamp(380px, 32%, 520px);
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .results-column {
+    flex: 1 1 0;
+  }
+}
+
+/* fingers: taller buttons, and fields of 16px so that iOS does not zoom the page */
+@media (pointer: coarse) {
+  :host ::ng-deep app-choice-group button {
+    min-height: 40px;
+  }
+
+  :host ::ng-deep input {
+    font-size: 16px;
+  }
+
+  .link {
+    min-height: 44px;
+  }
+}
+
+/* the choices of a filter are tiles apart from each other, not a joined group */
+.tab-content ::ng-deep app-choice-group {
+  gap: 6px;
+}
+
+.tab-content ::ng-deep app-choice-group button {
+  min-width: 40px;
+  margin: 0;
+  border-radius: 6px;
+}
+
+:host ::ng-deep .search::placeholder {
+  color: var(--color-soft-text);
+  opacity: 1;
 }

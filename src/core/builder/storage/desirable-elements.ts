@@ -1,7 +1,9 @@
+import type { BuildItem, Formula } from '../build-types.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
 import { elementList } from '../../constants/base-lists.js';
 
-export function addDesirableElementsFromFormula(storage: DataStorage, formula) {
+export function addDesirableElementsFromFormula(storage: DataStorage, formula: Formula) {
   if (storage.currentBuild.formula.type === 'condition' && storage.currentBuild.formula.elements) {
     for (var i: any = storage.currentBuild.formula.elements.length; i--;) {
       if (!storage.desirableElements.includes(storage.currentBuild.formula.elements[i])) {
@@ -12,10 +14,10 @@ export function addDesirableElementsFromFormula(storage: DataStorage, formula) {
   storage.addDesirableElementsFromImperilInFormula(formula);
 }
 
-export function addDesirableElementsFromImperilInFormula(storage: DataStorage, formula) {
+export function addDesirableElementsFromImperilInFormula(storage: DataStorage, formula: Formula) {
   if (formula.type === 'multicast') {
-    for (var i: any = formula.skills.length; i--;) {
-      storage.addDesirableElementsFromImperilInFormula(formula.skills[i]);
+    for (var i: any = formula.skills!.length; i--;) {
+      storage.addDesirableElementsFromImperilInFormula(formula.skills![i]);
     }
   } else if (formula.type === 'skill') {
     storage.addDesirableElementsFromImperilInFormula(formula.value);
@@ -31,8 +33,8 @@ export function addDesirableElementsFromImperilInFormula(storage: DataStorage, f
       }
     }
   } else if (formula.type === 'condition') {
-    storage.addDesirableElementsFromImperilInFormula(formula.formula);
-    storage.addDesirableElementsFromImperilInFormula(formula.condition);
+    storage.addDesirableElementsFromImperilInFormula(formula.formula!);
+    storage.addDesirableElementsFromImperilInFormula(formula.condition!);
   } else if (
     formula.type !== 'elementCondition' &&
     formula.type !== 'constant' &&
@@ -48,15 +50,15 @@ export function addDesirableElementsFromImperilInFormula(storage: DataStorage, f
     formula.type !== 'mitigation' &&
     formula.type !== 'berserk'
   ) {
-    storage.addDesirableElementsFromImperilInFormula(formula.value1);
-    storage.addDesirableElementsFromImperilInFormula(formula.value2);
+    storage.addDesirableElementsFromImperilInFormula(formula.value1!);
+    storage.addDesirableElementsFromImperilInFormula(formula.value2!);
   }
 }
 
-export function addDesirableElementsFromItems(storage: DataStorage, enemyStats) {
-  storage.data.forEach((i) => {
+export function addDesirableElementsFromItems(storage: DataStorage, enemyStats: EnemyStats) {
+  storage.data.forEach((i: BuildItem) => {
     if (i.equipedConditions && storage.itemCanBeOfUseForGoal(i, enemyStats)) {
-      i.equipedConditions.forEach((c) => {
+      i.equipedConditions.forEach((c: any) => {
         if (elementList.includes(c) && !storage.desirableElements.includes(c)) {
           storage.desirableElements.push(c);
         }

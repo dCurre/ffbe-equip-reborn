@@ -105,7 +105,7 @@ li a.disabled {
 
 .mark {
   font-weight: bold;
-  color: darkorange;
+  color: var(--color-select-mark);
 }
 
 /* the tag at the right of the option */
@@ -114,32 +114,32 @@ li a.disabled {
   margin-left: auto;
   font-size: 0.7em;
   font-weight: bold;
-  color: #fff;
-  background-color: #808080;
+  color: var(--color-on-accent);
+  background-color: var(--color-neutral);
   border-radius: 3px;
   opacity: 0.85;
 }
 
 .tag[data-kind='damage'] {
-  background-color: #b38900;
+  background-color: var(--color-tag-damage);
 }
 
 .tag[data-kind='stat'] {
-  background-color: #2d89a0;
+  background-color: var(--color-tag-stat);
 }
 
 .tag[data-kind='lb'] {
-  background-color: #723232;
+  background-color: var(--color-tag-lb);
 }
 
 .tag[data-kind='skill'] {
-  background-color: #6a991d;
+  background-color: var(--color-tag-skill);
 }
 
 .tag[data-kind='magic'] {
-  background-color: darkcyan;
+  background-color: var(--color-tag-magic);
 }
 
 .tag[data-kind='multicast'] {
-  background-color: blue;
+  background-color: var(--color-tag-multicast);
 }

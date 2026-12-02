@@ -3,8 +3,8 @@ import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import type { StatValues } from '../../../../core/builder/build-types';
 import { typeList } from '../../../../core/constants/item-types';
-import { is7StarOrNV, type Rarity } from '../../../../core/constants/unit-restrictions';
-import type { UnitData } from '../../../game/models/unit.model';
+import { maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
+import { compareUnitNames, type UnitData } from '../../../game/models/unit.model';
 import { copiesByRarity } from '../../units/unit-model';
 import { hasStack } from '../../../../core/formula/formula-queries';
 import type { OwnedUnit } from '../../../shared/services/inventory';
@@ -12,10 +12,6 @@ import { ServerContext } from '../../../shared/services/server-context';
 import { readGoal, syncBaseValues } from './build-inputs';
 import { defaultMonsterAttackFormula, GoalOption, goalOptions, multicastChoices, multicastEffect } from './goal';
 import { OptimizerRunner } from './optimizer-runner';
-
-/** The inventory has a copy for a unit of that max rarity: an NV one, a 7★ one, or (6★ and under) any base one. */
-const hasCopy = (mine: OwnedUnit, rarity: Rarity): boolean =>
-  (rarity === 'NV' ? (mine.nv ?? 0) : rarity === '7' ? (mine.sevenStar ?? 0) : mine.number) > 0;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
@@ -26,9 +22,10 @@ export interface BuilderUnit extends UnitData {
   skills: any[];
   enhancements?: { name: string; levels: any[][] }[];
   enhancementLevels?: number[];
-  /** the unit at a lower rarity, chosen in the list with the `-6` / `-7` suffix */
-  '6_form'?: BuilderUnit;
-  '7_form'?: BuilderUnit;
+  /** the unit at a lower rarity (`1_form` … `7_form`), chosen in the list with the `-<rarity>` suffix */
+  [form: `${number}_form`]: BuilderUnit | undefined;
+  /** on a form: the LB of its rarity (the unit file has the one of the max rarity) */
+  lb?: { name: string; minEffects: any[]; maxEffects: any[] };
   /** set on those forms */
   sixStarForm?: boolean;
   sevenStarForm?: boolean;
@@ -76,17 +73,17 @@ export class BuilderState {
   readonly goalVariation = signal('avg');
   readonly customFormula = signal<any>(null);
 
-  // --- The enemy ---
-  readonly races = signal<readonly string[]>([]);
-  readonly monster = signal({ atk: '', mag: '', def: '', spr: '' });
-  readonly monsterBreaks = signal<Record<string, string>>({});
-  readonly monsterBuffs = signal<Record<string, string>>({});
+  // --- The enemy: one for the whole page, shared by every tab (set in the constructor) ---
+  readonly races: WritableSignal<readonly string[]>;
+  readonly monster: WritableSignal<{ atk: string; mag: string; def: string; spr: string }>;
+  readonly monsterBreaks: WritableSignal<Record<string, string>>;
+  readonly monsterBuffs: WritableSignal<Record<string, string>>;
   /** A stat that cannot be broken keeps its break at 0. */
-  readonly monsterBreakability = signal<Record<string, boolean>>({ atk: true, def: true, mag: true, spr: true });
-  readonly monsterResists = signal<Record<string, string>>({});
+  readonly monsterBreakability: WritableSignal<Record<string, boolean>>;
+  readonly monsterResists: WritableSignal<Record<string, string>>;
   /** The imperils of the elements and of the weapons (they share the record of the core). */
-  readonly monsterImperils = signal<Record<string, string>>({});
-  readonly monsterAttackFormula = signal<any>(defaultMonsterAttackFormula);
+  readonly monsterImperils: WritableSignal<Record<string, string>>;
+  readonly monsterAttackFormula: WritableSignal<any>;
 
   // --- The options ---
   readonly source = signal<EquipmentSource>('all');
@@ -101,7 +98,6 @@ export class BuilderState {
   readonly defaultVisionCardLevel = signal('10');
   readonly excludeEvent = signal(false);
   readonly excludeTmr5 = signal(false);
-  readonly excludeNotReleased = signal(true);
   readonly excludePremium = signal(false);
   readonly excludeStmr = signal(false);
   readonly includeTmrOfOwnedUnits = signal(false);
@@ -133,7 +129,25 @@ export class BuilderState {
   readonly unitWithSkills = computed(() => {
     this.tick();
     const unit = this.unit();
-    return unit ? this.unitsWithSkills.get(unit.id.toString()) : null;
+    const skills = unit ? this.unitsWithSkills.get(unit.id.toString()) : null;
+    const rarity = Number(unit?.max_rarity);
+    const isForm = unit?.max_rarity !== this.units()[unit?.id ?? '']?.max_rarity;
+    if (!skills || !unit || (!isForm && !(rarity <= 6))) return skills;
+    // a form under the max rarity or a unit up to 6★: the LB of its rarity, and only the skills learned up to it and
+    // its level (some files tag NV skills 5★ at level 120: never learned at 5★)
+    const level = this.current()?.level || maxLevelByRarity[unit.max_rarity];
+    const learned = (skill: any): boolean =>
+      skill.rarity !== 'NV' &&
+      skill.rarity <= rarity &&
+      skill.level <= maxLevelByRarity[skill.rarity] &&
+      (skill.rarity < rarity || rarity > 6 || skill.level <= level);
+    return {
+      ...skills,
+      lb: unit.lb ?? skills.lb,
+      actives: skills.actives.filter(learned),
+      magics: skills.magics.filter(learned),
+      passives: skills.passives.filter(learned),
+    };
   });
   readonly goalOptions = computed<GoalOption[]>(() => {
     const unit = this.unitWithSkills();
@@ -153,10 +167,8 @@ export class BuilderState {
     if (!unit || !choice.startsWith('MULTICAST_')) return [];
     return multicastChoices(unit, choice.substring(10)).map((skill) => ({ id: `SKILL_${skill.id}`, name: skill.name }));
   });
-  readonly showLevel = computed(() => {
-    const unit = this.unit();
-    return !!unit && is7StarOrNV(unit) && !unit.sixStarForm;
-  });
+  /** Every unit has a level: 101 to 120 (130 NV+) for 7★ and NV, from 1 to the top of its rarity under them. */
+  readonly showLevel = computed(() => !!this.unit());
   readonly showExLevel = computed(() => {
     const unit = this.unit();
     return this.showLevel() && unit!.max_rarity === 'NV' && !unit!.sevenStarForm;
@@ -192,6 +204,14 @@ export class BuilderState {
     private readonly ownedUnits: () => Record<string, OwnedUnit> | null = () => null,
   ) {
     this.units = sharedWith?.units ?? signal({});
+    this.races = sharedWith?.races ?? signal([]);
+    this.monster = sharedWith?.monster ?? signal({ atk: '', mag: '', def: '', spr: '' });
+    this.monsterBreaks = sharedWith?.monsterBreaks ?? signal({});
+    this.monsterBuffs = sharedWith?.monsterBuffs ?? signal({});
+    this.monsterBreakability = sharedWith?.monsterBreakability ?? signal({ atk: true, def: true, mag: true, spr: true });
+    this.monsterResists = sharedWith?.monsterResists ?? signal({});
+    this.monsterImperils = sharedWith?.monsterImperils ?? signal({});
+    this.monsterAttackFormula = sharedWith?.monsterAttackFormula ?? signal(defaultMonsterAttackFormula);
     this.unitsWithSkills = sharedWith?.unitsWithSkills ?? new Map();
     this.hasOwnedUnits = computed(() => !!this.ownedUnits());
     this.unitOptions = computed(() => {
@@ -199,24 +219,28 @@ export class BuilderState {
       const owned = this.onlyOwnedUnits() ? this.ownedUnits() : null;
       return Object.entries(this.units())
         .filter(([, unit]) => !nvOnly || unit.max_rarity === 'NV')
-        .sort(([, a], [, b]) => a.name.localeCompare(b.name))
+        .sort(([, a], [, b]) => compareUnitNames(a, b))
         .flatMap(([id, unit]) => {
+          // the lower forms, highest first (the 7★ one only on an NV unit)
+          const lower = [7, 6, 5, 4, 3, 2, 1].filter((rarity) => !nvOnly && unit[`${rarity}_form`]);
           let label = unit.name;
-          if (!nvOnly && unit['6_form'] && unit.max_rarity === '7') label += ` ${unit.max_rarity}★ `;
+          if (lower.length && unit.max_rarity !== 'NV') label += ` ${unit.max_rarity}★ `;
           if (unit.max_rarity === 'NV' && unit['7_form']) label += ' NV ';
           if (unit.nvPlus) label += ' NV+'; // the list has text only: no icon
           const alias = unit.jpname;
           // each line of the list with the test that says the inventory has the copy it stands for
+          // a copy of exactly that rarity (NV+ counts as NV): a lower or higher one does not count
+          const hasCopy = (mine: OwnedUnit, rarity: string): boolean =>
+            copiesByRarity(unit, mine).some(
+              (copy) => (copy.rarity === rarity || (rarity === 'NV' && copy.rarity === 'NV+')) && copy.count > 0,
+            );
           const options: [(mine: OwnedUnit) => boolean, { id: string; label: string; alias?: string }][] = [
             [(mine) => hasCopy(mine, unit.max_rarity), { id, label, alias }],
           ];
-          if (!nvOnly && unit['7_form'])
-            options.push([(mine) => hasCopy(mine, '7'), { id: `${id}-7`, label: `${unit['7_form'].name} 7★`, alias }]);
-          if (!nvOnly && unit['6_form'])
+          for (const rarity of lower)
             options.push([
-              // a real 6★ copy: a lower one does not count
-              (mine) => copiesByRarity(unit, mine).some((copy) => copy.rarity === '6' && copy.count > 0),
-              { id: `${id}-6`, label: `${unit['6_form'].name} 6★`, alias },
+              (mine) => hasCopy(mine, String(rarity)),
+              { id: `${id}-${rarity}`, label: `${unit[`${rarity}_form`]!.name} ${rarity}★`, alias },
             ]);
           // a [JP] version (`variantOf`) is owned when the unit it is a version of is; a Brave Shift form with the other form
           const other = unit.braveShift ?? unit.braveShifted ?? '';
@@ -244,6 +268,8 @@ export class BuilderState {
   /** Reads the inputs, and shows the current build again. */
   refresh(): void {
     if (this.build().unit) {
+      // the attack of the enemy may have been changed in another tab
+      this.build().monsterAttackFormula = this.monsterAttackFormula();
       syncBaseValues(this);
       readGoal(this);
     }

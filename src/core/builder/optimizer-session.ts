@@ -1,3 +1,4 @@
+import type { Slot, BuildValue } from './build-types.js';
 import { BuildOptimizer } from './build-optimizer.js';
 import { UnitBuild } from './unit-build.js';
 
@@ -51,7 +52,7 @@ export class OptimizerSession {
       case 'init':
         this.optimizer = new BuildOptimizer(
           message.allItemVersions,
-          (counter) => this.post({ type: 'buildCounterUpdate', counter }),
+          (counter: number) => this.post({ type: 'buildCounterUpdate', counter }),
           message.itemEnchantments ?? null,
         );
         this.number = message.number;
@@ -76,9 +77,12 @@ export class OptimizerSession {
         break;
       }
       case 'optimize':
-        this.initialized().optimizeFor(message.typeCombinations, (build, value, freeSlots) => {
-          this.post({ type: 'betterBuildFound', build, value, freeSlots });
-        });
+        this.initialized().optimizeFor(
+          message.typeCombinations,
+          (build: Slot[], value: BuildValue, freeSlots: number) => {
+            this.post({ type: 'betterBuildFound', build, value, freeSlots });
+          },
+        );
         this.post({ type: 'finished', number: this.number });
         break;
     }

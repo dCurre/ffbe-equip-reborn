@@ -5,27 +5,7 @@
       <details class="help panel-box" open>
         <summary>{{ t.customGoalUsage }}</summary>
         <div class="help-body">
-          Custom goals are used to define how you want to build your unit. Each custom goal contains one or more
-          [formulae], separated by semicolons [;], without a semicolon at the end. Custom goals can be as simple as a
-          single [EXPRESSION] using a single [VARIABLE], as complex as dealing damage while self-sustaining mp, or even
-          as complex as to be immune to death, elements, and status ailments, while being self-sustaining. Be
-          forewarned, however, that the more unique variables that are included in a custom goal, the more time it will
-          take to calculate the build, or the higher the risk you run of freezing up your device. Reducing the number of
-          cores in use can help prevent freezes, but increases the time needed to calculate the build. The first
-          [formula] is an [EXPRESSION] that provides the builder with it's overall goal; what to maximize, while meeting
-          any following conditions. This [EXPRESSION] is how the builder decides that one build is better than another.
-          [EXPRESSIONS] may contain one or more [variables], using multiplication [*], division [/], or addition [+] to
-          create a single overall value. However, they may not contain the comparison operator [>], which will cause an
-          error. Valid examples: &#123;HP&#125;, &#123;HP * DEF&#125;, &#123;2.6 * P_DAMAGE&#125;. Invalid examples:
-          &#123;HP;&#125;, &#123;HP * SPR > 1&#125; Each [FORMULA] after the first is a [CONDITION] or a [SHORTCUT] for
-          a condition. Each [CONDITION] must compare an [expression] to a specific value; [expression > VALUE]. The [>]
-          operates as [>=], making the [VALUE] provided the minimum goal to satisfy the condition. The right side of the
-          [CONDITION] must be a number. [SHORTCUTS] contain one or more sets [CONDITIONS] with fixed [expression >
-          VALUE] pairs, and cannot be part of a [CONDITION]. For example, the [CONDITION] &#123;R_CONFUSION > 100&#125;
-          is the same as the [SHORTCUT] &#123;I_CONFUSION&#125;. Valid examples: &#123;M_DAMAGE; HP > 6000&#125;,
-          &#123;P_DAMAGE; MP * MP_REFRESH > 45&#125;, &#123;H_DAMAGE; I_PHYSICAL; R_FIRE > 200&#125; Invalid examples:
-          &#123;HP; SPR&#125;, &#123;MP; MAG > 1;&#125;, &#123;MP; M_DAMAGE > 1 + 1&#125;, &#123;DEF; DEF > SPR&#125;,
-          &#123;SPR; R_THUNDER * I_FIRE > 1&#125;
+          {{ t.customGoalUsageText }}
         </div>
       </details>
       <details class="help panel-box">
@@ -35,9 +15,7 @@
             <details class="help panel-box" open>
               <summary>{{ t.unitSkillMultipliers }}</summary>
               <div class="help-body">
-                Unit Skill Multiplers: Skill Multipliers can be entered directly into the custom goal as a multiplier of
-                the damage variable. For example, to calculate damage using a physical attack with a 2.6x multiplier,
-                you would use &#123;2.6 * p_damage&#125;.
+                {{ t.unitSkillMultipliersText }}
               </div>
             </details>
             <details class="help panel-box" open>
@@ -61,6 +39,5 @@
         </div>
       </details>
     </div>
-    <app-site-footer />
   </app-page-column>
 </app-page-content>

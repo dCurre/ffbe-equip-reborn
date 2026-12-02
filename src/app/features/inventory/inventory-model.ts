@@ -6,6 +6,7 @@ import { computeFarmableStmr, getItemEntry } from '../../../core/builder/item-en
 import { Item } from '../../game/helpers/item';
 import { cardInstance, VisionCard } from '../../game/helpers/vision-cards';
 import { ItemInventory } from '../../shared/services/inventory';
+import { STRINGS } from '../../strings/en';
 
 /** A line of the inventory: an item (or an enhanced copy of it, or one vision card) and how many of them the user owns. */
 export interface ItemEntry {
@@ -184,7 +185,13 @@ export function sortEntries(entries: readonly ItemEntry[], stat?: string, revers
     if (byType && type1 !== type2) return type2 - type1;
     // the materia have percent boosts (`atk%`) and no stats of their own: by name unless a stat is asked
     const materia = a.item.type === 'materia';
-    const order = byName ? [] : materia ? (stat ? [stat] : []) : (chosen ?? SORT_ORDER_BY_TYPE[a.item.type] ?? SORT_ORDER_DEFAULT);
+    const order = byName
+      ? []
+      : materia
+        ? stat
+          ? [stat]
+          : []
+        : (chosen ?? SORT_ORDER_BY_TYPE[a.item.type] ?? SORT_ORDER_DEFAULT);
     const flip = reverse ? -1 : 1;
     for (const sortStat of order) {
       const key = materia ? `${sortStat}%` : sortStat;
@@ -201,20 +208,16 @@ export function sortEntries(entries: readonly ItemEntry[], stat?: string, revers
 export interface TypeStat {
   different: number;
   total: number;
-  number: number;
 }
 
-/** How many different items of each type exist, and how many the user owns (as "different (copies)"). */
+/** How many different items of each type exist, and how many the user owns. */
 export function inventoryStats(data: readonly Item[], inventory: ItemInventory): Record<string, TypeStat> {
   const stats: Record<string, TypeStat> = {};
   for (const item of oneOfEach(data)) {
-    const stat = (stats[item.type] ??= { different: 0, total: 0, number: 0 });
+    const stat = (stats[item.type] ??= { different: 0, total: 0 });
     stat.total++;
     const owned = inventory[item.id];
-    if (owned && typeof owned === 'number') {
-      stat.different++;
-      stat.number += owned;
-    }
+    if (owned && typeof owned === 'number') stat.different++;
   }
   return stats;
 }
@@ -258,14 +261,6 @@ export function changeCardLevel(inventory: ItemInventory, line: ItemEntry, chang
   const level = line.item['level'] as number;
   if (!card || level + change < 1 || level + change > card.levels.length) return;
   (inventory.visionCardsLevels as Record<string, number[]>)[line.item.id][line.enhancementPos] = level + change;
-}
-
-export function toggleExcludedFromExpedition(inventory: ItemInventory, id: string): void {
-  const excluded = (inventory['excludeFromExpeditions'] ?? []) as unknown as string[];
-  const at = excluded.indexOf(id);
-  if (at >= 0) excluded.splice(at, 1);
-  else excluded.push(id);
-  (inventory as Record<string, unknown>)['excludeFromExpeditions'] = excluded;
 }
 
 export const MAX_ENHANCEMENTS = 3;
@@ -324,23 +319,6 @@ export function addAll(inventory: ItemInventory, lines: readonly ItemEntry[], am
     for (let i = 0; i < amount; i++) if (addItem(inventory, line) === 'added') added.push(line);
   }
   return added;
-}
-
-// --- The farmed TMR of a unit ---
-
-/** One more of the TMR of a unit is farmed: one more owned, one less farmable. Returns the TMR item, if it exists. */
-export function farmTmr(
-  inventory: ItemInventory,
-  data: readonly Item[],
-  units: Record<string, { farmable: number }>,
-  unitId: string,
-  line: ItemEntry | undefined,
-): Item | undefined {
-  const item = [...data].reverse().find((d) => d['tmrUnit'] === unitId);
-  if (!item || !line) return undefined;
-  addItem(inventory, line, true);
-  units[unitId].farmable -= 1;
-  return item;
 }
 
 // --- Import and export ---
@@ -403,7 +381,7 @@ export function importInventory(
         (levels[imported.id] ??= []).push(imported.level);
       }
     } else {
-      messages.push(`unknown item id : ${imported.id}`);
+      messages.push(STRINGS.inventory.unknownItem(imported.id));
     }
   }
   return { inventory, messages };
@@ -443,8 +421,8 @@ export function exportJson(inventory: ItemInventory, data: readonly Item[], ench
   const result: Record<string, unknown>[] = [];
   const cardLevels = inventory.visionCardsLevels as Record<string, number[]>;
   for (const id of Object.keys(inventory)) {
-    if (id === 'enchantments' || id === 'version' || id === 'visionCardsLevels' || id === 'excludeFromExpeditions')
-      continue;
+    // only the counts are items: a save also has `version`, objects and lists the site does not use
+    if (id === 'version' || typeof inventory[id] !== 'number') continue;
     if (cardLevels[id]?.[0]) {
       // a card: each number is the level of one card
       cardLevels[id].forEach((level) => result.push({ id, count: 1, level }));

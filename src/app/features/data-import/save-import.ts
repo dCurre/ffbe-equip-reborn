@@ -1,6 +1,5 @@
 import { ImportedEsper } from '../espers/esper-import';
 import { ImportedItem } from '../inventory/inventory-model';
-import { ItemInventory } from '../../shared/services/inventory';
 import { ImportedUnit } from '../units/unit-import';
 
 /** A unit of the roster of a full save (the one of FFBE Offline). */
@@ -8,7 +7,7 @@ interface SaveUnit {
   master_id: string;
   level: number;
   nv_ex_level?: number;
-  /** the TMR and the STMR progress of the copy, 0 to 1000 (`""`: none yet) */
+  /** the TMR and the STMR progress of the copy, 0 to 1000 (`""`: none yet); missing or `null`: complete (`null`: no TMR in that game) */
   affinity_points?: unknown;
   /** 1 for a unit marked as favourite in the game */
   favourite?: unknown;
@@ -16,11 +15,16 @@ interface SaveUnit {
 
 /** What the site reads of a full save: the personal data (`identity`) and the rest are never read. */
 export interface GameSave {
+  /** the project that wrote the file (none: FFBE Offline) */
+  source?: { name?: unknown; version?: unknown };
   roster: SaveUnit[];
   progress?: { cleared_missions?: unknown; cleared_challenges?: Record<string, unknown> };
   beasts?: { esper_id: string; rarity: number; level: number; board: string }[];
   vision_cards?: { vc_id: string; level: number }[];
-  inventory?: { equipment?: { item_id: number; count: number }[]; items?: { item_type: number; item_id: number; count: number }[] };
+  inventory?: {
+    equipment?: { item_id: number; count: number }[];
+    items?: { item_type: number; item_id: number; count: number }[];
+  };
   /** the enhanced equipment: one entry per copy, which is no longer in the count of `inventory.equipment` */
   exvius_equipment_growth?: { items?: Record<string, { item_id: string; abilities?: { id: string }[] }> };
 }
@@ -63,12 +67,11 @@ export const isSaveFile = (data: unknown): data is GameSave =>
   Array.isArray((data as GameSave).roster) &&
   (data as GameSave).roster.every((u) => typeof u?.master_id === 'string' && typeof u.level === 'number');
 
-/** Whether the save tells the TMR / STMR progress of the units. */
-export const hasTrustProgress = (save: GameSave): boolean =>
-  save.roster.some((u) => Array.isArray(u.affinity_points));
-
-/** Whether the save tells which units are favourites. */
-export const hasFavourites = (save: GameSave): boolean => save.roster.some((u) => u.favourite !== undefined);
+/** The project that wrote the save, with its version: a file without `source` is one of FFBE Offline. */
+export const saveSource = ({ source }: GameSave): string =>
+  [source?.name, source?.version]
+    .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
+    .join(' ') || 'FFBE Offline';
 
 /** The TMR (0) or STMR (1) progress of a copy; a copy without the field counts as complete. */
 const trust = ({ affinity_points: points }: SaveUnit, index: 0 | 1): number =>
@@ -119,51 +122,6 @@ export const challengesFromSave = (save: GameSave): Record<string, number[]> =>
       return digits.length ? [[stage, digits.map((digit) => digit - first)]] : [];
     }),
   );
-
-/** The parts of the inventory the save has (an empty list is a part: the user owns nothing of it). */
-const inventoryParts = (save: GameSave) => ({
-  equipment: save.inventory?.equipment != null,
-  materia: save.inventory?.items != null,
-  cards: save.vision_cards != null,
-  enhanced: save.exvius_equipment_growth?.items != null,
-});
-
-export const hasInventory = (save: GameSave): boolean => Object.values(inventoryParts(save)).some(Boolean);
-
-/** Adds to the inventory read from the save what the site has of the parts the save does not have: nothing is erased. */
-export function keepMissingParts(
-  save: GameSave,
-  imported: ItemInventory,
-  site: ItemInventory,
-  data: readonly { id: string; type: string }[],
-  cards: readonly { id: string }[],
-): ItemInventory {
-  const has = inventoryParts(save);
-  const materia = new Set(data.filter((item) => item.type === 'materia').map((item) => item.id));
-  const cardIds = new Set(cards.map((card) => card.id));
-  const result = {
-    ...imported,
-    enchantments: { ...imported.enchantments },
-    visionCardsLevels: { ...imported.visionCardsLevels },
-  };
-  const counts = result as unknown as Record<string, number>;
-  const add = (id: string, count: number) => {
-    if (count > 0) counts[id] = (counts[id] ?? 0) + count;
-  };
-  for (const [id, count] of Object.entries(site)) {
-    if (typeof count !== 'number' || !/^\d+$/.test(id)) continue;
-    const enhanced = site.enchantments[id] ?? [];
-    if (!has.enhanced && enhanced.length) {
-      result.enchantments[id] = enhanced;
-      add(id, enhanced.length);
-    }
-    const part = cardIds.has(id) ? 'cards' : materia.has(id) ? 'materia' : 'equipment';
-    if (has[part]) continue;
-    add(id, count - enhanced.length);
-    if (site.visionCardsLevels[id]) result.visionCardsLevels[id] = site.visionCardsLevels[id];
-  }
-  return result;
-}
 
 /**
  * The equipment, materia and vision cards of the save in the format of the inventory file (what is equipped on a unit is

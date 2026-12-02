@@ -22,18 +22,18 @@ import { STRINGS } from '../../../strings/en';
 
 /** The slots of a build, in the order of `UnitBuild.build`. */
 const SLOTS = [
-  { index: 0, name: 'Right hand', icon: 'hand' },
-  { index: 1, name: 'Left hand', icon: 'hand', mirror: true },
-  { index: 2, name: 'Head', icon: 'head' },
-  { index: 3, name: 'Body', icon: 'body' },
-  { index: 4, name: 'Accessory', icon: 'accessory' },
-  { index: 5, name: 'Accessory', icon: 'accessory' },
-  { index: 6, name: 'Materia', icon: 'materia' },
-  { index: 7, name: 'Materia', icon: 'materia' },
-  { index: 8, name: 'Materia', icon: 'materia' },
-  { index: 9, name: 'Materia', icon: 'materia' },
-  { index: 10, name: 'Vision Card', icon: 'visionCard' },
-  { index: 11, name: 'Esper', icon: 'esper' },
+  { index: 0, name: STRINGS.slots.rightHand, icon: 'hand' },
+  { index: 1, name: STRINGS.slots.leftHand, icon: 'hand', mirror: true },
+  { index: 2, name: STRINGS.slots.head, icon: 'head' },
+  { index: 3, name: STRINGS.slots.body, icon: 'body' },
+  { index: 4, name: STRINGS.slots.accessory, icon: 'accessory' },
+  { index: 5, name: STRINGS.slots.accessory, icon: 'accessory' },
+  { index: 6, name: STRINGS.slots.materia, icon: 'materia' },
+  { index: 7, name: STRINGS.slots.materia, icon: 'materia' },
+  { index: 8, name: STRINGS.slots.materia, icon: 'materia' },
+  { index: 9, name: STRINGS.slots.materia, icon: 'materia' },
+  { index: 10, name: STRINGS.slots.visionCard, icon: 'visionCard' },
+  { index: 11, name: STRINGS.slots.esper, icon: 'esper' },
 ];
 
 /** The build button, the items of the build and its totals. */

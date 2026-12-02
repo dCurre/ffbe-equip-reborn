@@ -1,6 +1,10 @@
+import type { BuildItem, Slot } from '../build-types.js';
+import type { UnitBuild } from '../unit-build.js';
+import type { EnemyStats } from '../enemy-stats.js';
 import { isTwoHanded } from '../item-values.js';
 import { getStatCalculatedValue } from '../stat-calculation.js';
 import { weaponList } from '../../constants/item-types.js';
+import { maxLevelByRarity } from '../../constants/unit-restrictions.js';
 import { weaponBaseDamageVariance } from './damage-data.js';
 
 export function getWeaponVariance(item: any): any {
@@ -78,7 +82,7 @@ export function addWeaponElements(elements: any, itemAndPassives: any): any {
 
 // Level correction (1+(level/100)) and final multiplier (between 85% and 100%, so 92.5% mean)
 export function getDamageMultiplier(unitBuild: any): any {
-  var level: any = unitBuild.level || (unitBuild.unit.sixStarForm ? 100 : (unitBuild.unit.max_rarity - 1) * 20);
+  var level: any = unitBuild.level || (unitBuild.unit.sixStarForm ? 100 : maxLevelByRarity[unitBuild.unit.max_rarity]);
   var levelCorrection: any = 1 + level / 100;
   return {
     min: levelCorrection * 0.85,
@@ -87,26 +91,26 @@ export function getDamageMultiplier(unitBuild: any): any {
   };
 }
 
-export function getChainMult(unitBuild, itemAndPassives) {
+export function getChainMult(unitBuild: UnitBuild, itemAndPassives: Slot[]) {
   let chainMult = 4;
   // two weapons and a passive of the unit (that applies) or an item that improves the dual wield, as the stat of the chain mastery
   if (
     itemAndPassives[0] &&
     itemAndPassives[1] &&
-    weaponList.includes(itemAndPassives[1].type) &&
-    itemAndPassives.some((item) => item?.improvedTDW)
+    weaponList.includes(itemAndPassives[1].type!) &&
+    itemAndPassives.some((item: Slot) => item?.improvedTDW)
   ) {
     chainMult = 8;
   }
   itemAndPassives
-    .filter((i) => i && i.chainMastery)
-    .forEach((i) => {
-      chainMult += i.chainMastery / 100;
+    .filter((i: Slot) => i && i.chainMastery)
+    .forEach((i: Slot) => {
+      chainMult += i!.chainMastery / 100;
     });
   return Math.min(chainMult, 6);
 }
 
-export function getElementCoef(elements, enemyStats) {
+export function getElementCoef(elements: string[], enemyStats: EnemyStats) {
   var resistModifier: any = 0;
 
   for (var i = elements.length; i--;) {
@@ -119,12 +123,12 @@ export function getElementCoef(elements, enemyStats) {
   return resistModifier;
 }
 
-export function getWeaponImperilCoef(weapon1, weapon2, enemyStats) {
+export function getWeaponImperilCoef(weapon1: Slot | undefined, weapon2: Slot | undefined, enemyStats: EnemyStats) {
   let weaponTypes: any[] = [];
-  if (weapon1 && weaponList.includes(weapon1.type)) {
+  if (weapon1 && weaponList.includes(weapon1.type!)) {
     weaponTypes.push(weapon1.type);
   }
-  if (weapon2 && weaponList.includes(weapon2.type) && !weaponTypes.includes(weapon2.type)) {
+  if (weapon2 && weaponList.includes(weapon2.type!) && !weaponTypes.includes(weapon2.type)) {
     weaponTypes.push(weapon2.type);
   }
   let weaponImperil = 1;

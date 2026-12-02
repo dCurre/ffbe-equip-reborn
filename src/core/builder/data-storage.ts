@@ -1,8 +1,16 @@
+import type { Formula, BaseValues } from './build-types.js';
+import type { UnitBuild } from './unit-build.js';
+import type { EnemyStats } from './enemy-stats.js';
 import { computeFarmableStmr, getItemEntry } from './item-entry.js';
 import { getValue } from './item-values.js';
 import { elementList } from '../constants/base-lists.js';
 import { percentValues } from '../constants/stat-values.js';
-import { getAvailableNumbers, getOwnedNumber, getOwnedCardNumber, calculateAlreadyUsedItems } from './storage/item-ownership.js';
+import {
+  getAvailableNumbers,
+  getOwnedNumber,
+  getOwnedCardNumber,
+  calculateAlreadyUsedItems,
+} from './storage/item-ownership.js';
 import {
   itemCanBeOfUseForGoal,
   itemWithUnstackableSkillOnlyUsefulInOne,
@@ -37,7 +45,6 @@ export class DataStorage {
   onlyUseOwnedItems: any;
   onlyUseShopRecipeItems: any;
   exludeEventEquipment: any;
-  excludeNotReleasedYet: any;
   /** only the equipment of the Global version */
   excludeJapan: any;
   excludeTMR5: any;
@@ -80,7 +87,6 @@ export class DataStorage {
     this.onlyUseOwnedItems = false;
     this.onlyUseShopRecipeItems = false;
     this.exludeEventEquipment = false;
-    this.excludeNotReleasedYet = true;
     this.excludeJapan = false;
     this.excludeTMR5 = false;
     this.exludeEventEquipment = false;
@@ -117,12 +123,12 @@ export class DataStorage {
     return this.context.itemEnchantments();
   }
 
-  setData(data) {
+  setData(data: any[]) {
     this.data = data ? data : [];
     this.prepareAllItemsVersion();
   }
 
-  setDefaultWeaponEnhancement(defaultWeaponEnhancement) {
+  setDefaultWeaponEnhancement(defaultWeaponEnhancement: any) {
     this.defaultWeaponEnhancement = defaultWeaponEnhancement;
   }
 
@@ -158,11 +164,11 @@ export class DataStorage {
     this.allItemVersions[currentId] = currentItemVersions;
   }
 
-  setItemsToExclude(itemsToExclude) {
+  setItemsToExclude(itemsToExclude: string[]) {
     this.itemsToExclude = itemsToExclude;
   }
 
-  setUnitBuild(unitBuild) {
+  setUnitBuild(unitBuild: UnitBuild) {
     this.unitBuild = unitBuild;
     this.desirableElements = [];
     this.desiredEquipmentType = [];
@@ -187,19 +193,24 @@ export class DataStorage {
     this.prepareAllItemsVersion();
   }
 
-  addDesirableElementsFromFormula(formula) {
+  addDesirableElementsFromFormula(formula: Formula) {
     return addDesirableElementsFromFormula(this, formula);
   }
 
-  addDesirableElementsFromImperilInFormula(formula) {
+  addDesirableElementsFromImperilInFormula(formula: Formula) {
     return addDesirableElementsFromImperilInFormula(this, formula);
   }
 
-  addDesirableElementsFromItems(enemyStats) {
+  addDesirableElementsFromItems(enemyStats: EnemyStats) {
     return addDesirableElementsFromItems(this, enemyStats);
   }
 
-  prepareData(itemsToExclude, enemyStats, elementBuffs, formula) {
+  prepareData(
+    itemsToExclude: string[],
+    enemyStats: EnemyStats,
+    elementBuffs: Record<string, number>,
+    formula: Formula | null,
+  ) {
     return prepareData(this, itemsToExclude, enemyStats, elementBuffs, formula);
   }
 
@@ -227,7 +238,7 @@ export class DataStorage {
         }
     }*/
 
-  getItemEntry(item, availableNumber: any = null, owned = false) {
+  getItemEntry(item: any, availableNumber: any = null, owned = false) {
     let ownedNumber = 0;
     if (owned) {
       ownedNumber = this.getOwnedNumber(item).totalOwnedNumber;
@@ -243,7 +254,7 @@ export class DataStorage {
     };
   }
 
-  getDefenseValue(item) {
+  getDefenseValue(item: any) {
     var hpBaseValue: any = this.unitBuild.baseValues.hp.total;
     var defBaseValue: any = this.unitBuild.baseValues.def.total;
     var sprBaseValue: any = this.unitBuild.baseValues.spr.total;
@@ -254,11 +265,11 @@ export class DataStorage {
     );
   }
 
-  getMpValue(item) {
+  getMpValue(item: any) {
     return this.getStatValueIfExists(item, 'mp', this.unitBuild.baseValues.mp.total);
   }
 
-  getStatValueIfExists(item, stat, baseStat) {
+  getStatValueIfExists(item: any, stat: string, baseStat: number) {
     var result: any = 0;
     if (item[stat]) result += item[stat];
     if (item[percentValues[stat]]) result += (item[percentValues[stat]] * baseStat) / 100;
@@ -266,16 +277,16 @@ export class DataStorage {
   }
 
   prepareItem(
-    item,
-    baseValues,
-    enemyStats,
-    elementBuffs,
-    availableNumber,
-    ownedAvailableNumber,
-    adventurersAvailable,
-    alreadyAddedIds,
-    equipable,
-    pinnedItemIds,
+    item: any,
+    baseValues: BaseValues,
+    enemyStats: EnemyStats,
+    elementBuffs: Record<string, number>,
+    availableNumber: number,
+    ownedAvailableNumber: number,
+    adventurersAvailable: Record<string, any>,
+    alreadyAddedIds: string[],
+    equipable: string[],
+    pinnedItemIds: string[],
     tmrAbilityEnhancedItem = false,
   ) {
     return prepareItem(
@@ -294,27 +305,27 @@ export class DataStorage {
     );
   }
 
-  addToWeaponsByTypeAndHands(item) {
+  addToWeaponsByTypeAndHands(item: any) {
     return addToWeaponsByTypeAndHands(this, item);
   }
 
-  itemCanBeOfUseForGoal(item, enemyStats, elementBuffs = {}) {
+  itemCanBeOfUseForGoal(item: any, enemyStats: EnemyStats, elementBuffs = {}) {
     return itemCanBeOfUseForGoal(this, item, enemyStats, elementBuffs);
   }
 
-  itemWithUnstackableSkillOnlyUsefulInOne(item, enemyStats, elementBuffs) {
+  itemWithUnstackableSkillOnlyUsefulInOne(item: any, enemyStats: EnemyStats, elementBuffs: Record<string, number>) {
     return itemWithUnstackableSkillOnlyUsefulInOne(this, item, enemyStats, elementBuffs);
   }
 
-  removeStat(item, stat, value) {
+  removeStat(item: any, stat: string, value: any) {
     return removeStat(this, item, stat, value);
   }
 
-  getAvailableNumbers(item) {
+  getAvailableNumbers(item: any) {
     return getAvailableNumbers(this, item);
   }
 
-  getOwnedNumber(item) {
+  getOwnedNumber(item: any) {
     return getOwnedNumber(this, item);
   }
 
@@ -323,7 +334,7 @@ export class DataStorage {
   }
 
   /** The items the other builds of the page use (`builds` and `currentUnitIndex` are only for a page with a single build). */
-  calculateAlreadyUsedItems(builds, currentUnitIndex) {
+  calculateAlreadyUsedItems(builds: UnitBuild[], currentUnitIndex: number) {
     const all = this.context.allBuilds();
     return calculateAlreadyUsedItems(this, all ? all.builds : builds, all ? all.index : currentUnitIndex);
   }

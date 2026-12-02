@@ -17,8 +17,8 @@ button:hover {
   padding: 0 5px;
   font-size: 0.85em;
   line-height: 18px;
-  color: #fff;
+  color: var(--color-on-accent);
   text-align: center;
-  background-color: var(--color-accent);
+  background-color: var(--color-primary);
   border-radius: 999px;
 }

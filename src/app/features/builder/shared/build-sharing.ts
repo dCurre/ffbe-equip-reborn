@@ -106,7 +106,6 @@ export class BuildSharing {
       excludePremium: this.s.excludePremium,
       excludeTMR5: this.s.excludeTmr5,
       excludeSTMR: this.s.excludeStmr,
-      excludeNotReleasedYet: this.s.excludeNotReleased,
     };
   }
 
@@ -144,23 +143,23 @@ export class BuildSharing {
     const build = this.s.build();
     this.s.refresh();
     const names = [
-      'Right hand',
-      'Left hand',
-      'Head',
-      'Body',
-      'Accessory 1',
-      'Accessory 2',
-      'Materia 1',
-      'Materia 2',
-      'Materia 3',
-      'Materia 4',
-      'Vision Card',
-      'Esper',
+      STRINGS.slots.rightHand,
+      STRINGS.slots.leftHand,
+      STRINGS.slots.head,
+      STRINGS.slots.body,
+      STRINGS.slots.accessory + ' 1',
+      STRINGS.slots.accessory + ' 2',
+      STRINGS.slots.materia + ' 1',
+      STRINGS.slots.materia + ' 2',
+      STRINGS.slots.materia + ' 3',
+      STRINGS.slots.materia + ' 4',
+      STRINGS.slots.visionCard,
+      STRINGS.slots.esper,
     ];
     const rarity = build.unit!.sixStarForm ? 6 : build.unit!.max_rarity;
     let text = `${build.unit!.name} ${rarity}★  \n`;
     names.forEach((name, slot) => (text += this.itemAsText(name, slot)));
-    text += `Total: ${baseStats.map((stat) => `${stat.toUpperCase()}:${Math.floor(calculateStatValue(build.build, stat, build).total)}`).join(', ')}`;
+    text += `${STRINGS.buildSharing.total}: ${baseStats.map((stat) => `${stat.toUpperCase()}:${Math.floor(calculateStatValue(build.build, stat, build).total)}`).join(', ')}`;
     return text;
   }
 
@@ -218,7 +217,7 @@ export class BuildSharing {
         if (Array.isArray(parsed)) {
           const result = shortLinkToData(parsed, this.s.units());
           if (result.error || !result.data) {
-            this.toast.show(`Wrong link data: ${result.error}`, 'error');
+            this.toast.show(STRINGS.buildSharing.wrongLinkData(result.error), 'error');
             return;
           }
           if (result.warning) this.toast.show(result.warning, 'warn');
@@ -294,8 +293,8 @@ export class BuildSharing {
     const state = unit;
     if (!String(state.id).endsWith('7')) this.s.onlyNvUnits.set(false);
     let toSelect = String(state.id);
-    if (state.rarity == 6 && this.s.units()[state.id]?.['6_form']) toSelect += '-6';
-    else if (state.rarity == 7 && this.s.units()[state.id]?.['7_form']) toSelect += '-7';
+    if (/^\d$/.test(String(state.rarity)) && this.s.units()[state.id]?.[`${Number(state.rarity)}_form`])
+      toSelect += `-${state.rarity}`;
     this.loader.pendingEnhancementLevels = state.enhancementLevels;
     await this.loader.choose(toSelect);
     if (!this.s.build().unit) return;
@@ -381,7 +380,7 @@ export class BuildSharing {
   private itemFromKey(key: string, enhancements?: any[]): any {
     const build = this.s.build();
     if (typeList.includes(key)) return getPlaceHolder(key);
-    if (key === 'unavailable') return { name: 'Unavailable slot', type: 'unavailable', placeHolder: true };
+    if (key === 'unavailable') return { name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true };
     const esper = this.game.espers.find((e) => e.id === key);
     if (esper) return esper;
     const base = this.dataStorage.allItemVersions[key]?.[0];
@@ -390,7 +389,7 @@ export class BuildSharing {
       build.build,
       base,
       this.dataStorage.itemWithVariation,
-      build.unit,
+      build.unit!,
       this.game.enchantments,
     );
     return enhancements?.length

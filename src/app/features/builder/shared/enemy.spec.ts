@@ -1,4 +1,5 @@
-import type { BuilderState } from './builder-state';
+import type { ServerContext } from '../../../shared/services/server-context';
+import { BuilderState } from './builder-state';
 import { setEnemy } from './enemy';
 
 describe('enemy', () => {
@@ -23,5 +24,15 @@ describe('enemy', () => {
     expect(signals['monsterBreakability'].get()).toEqual({ atk: false, def: false, mag: false, spr: false });
     setEnemy(s, enemy, {}, true);
     expect(signals['monsterBreakability'].get()).toEqual({ atk: true, def: true, mag: true, spr: true });
+  });
+});
+
+describe('the enemy of the Builder', () => {
+  it('is one for every tab', () => {
+    const first = new BuilderState({ server: () => 'GL' } as unknown as ServerContext);
+    const tab = new BuilderState({ server: () => 'GL' } as unknown as ServerContext, first);
+    setEnemy(tab, { name: 'b', def: 200, races: ['beast'] }, {});
+    expect(first.monster().def).toBe('200');
+    expect(first.races()).toEqual(['beast']);
   });
 });

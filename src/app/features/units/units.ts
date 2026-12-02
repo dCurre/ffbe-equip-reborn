@@ -13,7 +13,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ShareLinkState } from '../../shared/state/share-link-state';
 import { ActivatedRoute } from '@angular/router';
 import { PageContent } from '../../layout/page-content/page-content';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { downloadBlob } from '../../shared/helpers/export';
 import { Inventory, OwnedUnits } from '../../shared/services/inventory';
 import { collectionCsv, collectionText, LinkedUnit, sharedCollection } from './unit-export';
@@ -39,6 +38,8 @@ import { DropdownMenu, MenuItem } from '../../shared/components/dropdown-menu/dr
 import { LoadStatus } from '../../shared/components/load-status/load-status';
 import { ActionLink } from '../../shared/components/action-link/action-link';
 import { CollectionLayout } from '../../shared/components/collection-layout/collection-layout';
+import { CollectionTools } from '../../shared/components/collection-tools/collection-tools';
+import { Modal } from '../../shared/components/modal/modal';
 import { TabItem } from '../../shared/components/tab-bar/tab-bar';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
 import { ShareLinkModal } from '../../shared/components/share-link-modal/share-link-modal';
@@ -49,6 +50,7 @@ import { UnitAwakenModal } from './unit-awaken-modal/unit-awaken-modal';
 import { UnitEditModal } from './unit-edit-modal/unit-edit-modal';
 import { UnitStmrModal } from './unit-stmr-modal/unit-stmr-modal';
 import {
+  addMissing,
   addOne,
   awaken,
   collectionStats,
@@ -77,7 +79,7 @@ import { STRINGS } from '../../strings/en';
 /** The cards drawn at first, and each time the end of the list comes into view: the whole collection is a lot of cards. */
 const PAGE_SIZE = 60;
 
-type Tab = 'rarity' | 'alphabetical' | 'tmr' | 'history';
+type Tab = 'rarity' | 'alphabetical' | 'tmr' | 'history' | 'settings';
 
 /** The collection of units: which ones the user owns, with the TMR / STMR still to farm, plus statistics and exports. */
 @Component({
@@ -85,11 +87,12 @@ type Tab = 'rarity' | 'alphabetical' | 'tmr' | 'history';
   imports: [
     NgTemplateOutlet,
     PageContent,
-    SiteFooter,
     DropdownMenu,
     LoadStatus,
     ActionLink,
     CollectionLayout,
+    CollectionTools,
+    Modal,
     TabPanel,
     ChoiceGroup,
     RarityFilter,
@@ -107,7 +110,7 @@ type Tab = 'rarity' | 'alphabetical' | 'tmr' | 'history';
     Icon,
   ],
   templateUrl: './units.html',
-  styleUrl: './units.css',
+  styleUrls: ['../../shared/styles/filter-panel.css', './units.css'],
 })
 export class Units {
   protected readonly t = STRINGS.units;
@@ -141,12 +144,15 @@ export class Units {
     { label: STRINGS.units.exportAsSimpleText, run: () => this.exportText() },
     { label: STRINGS.units.getPublicUnitCollection, run: () => this.shareCollection() },
   ];
-  protected readonly tabs: TabItem<Tab>[] = [
+  private readonly allTabs: TabItem<Tab>[] = [
     { key: 'rarity', title: STRINGS.units.showUnitsByRarity, icon: 'units_stars' },
     { key: 'alphabetical', title: STRINGS.units.showUnitsInAlphabetical, icon: 'units' },
     { key: 'tmr', title: STRINGS.units.showUnitsByTrust, icon: 'units_tmr' },
     { key: 'history', title: STRINGS.units.showUnitsByEvents, icon: 'history' },
+    { key: 'settings', title: STRINGS.units.showUnitTools, icon: 'settings' },
   ];
+  /** a shared collection has no tools: they change the user's one */
+  protected readonly tabs = computed(() => this.allTabs.filter((tab) => !this.readOnly() || tab.key !== 'settings'));
   private readonly searchBox = viewChild(SearchBox);
   private readonly results = viewChild<ElementRef<HTMLElement>>('results');
 
@@ -173,9 +179,7 @@ export class Units {
 
   protected readonly stats = computed(() => collectionStats(this.released(), this.owned()));
   protected readonly statRows = [
-    { key: 'NVA', crystal: 'crystal-NVA', title: STRINGS.units.nvaUnits },
     { key: 'NV', crystal: 'crystal-NV', title: STRINGS.units.nvUnits },
-    { key: '7', crystal: 'crystal-sevenStarCrystal', title: STRINGS.units.unitsAwakenedTo7 },
     { key: '5', crystal: 'crystal-rainbowCrystal', title: STRINGS.units.unitsWithBase5 },
     { key: '4', crystal: 'crystal-goldCrystal', title: STRINGS.units.unitsWithBase4 },
     { key: '3', crystal: 'crystal-blueCrystal', title: STRINGS.units.unitsWithBase3 },
@@ -186,7 +190,9 @@ export class Units {
     { key: 'timeLimited', title: STRINGS.units.timeLimitedUnits, short: STRINGS.units.timeLimitedShort },
   ] as const;
 
-  protected readonly placeholder = computed(() => (this.tab() === 'tmr' ? 'Enter TMR name' : 'Enter unit name'));
+  protected readonly placeholder = computed(() =>
+    this.tab() === 'tmr' ? STRINGS.units.enterTmrName : STRINGS.units.enterUnitName,
+  );
 
   /** The units of the tab, after the search and the filters. */
   private readonly visible = computed(() => {
@@ -204,6 +210,7 @@ export class Units {
 
   protected readonly groups = computed<Group[]>(() => {
     const tab = this.tab();
+    if (tab === 'settings') return [];
     const visible = this.visible();
     if (tab === 'history') return historyGroups(this.history(), new Set(visible.map((unit) => unit.id)), this.cards());
     if (tab === 'rarity') return rarityGroups(visible, (unit) => this.cards().get(unit.id)!);
@@ -241,6 +248,10 @@ export class Units {
   protected readonly textOpen = signal(false);
   protected readonly textExport = signal('');
   protected readonly share = new ShareLinkState();
+  protected readonly addAllOpen = signal(false);
+  protected readonly removeAllOpen = signal(false);
+  private readonly addedWithAddAll = signal<readonly GameUnit[]>([]);
+  protected readonly undoAvailable = computed(() => this.addedWithAddAll().length > 0);
 
   constructor() {
     showMoreOnScroll(this.end, this.limit, () => this.shown(), PAGE_SIZE, '600px');
@@ -252,8 +263,10 @@ export class Units {
     this.start();
   }
 
-  @HostListener('window:keyup.escape')
+  @HostListener('window:keydown.escape')
   protected clearSearch(): void {
+    // that Esc closes the dialog (still open on keydown)
+    if (document.querySelector('dialog[open]')) return;
     this.search.set('');
     this.searchBox()?.clear();
   }
@@ -262,6 +275,7 @@ export class Units {
     const fragment = this.route.snapshot.fragment ?? '';
     const linkId = this.linkStore.isLinkId(fragment) ? fragment : null;
     this.readOnly.set(!!linkId);
+    this.filters.restore(!!linkId);
     this.chrome.headerHidden.set(!!linkId);
     try {
       const [units, released, items] = await Promise.all([
@@ -355,19 +369,23 @@ export class Units {
   /** One more copy: where the pill of `copy` says, or one of the lowest rarity (the "+" button). */
   protected add(unit: GameUnit, copy?: RarityCopies): void {
     if (this.readOnly()) return;
-    addOne(this.inventory.units(), unit, copy?.ex, copy?.ex === undefined ? copy?.rarity : undefined);
+    addOne(this.inventory.units(), unit, copy?.ex, copy?.rarity);
     this.changed();
   }
 
   protected remove(unit: GameUnit, copy?: RarityCopies): void {
     if (this.readOnly()) return;
-    const rarity = copy?.ex === undefined ? copy?.rarity : undefined;
+    this.removeCopy(unit, copy);
+    this.changed();
+  }
+
+  /** One copy less, with the TMR / STMR items only that copy had unlocked. */
+  private removeCopy(unit: GameUnit, copy?: RarityCopies): void {
     const before = unlockedTrust(this.inventory.units()[unit.id]);
-    removeOne(this.inventory.units(), unit, copy?.ex, rarity);
+    removeOne(this.inventory.units(), unit, copy?.ex, copy?.rarity);
     const { tmr, stmr } = this.trust();
     const trust = { tmr: tmr[unit.id], stmr: stmr[unit.id] };
     removeLostTrust(this.inventory.items(), before, this.inventory.units()[unit.id], trust);
-    this.changed();
   }
 
   protected raiseEx(unit: GameUnit): void {
@@ -423,6 +441,31 @@ export class Units {
     awaken(this.inventory.units()[this.awakenUnit()!.id], this.awakenUnit()!, copies);
     this.awakenOpen.set(false);
     this.changed();
+  }
+
+  // --- Tools ---
+
+  protected addAllUnits(): void {
+    const added = addMissing(this.inventory.units(), this.released());
+    this.addedWithAddAll.set(added);
+    this.addAllOpen.set(false);
+    this.changed();
+    this.toast.show(STRINGS.units.unitsAdded(added.length));
+  }
+
+  protected undoAddAll(): void {
+    for (const unit of this.addedWithAddAll()) this.removeCopy(unit);
+    this.addedWithAddAll.set([]);
+    this.changed();
+  }
+
+  protected removeAllUnits(): void {
+    const units = this.inventory.units();
+    for (const id of Object.keys(units)) delete units[id];
+    this.addedWithAddAll.set([]);
+    this.removeAllOpen.set(false);
+    this.inventory.changed('units');
+    this.toast.show(STRINGS.units.collectionEmptied);
   }
 
   // --- Exports ---

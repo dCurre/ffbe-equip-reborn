@@ -19,6 +19,6 @@ Pushing `master` deploys the site via GitHub Actions (https://ffbeequipreborn.co
 1. `git branch --show-current; git status --short; git config user.name; git config user.email` — confirm the identity is right, else stop and ask. Remove a stale `.git/index.lock` only if no git process is running.
 2. Risky untested changes (pages, paths, data, `public/`): recommend testing first.
 3. `git diff --stat`. With `core.autocrlf=true`, a whole-file diff means stray `\r`: fix line endings. Validate changed JSON with `node -e "JSON.parse(require('fs').readFileSync('<file>','utf8'))"`.
-4. Update `.claude/ROADMAP.md`: remove done items, add new open work (no `[x]`). Then `git add -A` and review `git status --short`.
+4. Update `.claude/ROADMAP.md`: remove done items, add new open work (no `[x]`). What is pushed counts as tested by the owner: when pushing, delete its done items **and** every "check / review on screen" item about it (also older pushed work still listed); never write that pushed work is still to be tested. Keep only real open work (bugs, missing features, data to verify). A commit without push keeps its checks. Then `git add -A` and review `git status --short`.
 5. One commit: imperative English subject, body bullets for non-trivial changes (`git commit -q -F -` with a heredoc).
 6. Push only if authorized: `git push origin <branch>` (`-u` for a new branch). Do not poll Actions or the live site unless asked.

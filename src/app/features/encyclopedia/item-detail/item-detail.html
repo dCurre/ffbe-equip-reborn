@@ -1,0 +1,43 @@
+<article class="card">
+  <header class="head">
+    <app-item-picture [item]="shown()" />
+    <div class="about">
+      <app-item-name [item]="shown()" [enchantments]="enchantments()" />
+      @if (stat() || owned() !== null) {
+        <ul class="values">
+          @if (stat()) {
+            <li>
+              <strong>{{ value() }}</strong>
+              <small>{{ statName() }}</small>
+            </li>
+          }
+          @if (owned() !== null) {
+            <li class="owned" [class.none]="!owned()">
+              <strong>{{ owned() }}</strong>
+              <small>{{ t.owned }}</small>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </header>
+  <div class="content">
+    <app-item-special [item]="shown()" />
+    @if (bonus(); as bonus) {
+      <section class="exclusiveBonus">
+        <span class="groupName">{{ t.exclusiveBonus }}</span>
+        <div class="who">{{ bonusUnits() }}</div>
+        @if (bonusStats().length) {
+          <div class="stats">
+            @for (stat of bonusStats(); track stat.stat) {
+              <span>{{ stat.text }}</span>
+            }
+          </div>
+        }
+        <app-item-special [item]="bonus" />
+      </section>
+    }
+    <span class="groupName">{{ t.access }}</span>
+    <app-item-access [item]="shown()" [units]="units()" [accessToRemove]="accessToRemove()" />
+  </div>
+</article>

@@ -91,9 +91,40 @@ export interface DungeonMonsters {
   battles?: Record<string, number[][] | BattleHints | number>;
 }
 
+/** A monster in a link to the Builder: its stage and its place among the monsters of that stage. */
+export const monsterRef = (data: DungeonMonsters, stage: number, monster: number): string =>
+  `${stage}.${data.missions[stage]?.indexOf(monster)}`;
+
+/** The monster a link points to; undefined when the link is wrong, or older than the data. */
+export function linkedMonster(data: DungeonMonsters, ref: string): Monster | undefined {
+  const [stage, place] = ref.split('.');
+  return data.monsters[data.missions[stage]?.[Number(place)]];
+}
+
 export interface EventSort {
   by: 'name' | 'date';
   descending: boolean;
+}
+
+const SORT_KEY = 'eventsSort';
+
+/** The order the user chose last, else the oldest first. */
+export function savedSort(): EventSort {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SORT_KEY) ?? 'null');
+    if (saved?.by === 'name' || saved?.by === 'date') return { by: saved.by, descending: saved.descending === true };
+  } catch {
+    // blocked storage, or a value that cannot be read: the default order
+  }
+  return { by: 'date', descending: false };
+}
+
+export function saveSort(sort: EventSort): void {
+  try {
+    localStorage.setItem(SORT_KEY, JSON.stringify(sort));
+  } catch {
+    // private window or blocked storage: the choice just lasts for this visit
+  }
 }
 
 /** What tells an event apart in the data and in the link of its page. */

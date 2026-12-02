@@ -2,23 +2,29 @@ import { computed, signal, type Signal } from '@angular/core';
 import { isNV, roleList } from '../../../core/constants/unit-restrictions';
 import { Choice } from '../../shared/components/choice-group/choice-group';
 import { iconInfo } from '../../shared/components/icon/icon-map';
+import type { RarityPair } from '../../shared/components/rarity-filter/rarity-filter';
 import { isOwned, OwnedUnit } from '../../shared/services/inventory';
 import { exCounts, GameUnit, initialOf } from './unit-model';
+import { STRINGS } from '../../strings/en';
 
-/** The value of the NV+ choice of the rarity filter (it is no group: see `passes`). */
-const NV_PLUS = 'NV+';
+/** The max rarity as the filter has it: a unit that reaches NV+ is under it, not under NV. */
+const maxOf = (unit: GameUnit): string => (unit.nvPlus ? 'NV+' : String(unit.max_rarity));
 
-/** Some rarities in order (stars, NV, NV+), each once. */
-function inOrder(values: string[]): string[] {
-  const rank = (value: string): number => (value === NV_PLUS ? 9 : value === 'NV' ? 8 : Number(value));
-  return [...new Set(values)].sort((a, b) => rank(a) - rank(b));
-}
+const ONLY_OWNED_KEY = 'unitsOnlyOwned';
 
 /** The letters to choose from: the ones some of the names start with. */
 export function letterChoicesOf(names: readonly string[]): Choice[] {
   return [...new Set(names.map(initialOf))]
     .sort((a, b) => a.localeCompare(b))
-    .map((value) => ({ value, label: value, tooltip: `Names starting with ${value}` }));
+    .map((value) => ({ value, label: value, tooltip: STRINGS.units.namesStartingWith(value) }));
+}
+
+function savedOnlyOwned(): boolean {
+  try {
+    return localStorage.getItem(ONLY_OWNED_KEY) === 'true';
+  } catch {
+    return false;
+  }
 }
 
 /** The filters of the Units page: what is chosen, and which units pass it (the search is not one). */
@@ -45,12 +51,14 @@ export class UnitFilters {
   readonly exChoices: Choice[] = ['0', '1', '2', '3'].map((value) => ({
     value,
     exLevel: Number(value),
-    tooltip: `EX level ${value}`,
+    tooltip: STRINGS.units.exLevelValue(value),
   }));
 
-  /** The base and the max rarities to choose from (two filters, like the Unit Search): the ones of the released units. */
-  readonly baseRarities: Signal<string[]>;
-  readonly maxRarities: Signal<string[]>;
+  /** a shared collection: what is chosen on it is not the user's choice, so it is not saved */
+  private shared = false;
+
+  /** The base and max of the released units, for the rarity filter (two rows, like the Unit Search). */
+  readonly rarityPairs: Signal<RarityPair[]>;
 
   private readonly checkboxes = [
     this.onlyOwned,
@@ -75,13 +83,7 @@ export class UnitFilters {
   );
 
   constructor(released: Signal<readonly GameUnit[]>) {
-    this.baseRarities = computed(() => inOrder(released().map((unit) => String(unit.min_rarity))));
-    this.maxRarities = computed(() =>
-      inOrder([
-        ...released().map((unit) => String(unit.max_rarity)),
-        ...(released().some((unit) => unit.nvPlus) ? [NV_PLUS] : []),
-      ]),
-    );
+    this.rarityPairs = computed(() => released().map((unit) => [String(unit.min_rarity), maxOf(unit)] as const));
   }
 
   /** What is chosen now: it changes when any filter does. */
@@ -89,14 +91,31 @@ export class UnitFilters {
     return [...this.checkboxes, ...this.selections].map((filter) => filter());
   }
 
+  /** The "Owned" filter the page opens with: on for a shared collection, else as the user left it. */
+  restore(shared: boolean): void {
+    this.shared = shared;
+    this.onlyOwned.set(shared || savedOnlyOwned());
+  }
+
   clear(): void {
     this.checkboxes.forEach((box) => box.set(false));
     this.selections.forEach((selection) => selection.set([]));
+    this.saveOnlyOwned();
   }
 
   toggleOnlyOwned(checked: boolean): void {
     this.onlyOwned.set(checked);
     if (!checked) this.onlySevenStar.set(false);
+    this.saveOnlyOwned();
+  }
+
+  private saveOnlyOwned(): void {
+    if (this.shared) return;
+    try {
+      localStorage.setItem(ONLY_OWNED_KEY, String(this.onlyOwned()));
+    } catch {
+      // private window or blocked storage: the choice just lasts for this visit
+    }
   }
 
   /** One letter at a time: choosing another replaces the one before, choosing the same one shows every letter again. */
@@ -121,10 +140,8 @@ export class UnitFilters {
     if (this.onlyTimeLimited() && unit.summon_type !== 'event') return false;
     const bases = this.selectedBase();
     if (bases.length && !bases.includes(String(unit.min_rarity))) return false;
-    // "NV+" is not a max of its own (the NV+ units have NV as max): it picks them
     const maxes = this.selectedMax();
-    if (maxes.length && !maxes.includes(String(unit.max_rarity)) && !(maxes.includes(NV_PLUS) && unit.nvPlus))
-      return false;
+    if (maxes.length && !maxes.includes(maxOf(unit))) return false;
     const roles = this.selectedRoles();
     if (roles.length && !roles.some((role) => unit.roles?.includes(role))) return false;
     // an EX level only exists on an NV copy you own: it passes if one of the NV copies is at it

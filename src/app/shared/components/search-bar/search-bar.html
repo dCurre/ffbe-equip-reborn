@@ -1,0 +1,16 @@
+<div class="search-area">
+  <ng-content select="app-search-box" />
+  @if (failed()) {
+    <app-alert class="status" kind="danger">
+      <app-icon name="alert" /> {{ failedText() }}
+      <button app-button small type="button" class="retry" (click)="retry.emit()">{{ t.tryAgain }}</button>
+    </app-alert>
+  } @else if (!ready()) {
+    <app-load-status [ready]="false" [subject]="t.theData" />
+  }
+</div>
+<ng-content />
+<button app-button type="button" class="copy" [disabled]="!searched()" (click)="copyLink()">
+  {{ t.copySearchLink }}
+</button>
+<ng-content select="app-active-filters" />

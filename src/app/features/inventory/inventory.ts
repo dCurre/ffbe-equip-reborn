@@ -1,6 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Checkbox } from '../../shared/components/checkbox/checkbox';
-import { Component, computed, ElementRef, HostListener, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { typeList, typeListLiterals, weaponList } from '../../../core/constants/item-types';
 import { Item, containsText, buildSearchString } from '../../game/helpers/item';
@@ -9,7 +18,6 @@ import { VisionCard } from '../../game/helpers/vision-cards';
 import type { ReleasedUnit } from '../../game/models/unit.model';
 import type { GameUnit } from '../units/unit-model';
 import { PageContent } from '../../layout/page-content/page-content';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { downloadBlob } from '../../shared/helpers/export';
 import { Inventory as UserInventory } from '../../shared/services/inventory';
 import { SearchBox } from '../../shared/components/search-box/search-box';
@@ -24,6 +32,7 @@ import { DropdownMenu, MenuItem } from '../../shared/components/dropdown-menu/dr
 import { LoadStatus } from '../../shared/components/load-status/load-status';
 import { ActionLink } from '../../shared/components/action-link/action-link';
 import { CollectionLayout } from '../../shared/components/collection-layout/collection-layout';
+import { CollectionTools } from '../../shared/components/collection-tools/collection-tools';
 import { TabItem } from '../../shared/components/tab-bar/tab-bar';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
 import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
@@ -46,8 +55,6 @@ import {
   sortEntries,
   startEnhancement,
   toggleEnhancement,
-  toggleExcludedFromExpedition,
-  farmTmr,
   farmableStmrLines,
 } from './inventory-model';
 import { restrictionList } from '../../../core/constants/unit-restrictions';
@@ -56,13 +63,18 @@ import { ClearFilters } from '../../shared/components/clear-filters/clear-filter
 import { Icon } from '../../shared/components/icon/icon';
 import { Choice, ChoiceGroup } from '../../shared/components/choice-group/choice-group';
 import { STRINGS } from '../../strings/en';
+import { savedView, saveView, SortChoice, SORTS } from './inventory-view';
 
-type SortChoice = { stat: string; ascending: boolean };
 type Tab = 'equipment' | 'materia' | 'farmableStmr' | 'history' | 'settings';
 
 interface Group {
   type: string;
   lines: ItemEntry[];
+}
+
+/** A group as drawn: the lines shown so far, and how many it has. */
+interface ShownGroup extends Group {
+  total: number;
 }
 
 interface Release {
@@ -78,16 +90,15 @@ const HISTORY_PAGE = 3;
 @Component({
   selector: 'app-inventory',
   imports: [
-    Checkbox,
     InventoryStats,
     NgTemplateOutlet,
     PageContent,
-    SiteFooter,
     Button,
     DropdownMenu,
     LoadStatus,
     ActionLink,
     CollectionLayout,
+    CollectionTools,
     TabPanel,
     InventoryCard,
     InventoryEnhancementModal,
@@ -98,7 +109,7 @@ const HISTORY_PAGE = 3;
     SearchBox,
   ],
   templateUrl: './inventory.html',
-  styleUrl: './inventory.css',
+  styleUrls: ['../../shared/styles/filter-panel.css', './inventory.css'],
 })
 export class InventoryPage {
   protected readonly t = STRINGS.inventory;
@@ -121,17 +132,20 @@ export class InventoryPage {
   protected readonly showInventory = computed(() => this.ready() && !this.loginNeeded());
 
   // --- What is shown ---
-  protected readonly tab = signal<Tab>('equipment');
+  private readonly saved = savedView();
+  protected readonly tab = signal<Tab>(this.saved.tab);
   /** the search is the same on every tab (the box is only hidden on the others) */
   protected readonly search = signal('');
   protected readonly searchable = computed(() =>
     ['equipment', 'materia', 'farmableStmr', 'history'].includes(this.tab()),
   );
   /** on the equipment and materia tabs: only what the user owns */
-  protected readonly onlyOwned = signal(false);
-  protected readonly onlyEnhanced = signal(false);
-  protected readonly stmrMoogle = signal(0);
-  protected readonly onlyTimeLimited = signal(false);
+  protected readonly onlyOwned = signal(this.saved.onlyOwned);
+  protected readonly onlyEnhanced = signal(this.saved.onlyEnhanced);
+  protected readonly stmrMoogle = signal(this.saved.stmrMoogle);
+  protected readonly onlyTimeLimited = signal(this.saved.onlyTimeLimited);
+  /** on a phone the filters are closed until asked for */
+  protected readonly filtersOpen = signal(false);
   protected readonly sidebarCollapsed = signal(window.innerWidth < 990);
   protected readonly exportItems: MenuItem[] = [
     { label: STRINGS.inventory.exportAsCsv, run: () => this.exportCsv() },
@@ -152,13 +166,13 @@ export class InventoryPage {
   private readonly searchBox = viewChild(SearchBox);
 
   /** the types to show on the tabs that list by type; none selected shows every type */
-  protected readonly selectedTypes = signal<readonly string[]>([]);
+  protected readonly selectedTypes = signal<readonly string[]>(this.saved.types);
   /** the sexes and roles the items are limited to (an item matching any of them is shown) */
-  protected readonly selectedRestrictions = signal<readonly string[]>([]);
+  protected readonly selectedRestrictions = signal<readonly string[]>(this.saved.restrictions);
   /** the types to hide (a second click on a type button) */
-  protected readonly excludedTypes = signal<readonly string[]>([]);
+  protected readonly excludedTypes = signal<readonly string[]>(this.saved.excludedTypes);
   /** the sort chosen on each tab (none: the default of the tab, shown as selected): a stat from the highest and off, the name ascending, descending and off */
-  private readonly sorts = signal<Record<string, SortChoice | null>>({});
+  private readonly sorts = signal<Record<string, SortChoice | null>>(this.saved.sorts);
   /** the sort of the open tab: each tab keeps its own */
   protected readonly sort = computed(() => this.sorts()[this.tab()] ?? null);
   private setSort(value: SortChoice | null): void {
@@ -166,43 +180,32 @@ export class InventoryPage {
   }
   protected readonly sortChoices = computed<Choice[]>(() => {
     const current = this.sort();
-    return [
-      ...['hp', 'mp', 'atk', 'def', 'mag', 'spr'].map((value) => ({ value }) as Choice),
-      { value: 'name', label: 'A-Z' },
-    ].map((choice) => {
+    return SORTS.map((value): Choice => (value === 'name' ? { value, label: 'A-Z' } : { value })).map((choice) => {
       const on = current?.stat === choice.value;
       const single = choice.value !== 'name';
       const standard = this.byType()
-        ? 'grouped by type'
+        ? STRINGS.inventory.groupedByType
         : this.defaultSortStat() === 'name'
-          ? 'A-Z'
-          : 'ATK, from the highest';
+          ? STRINGS.inventory.aToZ
+          : STRINGS.inventory.atkFromTheHighest;
       const next = single
         ? on
-          ? `the default (${standard})`
-          : 'the highest first'
+          ? STRINGS.inventory.theDefault(standard)
+          : STRINGS.inventory.theHighestFirst
         : !on
-          ? 'ascending'
+          ? STRINGS.inventory.ascending
           : current.ascending
-            ? 'descending'
-            : `the default (${standard})`;
+            ? STRINGS.inventory.descending
+            : STRINGS.inventory.theDefault(standard);
       return {
         ...choice,
         label: on && !single ? `${choice.label ?? ''} ${current.ascending ? '↑' : '↓'}`.trim() : choice.label,
-        tooltip: `Sort by ${choice.value === 'name' ? 'name' : choice.value.toUpperCase()}: click for ${next}`,
+        tooltip: STRINGS.inventory.sortByClickFor(
+          choice.value === 'name' ? STRINGS.inventory.name : choice.value.toUpperCase(),
+          next,
+        ),
       };
     });
-  });
-
-  protected readonly sortLabel = computed(() => {
-    if (this.search()) return '';
-    return (
-      (
-        {
-          history: 'Sorted by release date',
-        } as Record<string, string>
-      )[this.tab()] ?? ''
-    );
   });
 
   // --- The lines ---
@@ -211,18 +214,6 @@ export class InventoryPage {
   );
   private readonly allLines = computed(() => [...this.entries().equipments, ...this.entries().materia]);
   protected readonly stats = computed(() => inventoryStats(this.data(), this.user.items()));
-  protected readonly excluded = computed(
-    () => (this.user.items()['excludeFromExpeditions'] ?? []) as unknown as string[],
-  );
-
-  /** An item not released yet is shown only when the user owns it. */
-  private readonly shownLines = (lines: readonly ItemEntry[]): ItemEntry[] =>
-    lines.filter(
-      (line) =>
-        line.item.id === '9999999999' ||
-        !line.item.access.includes('not released yet') ||
-        this.user.count(line.item.id),
-    );
 
   private readonly stmrLines = computed<ItemEntry[]>(() =>
     farmableStmrLines(this.data(), this.user.units(), this.user.items())
@@ -248,7 +239,7 @@ export class InventoryPage {
     if (tab === 'history' || tab === 'settings') return [];
     const text = this.search();
     const restrictions = this.shownRestrictions();
-    const lines = this.shownLines(this.tabLines())
+    const lines = this.tabLines()
       .filter((line) => !text || containsText(text, line.item))
       .filter((line) => !this.ownedFilter() || line.ownedNumber)
       .filter((line) => !this.enhancedFilter() || line.enhanced)
@@ -269,7 +260,7 @@ export class InventoryPage {
 
   /** The types of the tab (before the type filter), to choose from. */
   protected readonly typeChoices = computed<Choice[]>(() => {
-    const present = new Set(this.shownLines(this.tabLines()).map((line) => line.item.type));
+    const present = new Set(this.tabLines().map((line) => line.item.type));
     return typeList
       .filter((type) => present.has(type))
       .map((value) => ({ value, tooltip: typeListLiterals[value as keyof typeof typeListLiterals] ?? value }));
@@ -311,12 +302,15 @@ export class InventoryPage {
       this.shownRestrictions().length +
       (this.sort() ? 1 : 0) +
       (this.ownedFilter() ? 1 : 0) +
-      (this.enhancedFilter() ? 1 : 0),
+      (this.enhancedFilter() ? 1 : 0) +
+      (this.timeLimitedFilter() ? 1 : 0),
   );
   /** the "only owned" filter is on, on a tab it applies to */
   protected readonly ownedFilter = computed(() => this.onlyOwned() && ['equipment', 'materia'].includes(this.tab()));
   /** the "has enhancement" filter is on: only equipment can be enhanced */
   protected readonly enhancedFilter = computed(() => this.onlyEnhanced() && this.tab() === 'equipment');
+  /** the "time limited" filter is on: only the STMR tab has it */
+  private readonly timeLimitedFilter = computed(() => this.onlyTimeLimited() && this.tab() === 'farmableStmr');
   protected readonly showSort = computed(() => !['history', 'settings'].includes(this.tab()));
   /** what is selected while nothing is chosen: the materia go by name, the equipment by ATK */
   private readonly defaultSortStat = computed(() => (this.tab() === 'materia' ? 'name' : 'atk'));
@@ -345,10 +339,10 @@ export class InventoryPage {
   private readonly limit = linkedSignal<ItemEntry[], number>({ source: this.lines, computation: () => PAGE_SIZE });
   protected readonly visibleGroups = computed(() => {
     let left = this.limit();
-    const result: Group[] = [];
+    const result: ShownGroup[] = [];
     for (const group of this.groups()) {
       if (left <= 0) break;
-      result.push({ type: group.type, lines: group.lines.slice(0, left) });
+      result.push({ type: group.type, lines: group.lines.slice(0, left), total: group.lines.length });
       left -= group.lines.length;
     }
     return result;
@@ -381,7 +375,9 @@ export class InventoryPage {
             if (source.type === 'banner') {
               const names = (source.units ?? []).map((id) => this.units()[id]?.name ?? id);
               title =
-                names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
+                names.length > 1
+                  ? STRINGS.inventory.andLast(names.slice(0, -1).join(', '), names[names.length - 1])
+                  : names.join('');
               items = (source.units ?? []).flatMap((id) => [tmr.get(id), stmr.get(id)]);
             } else if (source.type === 'event') items = byEvent.get(source.name ?? '') ?? [];
             else if (source.type === 'storyPart') items = (source.ids ?? []).map((id) => byId.get(id));
@@ -422,11 +418,30 @@ export class InventoryPage {
       HISTORY_PAGE,
       '600px',
     );
+    effect(() =>
+      saveView({
+        tab: this.tab(),
+        onlyOwned: this.onlyOwned(),
+        onlyEnhanced: this.onlyEnhanced(),
+        onlyTimeLimited: this.onlyTimeLimited(),
+        stmrMoogle: this.stmrMoogle(),
+        types: [...this.selectedTypes()],
+        excludedTypes: [...this.excludedTypes()],
+        restrictions: [...this.selectedRestrictions()],
+        sorts: this.sorts(),
+      }),
+    );
     this.start();
   }
 
-  @HostListener('window:keyup.escape')
+  protected typeName(type: string): string {
+    return (typeListLiterals as Record<string, string>)[type] ?? STRINGS.inventory.visionCards;
+  }
+
+  @HostListener('window:keydown.escape')
   protected clearSearch(): void {
+    // that Esc closes the dialog (still open on keydown)
+    if (document.querySelector('dialog[open]')) return;
     this.search.set('');
     this.searchBox()?.clear();
   }
@@ -481,6 +496,7 @@ export class InventoryPage {
     this.selectedRestrictions.set([]);
     this.onlyOwned.set(false);
     this.onlyEnhanced.set(false);
+    this.onlyTimeLimited.set(false);
     this.setSort(null);
   }
 
@@ -493,12 +509,9 @@ export class InventoryPage {
 
   protected classes(line: ItemEntry): string {
     const item = line.item;
-    const unit = item['tmrUnit'] ? this.user.units()[item['tmrUnit']] : undefined;
     const classes = [
       line.ownedNumber ? '' : 'notOwned',
-      unit && unit.farmable > 0 ? 'farmable' : '',
       line.enhanced ? 'enhanced' : '',
-      this.excluded().includes(item.id) ? 'excludedFromExpeditions' : '',
       this.user.count(item.id) && item['maxNumber'] && this.user.count(item.id) > item['maxNumber']
         ? 'maxNumberOverflow'
         : '',
@@ -525,20 +538,6 @@ export class InventoryPage {
 
   protected remove(line: ItemEntry): void {
     removeItem(this.user.items(), line);
-    this.user.changed('itemInventory');
-  }
-
-  protected farmedTmr(line: ItemEntry): void {
-    const unitId = line.item['tmrUnit'];
-    const own = this.entries()
-      .equipments.concat(this.entries().materia)
-      .find((l) => l.item.id === line.item.id);
-    if (!farmTmr(this.user.items(), this.data(), this.user.units(), unitId, own)) return;
-    this.user.changed('itemInventory', 'units');
-  }
-
-  protected toggleExcluded(line: ItemEntry): void {
-    toggleExcludedFromExpedition(this.user.items(), line.item.id);
     this.user.changed('itemInventory');
   }
 
@@ -601,6 +600,7 @@ export class InventoryPage {
     this.undoAvailable.set(added.length > 0);
     this.addAllOpen.set(false);
     this.user.changed('itemInventory');
+    this.toast.show(STRINGS.inventory.copiesAdded(added.length));
   }
 
   protected undoAddAll(): void {
@@ -617,6 +617,7 @@ export class InventoryPage {
     items.visionCardsLevels = {};
     this.removeAllOpen.set(false);
     this.user.changed('itemInventory');
+    this.toast.show(STRINGS.inventory.inventoryEmptied);
   }
 
   // --- Exports and imports ---

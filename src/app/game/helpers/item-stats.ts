@@ -1,5 +1,6 @@
 import { baseStats } from '../../../core/constants/base-lists';
 import { Item } from '../models/item.model';
+import { STRINGS } from '../../strings/en';
 
 /**
  * The stats of an item as text, one entry per stat (`hp+120`, `atk+5%`, `total def+10`): the entries after the first one start
@@ -18,7 +19,7 @@ export function itemStats(item: Item): { stat: string; text: string }[] {
     const texts: string[] = [];
     if (item[stat]) texts.push(`${stat}+${Math.floor(item[stat] * coefficient)}`);
     if (item[stat + '%']) texts.push(`${stat}+${item[stat + '%']}%`);
-    if (item['staticStats']?.[stat]) texts.push(`total ${stat}+${item['staticStats'][stat]}`);
+    if (item['staticStats']?.[stat]) texts.push(STRINGS.itemEffects.totalStat(stat, item['staticStats'][stat]));
     const text = texts
       .map((value) => {
         const piece = started ? `, ${value}` : value;

@@ -1,4 +1,4 @@
-export const percentValues = {
+export const percentValues: Record<string, string> = {
   hp: 'hp%',
   mp: 'mp%',
   atk: 'atk%',
@@ -6,7 +6,7 @@ export const percentValues = {
   mag: 'mag%',
   spr: 'spr%',
 };
-export const goalValuesCaract = {
+export const goalValuesCaract: Record<string, { statsToMaximize: string[]; type: string; multicast?: boolean }> = {
   physicalDamage: { statsToMaximize: ['atk'], type: 'physical' },
   magicalDamage: { statsToMaximize: ['mag'], type: 'magical' },
   hybridDamage: { statsToMaximize: ['atk', 'mag'], type: 'physical' },

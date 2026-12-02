@@ -1,0 +1,38 @@
+/* the options of a filter, under its choices */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px dashed var(--color-border);
+}
+
+/* an option on each line, its name at the left */
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  font-weight: normal;
+}
+
+.row-name {
+  flex: 0 0 70px;
+  font-size: 0.85em;
+  color: var(--color-soft-text);
+}
+
+.threshold input {
+  width: 100px;
+  text-align: right;
+}
+
+/* fingers: a field tall enough to tap */
+@media (pointer: coarse) {
+  .threshold input {
+    min-height: 44px;
+  }
+}

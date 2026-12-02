@@ -1,4 +1,4 @@
-<app-modal [heading]="kind() === 'exclude' ? 'Excluded items' : 'Included items'" [wide]="true" [(open)]="open">
+<app-modal [heading]="kind() === 'exclude' ? t.excludedItems : t.includedItems" [wide]="true" [(open)]="open">
   @for (item of entries(); track item.id) {
     <div class="entry">
       <button

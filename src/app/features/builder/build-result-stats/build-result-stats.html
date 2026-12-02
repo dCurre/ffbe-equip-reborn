@@ -7,24 +7,19 @@
         <span
           class="bonus"
           [title]="
-            total.flat > 0
-              ? total.stat.toUpperCase() +
-                ' increase % - Equipped ' +
-                total.stat.toUpperCase() +
-                ' (DH) increase %, capped individually.'
-              : total.stat.toUpperCase() + ' increase % modifier.'
+            total.flat > 0 ? t.increaseEquipped(total.stat.toUpperCase()) : t.increaseModifier(total.stat.toUpperCase())
           "
         >
           <span
             [class.over]="total.bonusOver"
-            [title]="total.bonusOver ? 'Only ' + total.bonusCap + '% taken into account' : ''"
+            [title]="total.bonusOver ? t.onlyTakenIntoAccount(total.bonusCap + '%') : ''"
             >{{ total.bonus }}%</span
           >
           @if (total.flat > 0) {
             -
             <span
               [class.over]="total.flatOver"
-              [title]="total.flatOver ? 'Only ' + total.flatCap + '% taken into account' : ''"
+              [title]="total.flatOver ? t.onlyTakenIntoAccount(total.flatCap + '%') : ''"
               >{{ total.flat }}%</span
             >
           }
@@ -47,7 +42,7 @@
         <span
           class="stat-value"
           [class.over]="extra.over"
-          [title]="extra.over ? 'Only ' + extra.cap + extra.suffix + ' taken into account' : ''"
+          [title]="extra.over ? t.onlyTakenIntoAccount(extra.cap + extra.suffix) : ''"
           >{{ extra.value }}{{ extra.suffix }}</span
         >
       </div>
@@ -59,7 +54,7 @@
         [icon]="'element-' + resist.name"
         [value]="resist.percent"
         [involved]="resist.involved"
-        [tooltip]="resist.name + ' resist'"
+        [tooltip]="t.resistOf(resist.name)"
       />
     }
   </div>
@@ -69,7 +64,7 @@
         [icon]="'ailment-' + resist.name"
         [value]="resist.percent"
         [involved]="resist.involved"
-        [tooltip]="resist.name + ' resist'"
+        [tooltip]="t.resistOf(resist.name)"
       />
     }
   </div>
@@ -82,10 +77,9 @@
             [value]="tile.value"
             [overCap]="tile.normal > 300"
             [tooltip]="
-              tile.name +
-              ' killer' +
-              (tile.limit ? ' (including ' + tile.limit + '% Limit Break)' : '') +
-              (tile.normal > 300 ? ' (only 300% taken into account, besides the Limit Break)' : '')
+              t.killerOf(tile.name) +
+              (tile.limit ? t.includingLimitBreak(tile.limit) : '') +
+              (tile.normal > 300 ? t.only300TakenIntoAccount : '')
             "
           />
         }

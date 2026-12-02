@@ -73,6 +73,8 @@ describe('MissionMonsters', () => {
     const links = [...fixture.nativeElement.querySelectorAll('a.to-builder')] as HTMLElement[];
     expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([expect.stringContaining('Anima')]);
     expect(links[0].title).toContain('not published');
+    // the monster is in the address, so that a new tab has it too
+    expect(links[0].getAttribute('href')).toBe('/builder?enemy=1.0');
   });
 
   it('draws the monsters of another stage without the track warning of Angular', async () => {

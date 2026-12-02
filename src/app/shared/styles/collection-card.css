@@ -1,0 +1,62 @@
+/* The card of a collection (My Units, My Inventory): its frame, a stepper and square buttons, taller under a finger. */
+:host {
+  --control: 28px;
+}
+
+.collection-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background-color: var(--color-unit-not-owned);
+  border: 1px solid var(--color-unit-border);
+  border-left: 4px solid transparent;
+  border-radius: 10px;
+}
+
+.collection-card.owned {
+  background-color: var(--color-unit-owned);
+  border-left-color: var(--color-unit-accent);
+  box-shadow: 0 4px 12px var(--color-unit-shadow);
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  margin-left: auto;
+}
+
+.stepper {
+  display: inline-flex;
+}
+
+.stepper button,
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--color-unit-action-text);
+  background-color: var(--color-unit-action-background);
+  border-color: var(--color-unit-action-border);
+  border-radius: 6px;
+}
+
+.stepper button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.stepper button:last-child {
+  margin-left: -1px;
+  border-radius: 0 6px 6px 0;
+}
+
+@media (pointer: coarse) {
+  :host {
+    --control: 36px;
+  }
+}

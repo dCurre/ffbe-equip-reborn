@@ -10,7 +10,7 @@
         <li
           [class.active]="tab() === info.name"
           [class.not-owned]="!owned()[info.name]"
-          [title]="info.name + (owned()[info.name] ? ' (owned)' : ' (not owned)')"
+          [title]="info.name + (owned()[info.name] ? t.owned : t.notOwned)"
           (click)="selected.emit(info.name)"
         >
           <a><app-icon [name]="icon(info.name, owned()[info.name]?.rarity ?? 1)" size="40" /></a>

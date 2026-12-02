@@ -5,8 +5,11 @@
 }
 
 .mainmenu {
+  /* the unit of the heights: 1vw, which stops growing at 1920px so a wide screen does not get a menu taller than itself */
+  --u: min(1vw, 19.2px);
   width: 100%;
-  height: 35vw;
+  /* 440px is the least for four rows with some space between them and the last one above the border */
+  height: max(440px, 35 * var(--u));
   overflow: hidden;
   position: relative;
   margin-top: -52px;
@@ -21,7 +24,7 @@
   left: 0;
   width: 100%;
   height: 15px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(to bottom, var(--color-menu-fade-start) 0%, var(--color-menu-fade-end) 100%);
 }
 
 .layer {
@@ -30,7 +33,25 @@
   z-index: -1;
 }
 
+.layer-1 {
+  background-image: url('../../../../public/img/homepage/backgrounds/background-1.jpg');
+}
+
+.layer-2 {
+  background-image: url('../../../../public/img/homepage/backgrounds/background-2.png');
+}
+
+.layer-3 {
+  background-image: url('../../../../public/img/homepage/backgrounds/background-3.png');
+}
+
+.layer-4 {
+  background-image: url('../../../../public/img/homepage/backgrounds/background-4.png');
+}
+
 .layer-border {
+  /* its top is transparent: the buttons under it stay clickable */
+  pointer-events: none;
   height: 30px;
   width: 100%;
   overflow: hidden;
@@ -38,6 +59,8 @@
   bottom: 0;
   left: 0;
   display: flex;
+  /* the last two rows of the pictures are half transparent: without a base the grass shows under the border */
+  background: linear-gradient(to top, var(--color-menu-border-base) 2px, transparent 2px);
 }
 
 .side-left,
@@ -47,12 +70,23 @@
   height: 30px;
 }
 
+.side-left {
+  background-image: url('../../../../public/img/homepage/border-left.png');
+}
+
 .side-fill {
   flex-grow: 1;
   height: 30px;
+  background-image: url('../../../../public/img/homepage/border-fill.png');
+}
+
+.side-right {
+  background-image: url('../../../../public/img/homepage/border-right.png');
 }
 
 .content {
+  max-width: 1600px;
+  margin: 0 auto;
   padding: 50px 5px 10px 5px;
   height: 100%;
   display: flex;
@@ -82,19 +116,15 @@
 .button {
   position: relative;
   display: block;
+  flex-shrink: 0;
   width: 350px;
   height: 82px;
   cursor: pointer;
-  transition: transform 0.15s;
-}
-
-.button:hover {
-  transform: scale(1.1);
-  z-index: 99;
+  background-image: url('../../../../public/img/homepage/button.png');
 }
 
 .title {
-  color: white;
+  color: var(--color-on-accent);
   font-weight: 300;
   position: absolute;
   top: 9px;
@@ -129,18 +159,38 @@
   position: absolute;
   /* clear of the first button, but never past the right edge */
   left: min(max(62%, 50% + 180px), 100% - 400px);
-  /* above the first row; the row gets closer to the header as the window narrows (the menu is 35vw high), so there the
+  /* above the first row; the row gets closer to the header as the window narrows (the menu gets lower), so there the
      bubble comes down beside the button instead of going under the menu tabs */
   top: max(-62px, 24px - 4.375vw);
   width: 400px;
   height: 104px;
   padding: 14px 16px 35px 108px;
   font-size: 1.25em;
-  color: #535038;
+  color: var(--color-kuppo-text);
+  background-image: url('../../../../public/img/homepage/kuppo_message.png');
 }
 
-.kuppo:hover {
-  animation: bounce 0.4s ease;
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: transform 0.15s;
+  }
+
+  .button:focus-visible {
+    transform: scale(1.1);
+    z-index: 99;
+  }
+
+  .kuppo:hover {
+    animation: bounce 0.4s ease;
+  }
+}
+
+/* not on a touch screen, where the button would stay enlarged after a tap */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:hover {
+    transform: scale(1.1);
+    z-index: 99;
+  }
 }
 
 @keyframes bounce {
@@ -162,36 +212,43 @@
 @media (min-width: 1101px) {
   .layer-1 {
     width: 100vw;
-    height: 22vw;
+    height: calc(22 * var(--u));
     top: 0;
     left: 0;
   }
 
   .layer-2 {
     width: 102.5vw;
-    height: 6.5vw;
-    top: 19.5vw;
+    height: calc(6.5 * var(--u));
+    top: calc(19.5 * var(--u));
     left: -1.25vw;
   }
 
   .layer-3 {
     width: 105vw;
-    height: 16vw;
-    top: 13.6vw;
+    height: calc(16 * var(--u));
+    top: calc(13.6 * var(--u));
     left: -2.5vw;
   }
 
   .layer-4 {
     width: 110vw;
-    height: 13.8vw;
-    top: 26.5vw;
+    height: calc(13.8 * var(--u));
+    top: calc(26.5 * var(--u));
     left: -5vw;
+  }
+}
+
+/* the bubble would cover the first button */
+@media (max-width: 1179px) {
+  .kuppo {
+    display: none;
   }
 }
 
 /* Below 1100px, use fixed size */
 @media (max-width: 1100px) {
-  /* the rows wrap: the menu grows with them, or the last one is cut */
+  /* the menu grows with its rows, or the last one is cut */
   .mainmenu {
     height: auto;
     min-height: 400px;
@@ -232,13 +289,16 @@
     left: -50px;
   }
 
-  .kuppo {
-    display: none;
+  /* one grid of two columns, in the order of the rows: the row of three does not fit and would wrap unevenly */
+  .content {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: space-evenly;
+    row-gap: 12px;
   }
 
   .line {
-    justify-content: space-around;
-    flex-wrap: wrap;
+    display: contents;
   }
 
   .line::before,
@@ -247,12 +307,19 @@
   }
 }
 
+/* two buttons of 350px do not fit side by side */
+@media (max-width: 730px) {
+  .content {
+    grid-template-columns: auto;
+    justify-content: center;
+  }
+}
+
 /* For small screens, use a fixed size background */
 @media (max-width: 770px) {
   .mainmenu {
-    min-height: 550px;
     margin-top: -22px;
-    background-image: var(--fixed-background);
+    background-image: url('../../../../public/img/homepage/background-fixed/background-fixed.jpg');
     background-size: cover;
     background-position: center;
   }
@@ -279,12 +346,8 @@
 
 /* Handle buttons below 380px */
 @media (max-width: 380px) {
+  /* `zoom`, not `transform: scale`: the space the button takes shrinks too */
   .button {
-    transform: scale(0.8);
-    min-width: 350px;
-  }
-
-  .button:hover {
-    transform: scale(0.9);
+    zoom: 0.8;
   }
 }

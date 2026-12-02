@@ -154,9 +154,7 @@ export class ParamChallenge {
       return;
     }
     this.toast.show(
-      value >= this.goal
-        ? 'No more possible builds. The best build found is displayed.'
-        : 'Impossible to do the challenge. The best build found is displayed.',
+      value >= this.goal ? STRINGS.paramChallenge.noMoreBuilds : STRINGS.paramChallenge.impossibleChallenge,
     );
     await this.loader.choose(id);
     chooseGoal(this.s, this.stat);

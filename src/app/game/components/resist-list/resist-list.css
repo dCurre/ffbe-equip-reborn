@@ -18,5 +18,5 @@
   margin-right: 2px;
 }
 .bonus {
-  color: #19983d;
+  color: var(--color-bonus);
 }

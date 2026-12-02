@@ -46,7 +46,7 @@ function wielding(item: Item, key: string, suffix: string): ItemEffect[] {
   if (!values) return [];
   return baseStats
     .filter((stat) => values[stat])
-    .map((stat) => line(`Increase equipment ${stat.toUpperCase()} (${values[stat]}%) ${suffix}`));
+    .map((stat) => line(STRINGS.itemEffects.increaseEquipment(stat.toUpperCase(), values[stat], suffix)));
 }
 
 function conditionals(item: Item): ItemEffect[] {
@@ -72,7 +72,11 @@ export function itemEffects(item: Item): ItemEffect[] {
   if (item['resist']) effects.push({ kind: 'resist', entries: item['resist'] });
   if (item['killers']) effects.push({ kind: 'killers', killers: item['killers'] });
   if (item['special']?.includes('dualWield')) {
-    effects.push({ kind: 'line', parts: [{ type: 'gameText', text: STRINGS.itemEffects.dualWieldAbility72 }], skill: true });
+    effects.push({
+      kind: 'line',
+      parts: [{ type: 'gameText', text: STRINGS.itemEffects.dualWieldAbility72 }],
+      skill: true,
+    });
   }
   if (item['partialDualWield']) {
     effects.push({
@@ -88,83 +92,81 @@ export function itemEffects(item: Item): ItemEffect[] {
     const types: string[] = Array.isArray(item['allowUseOf']) ? item['allowUseOf'] : [item['allowUseOf']];
     effects.push(
       line(
-        'Allow use of ',
+        STRINGS.itemEffects.allowUseOf,
         ...types.flatMap((name, i): EffectPart[] => [...(i ? [text(', ')] : []), { type: 'equipment', name }]),
       ),
     );
   }
   effects.push(...conditionals(item));
-  if (item['evade']?.physical) effects.push(line(`Evade physical attacks ${item['evade'].physical}%`));
-  if (item['evade']?.magical) effects.push(line(`Evade magical attacks ${item['evade'].magical}%`));
-  effects.push(...wielding(item, 'singleWielding', 'when single wielding'));
-  effects.push(...wielding(item, 'singleWieldingOneHanded', 'when single wielding a one-handed weapon'));
-  effects.push(...wielding(item, 'dualWielding', 'when dual wielding'));
-  effects.push(...wielding(item, 'oneWeaponMastery', 'when single wielding any weapon with or without shield'));
-  if (item['chainMastery']) effects.push(line(`Increase chain modifier cap (${item['chainMastery']}%)`));
-  if (item['accuracy']) effects.push(line(`Increase Accuracy (${item['accuracy']}%)`));
+  if (item['evade']?.physical) effects.push(line(STRINGS.itemEffects.evadePhysical(item['evade'].physical)));
+  if (item['evade']?.magical) effects.push(line(STRINGS.itemEffects.evadeMagical(item['evade'].magical)));
+  effects.push(...wielding(item, 'singleWielding', STRINGS.itemEffects.whenSingleWielding));
+  effects.push(...wielding(item, 'singleWieldingOneHanded', STRINGS.itemEffects.whenSingleWieldingOneHanded));
+  effects.push(...wielding(item, 'dualWielding', STRINGS.itemEffects.whenDualWielding));
+  effects.push(...wielding(item, 'oneWeaponMastery', STRINGS.itemEffects.whenOneWeapon));
+  if (item['chainMastery']) effects.push(line(STRINGS.itemEffects.chainCap(item['chainMastery'])));
+  if (item['accuracy']) effects.push(line(STRINGS.itemEffects.accuracy(item['accuracy'])));
   if (item['singleWielding']?.accuracy) {
-    effects.push(line(`Increase Accuracy (${item['singleWielding'].accuracy}%) when single wielding`));
+    effects.push(line(STRINGS.itemEffects.accuracySingle(item['singleWielding'].accuracy)));
   }
   if (item['singleWieldingOneHanded']?.accuracy) {
-    effects.push(
-      line(
-        `Increase Accuracy (${item['singleWieldingOneHanded'].accuracy}%) when single wielding a one-handed wreapon`,
-      ),
-    );
+    effects.push(line(STRINGS.itemEffects.accuracySingleOneHanded(item['singleWieldingOneHanded'].accuracy)));
   }
   if (item['damageVariance']) {
     const { min, max } = item['damageVariance'];
-    effects.push(line(`Damage variance from x${min} to x${max} (average : x${(min + max) / 2})`));
+    effects.push(line(STRINGS.itemEffects.damageVariance(min, max, (min + max) / 2)));
   }
-  if (item['mpRefresh']) effects.push(line(`Recover MP (${item['mpRefresh']}%) per turn`));
-  if (item['jumpDamage']) effects.push(line(`Increase damage dealt by jump attacks by ${item['jumpDamage']}%`));
-  if (item['lbFillRate']) effects.push(line(`Increase LB gauge fill rate (${item['lbFillRate']}%)`));
-  if (item['lbDamage']) effects.push(line(`Increase LB damage (+${item['lbDamage']}%)`));
+  if (item['mpRefresh']) effects.push(line(STRINGS.itemEffects.recoverMp(item['mpRefresh'])));
+  if (item['jumpDamage']) effects.push(line(STRINGS.itemEffects.jumpDamage(item['jumpDamage'])));
+  if (item['lbFillRate']) effects.push(line(STRINGS.itemEffects.lbFillRate(item['lbFillRate'])));
+  if (item['lbDamage']) effects.push(line(STRINGS.itemEffects.lbDamage(item['lbDamage'])));
   if (item['lbPerTurn']) {
     const { min, max } = item['lbPerTurn'];
-    effects.push(line(`Increase LB gauge each turn (${min === max ? min : `${min}-${max}`})`));
+    effects.push(line(STRINGS.itemEffects.lbPerTurn(min === max ? `${min}` : `${min}-${max}`)));
   }
-  if (item['evoMag']) effects.push(line(`Increase Esper summon damage by ${item['evoMag']}%`));
+  if (item['evoMag']) effects.push(line(STRINGS.itemEffects.evoMag(item['evoMag'])));
   for (const esper of Object.keys(item['esperStatsBonus'] ?? {})) {
     const hp = item['esperStatsBonus'][esper].hp;
     effects.push(
-      line(esper === 'all' ? `Increase esper's bonus stats (${hp}%)` : `Increase ${esper}'s bonus stats (${hp}%)`),
+      line(esper === 'all' ? STRINGS.itemEffects.espersBonus(hp) : STRINGS.itemEffects.esperBonus(esper, hp)),
     );
   }
-  if (item['drawAttacks']) effects.push(line(`+${item['drawAttacks']}% draw attacks`));
+  if (item['drawAttacks']) effects.push(line(STRINGS.itemEffects.drawAttacks(item['drawAttacks'])));
   const breakability = item['breakability'];
   if (breakability && (breakability.atk || breakability.def || breakability.mag || breakability.spr)) {
     effects.push(
-      line('Vulnerable to ', { type: 'upper', text: baseStats.filter((s) => breakability[s]).join('/') }, ' breaks'),
+      line(
+        STRINGS.itemEffects.vulnerableTo,
+        { type: 'upper', text: baseStats.filter((s) => breakability[s]).join('/') },
+        STRINGS.itemEffects.breaks,
+      ),
     );
   }
   if (item['guts']) {
     const { chance, ifHpOver, time } = item['guts'];
-    effects.push(
-      line(`${chance}% chance to set HP to 1 upon fatal damage, if HP was above ${ifHpOver}% (max ${time} times)`),
-    );
+    effects.push(line(STRINGS.itemEffects.guts(chance, ifHpOver, time)));
   }
   for (const key of Object.keys(item['evokeDamageBoost'] ?? {})) {
     const value = item['evokeDamageBoost'][key];
     effects.push(
-      line(key === 'all' ? `+${value}% damage for esper summons and evoke skills` : `+${value}% ${key} summon damage`),
+      line(key === 'all' ? STRINGS.itemEffects.allSummonDamage(value) : STRINGS.itemEffects.summonDamage(value, key)),
     );
   }
   for (const counter of item['counterSkills'] ?? []) {
     effects.push(
       line(
-        `Counter ${counter.counter} damage with `,
+        STRINGS.itemEffects.counterWith(counter.counter),
         skillPart(counter.skill),
-        counter.maxTime ? ` (max ${counter.maxTime}/turn)` : '',
+        counter.maxTime ? STRINGS.itemEffects.maxPerTurn(counter.maxTime) : '',
       ),
     );
   }
   for (const skill of item['skills'] ?? []) effects.push({ kind: 'line', parts: [skillPart(skill)], skill: true });
   for (const skill of item['autoCastedSkills'] ?? []) {
-    effects.push(line('Cast at start of battle or when revived: ', skillPart(skill)));
+    effects.push(line(STRINGS.itemEffects.castAtStartOfBattle, skillPart(skill)));
   }
   for (const entry of item['startOfTurnSkills'] ?? []) {
-    effects.push(line('Cast at start of turn: ', skillPart(entry.skill)));
+    effects.push(line(STRINGS.itemEffects.castAtStartOfTurn, skillPart(entry.skill)));
   }
   for (const value of item['special'] ?? []) {
     if (!['twoHanded', 'notStackable', 'dualWield'].includes(value)) {

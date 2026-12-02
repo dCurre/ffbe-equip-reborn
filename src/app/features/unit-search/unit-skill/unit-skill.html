@@ -46,7 +46,7 @@
       @if (shown().maxCastPerBattle) {
         <span class="effect"
           >{{ shown().maxCastPerBattle }} {{ t.useSPerBattle
-          }}{{ shown().noMulticast ? ', unique selection on multicast' : '' }}</span
+          }}{{ shown().noMulticast ? t.uniqueSelectionOnMulticast : '' }}</span
         >
       }
       <app-unit-strange-stats [effects]="shown().effects" />
@@ -60,9 +60,29 @@
           <span class="unlockIcon"><app-icon name="lock-open" /></span>{{ lastTurn() }}
         </div>
       }
-      @for (effect of shown().effects; track $index) {
+      @for (effect of effects(); track $index) {
         <app-unit-effect [entry]="effect" [already]="already()" [skillId]="shown().id" />
+      }
+      @if (more()) {
+        <button
+          app-button
+          variant="link"
+          type="button"
+          class="more"
+          [attr.aria-expanded]="expanded()"
+          (click)="expanded.set(!expanded()); toggled.emit()"
+        >
+          {{ expanded() ? t.showLess : more() }}
+          <app-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />
+        </button>
       }
     }
   </div>
 </div>
+@if (expanded() && lowerUpgrades().length) {
+  <div class="lower">
+    @for (lower of lowerUpgrades(); track lower.id) {
+      <app-unit-skill [skill]="lower" [topLevel]="topLevel()" [already]="already()" />
+    }
+  </div>
+}

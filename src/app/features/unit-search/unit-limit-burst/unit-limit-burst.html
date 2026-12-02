@@ -1,29 +1,42 @@
 <div class="skill">
   <div><app-icon class="skillIcon" name="limit-burst" size="45" /></div>
   <div class="nameAndEffects">
-    <span class="name"
-      >{{ t.limitBurst }} {{ lb().name }}<app-unit-skill-tags [skill]="lb()" [effects]="lb().maxEffects"
-    /></span>
+    <span class="name">{{ lb().name }}<app-unit-skill-tags [skill]="lb()" [effects]="lb().maxEffects" /></span>
     <app-unit-strange-stats [effects]="lb().maxEffects" />
-    <div class="subSkill">
-      <span class="case">{{ t.min }}</span>
-      <div class="skill">
-        <div class="nameAndEffects">
-          @for (effect of lb().minEffects; track $index) {
-            <app-unit-effect [entry]="effect" skillId="0" />
-          }
+    @if (!filtered()) {
+      <div class="subSkill">
+        <span class="case">{{ t.min }}</span>
+        <div class="skill">
+          <div class="nameAndEffects">
+            @for (effect of lb().minEffects; track $index) {
+              <app-unit-effect [entry]="effect" skillId="0" />
+            }
+          </div>
         </div>
       </div>
-    </div>
+    }
     <div class="subSkill">
       <span class="case">{{ t.max }}</span>
       <div class="skill">
         <div class="nameAndEffects">
-          @for (effect of lb().maxEffects; track $index) {
+          @for (effect of filtered() ? kept() : lb().maxEffects; track $index) {
             <app-unit-effect [entry]="effect" skillId="0" />
           }
         </div>
       </div>
     </div>
+    @if (kept().length && kept().length < lb().maxEffects.length) {
+      <button
+        app-button
+        variant="link"
+        type="button"
+        class="more"
+        [attr.aria-expanded]="expanded()"
+        (click)="expanded.set(!expanded()); toggled.emit()"
+      >
+        {{ expanded() ? t.showLess : t.otherEffects(lb().maxEffects.length - kept().length) }}
+        <app-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />
+      </button>
+    }
   </div>
 </div>

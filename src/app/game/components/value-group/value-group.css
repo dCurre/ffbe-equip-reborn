@@ -9,5 +9,6 @@
 
 .icons {
   display: flex;
+  flex-wrap: var(--value-group-icons-wrap, nowrap);
   align-items: center;
 }

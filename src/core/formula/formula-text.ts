@@ -1,6 +1,7 @@
+import type { Formula } from '../builder/build-types.js';
 import { attributeByVariable, abbreviations } from './formula-data.js';
 
-export function formulaToString(formula, addPrefix = true) {
+export function formulaToString(formula: Formula, addPrefix = true) {
   if (!formula) {
     return 'EMPTY FORMULA';
   }
@@ -12,7 +13,7 @@ export function formulaToString(formula, addPrefix = true) {
   return result;
 }
 
-export function innerFormulaToString(formula, useParentheses = false) {
+export function innerFormulaToString(formula: Formula, useParentheses = false): string | undefined {
   if (formula.type == 'skill') {
     if (formula.lb) {
       return 'LB_DAMAGE';
@@ -22,9 +23,13 @@ export function innerFormulaToString(formula, useParentheses = false) {
       return 'SKILL(' + formula.id + ')';
     }
   } else if (formula.type == 'multicast') {
-    return 'MULTICAST(' + formula.skills.map(innerFormulaToString).join(',') + ')';
+    return (
+      'MULTICAST(' +
+      formula.skills!.map(innerFormulaToString as (formula: Formula) => string | undefined).join(',') +
+      ')'
+    );
   } else if (formula.type == 'value') {
-    var name = getVariableName(formula.name);
+    var name = getVariableName(formula.name!);
     if (formula.lb) {
       if (formula.replacedLb) {
         name = 'LB_REPLACED_' + name;
@@ -40,7 +45,7 @@ export function innerFormulaToString(formula, useParentheses = false) {
   } else if (formula.type == 'elementCondition') {
     return 'E_' + formula.element.replace('lightning', 'thunder').toUpperCase();
   } else if (formula.type == 'condition') {
-    var result = innerFormulaToString(formula.formula) + ' with ' + innerFormulaToString(formula.condition);
+    var result: string = innerFormulaToString(formula.formula!) + ' with ' + innerFormulaToString(formula.condition!);
     for (var abbreviation in abbreviations) {
       result = result.replace(abbreviations[abbreviation], abbreviation);
     }
@@ -52,11 +57,11 @@ export function innerFormulaToString(formula, useParentheses = false) {
       result += '(';
     }
     result +=
-      innerFormulaToString(formula.value1, true) +
+      innerFormulaToString(formula.value1!, true) +
       ' ' +
       formula.type +
       ' ' +
-      innerFormulaToString(formula.value2, true);
+      innerFormulaToString(formula.value2!, true);
     if (useParentheses) {
       result += ')';
     }
@@ -64,7 +69,7 @@ export function innerFormulaToString(formula, useParentheses = false) {
   }
 }
 
-export function getVariableName(attribute) {
+export function getVariableName(attribute: string) {
   for (var variable in attributeByVariable) {
     if (attributeByVariable[variable] == attribute) {
       return variable;

@@ -1,4 +1,18 @@
-<div class="heading">
+<!-- the click on the heading is a shortcut: the button is there for the keyboard -->
+<div class="heading" (click)="headingClicked($event)">
   <ng-content select="[panelHeading]">{{ heading() }}</ng-content>
+  @if (foldLabel()) {
+    <button
+      app-button
+      variant="flat"
+      type="button"
+      class="fold"
+      [attr.aria-label]="foldLabel()"
+      [attr.aria-expanded]="open()"
+      (click)="open.set(!open())"
+    >
+      <app-icon [name]="open() ? 'chevron-up' : 'chevron-down'" />
+    </button>
+  }
 </div>
-<div class="body"><ng-content /></div>
+<div class="body" [hidden]="foldLabel() && !open()"><ng-content /></div>

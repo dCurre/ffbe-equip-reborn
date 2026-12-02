@@ -1,3 +1,4 @@
+<div class="legend">{{ t.legend }}</div>
 @for (type of types; track type) {
   @if (counts()[type]; as stat) {
     <table [class.materia]="type === 'materia'">
@@ -7,7 +8,6 @@
           <td>{{ stat.different }}</td>
           <td>/</td>
           <td>{{ stat.total }}</td>
-          <td class="number">({{ stat.number }})</td>
         </tr>
       </tbody>
     </table>

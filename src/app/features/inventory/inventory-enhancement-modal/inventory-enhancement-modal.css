@@ -1,4 +1,14 @@
 .enhancing-title {
   display: flex;
+  gap: 10px;
+  align-items: center;
   margin-bottom: 15px;
+  padding: 8px;
+  background-color: var(--color-unit-owned);
+  border-left: 4px solid var(--color-unit-accent);
+  border-radius: 10px;
+}
+
+.enhancing-title ::ng-deep .td.name {
+  flex-grow: 1;
 }

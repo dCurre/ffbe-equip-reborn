@@ -11,14 +11,29 @@
   cursor: pointer;
 }
 
-.table-panel {
-  margin: 0.85em;
+/* the empty state on its own line, centred under the tab bar like the table it stands for */
+app-alert {
+  display: block;
+  width: fit-content;
+  margin: 0.85em auto;
 }
 
+/* as wide as the tab bar over it; the table scrolls inside when its columns do not fit */
+.table-panel {
+  margin: 0.85em 0;
+  overflow-x: auto;
+}
+
+/* `separate`: collapsed borders do not follow the first column, which stays in place while the table scrolls */
 table {
   width: 100%;
   max-width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+tbody tr:first-child td {
+  border-top: 0;
 }
 
 th,
@@ -42,7 +57,7 @@ thead th::after {
   z-index: 1;
   margin-left: 3px;
   font-size: 14px;
-  color: #d3d3d3;
+  color: var(--color-sort-arrow);
 }
 
 thead th.desc::after {
@@ -54,20 +69,24 @@ thead th.active {
 }
 
 thead th.active::after {
-  color: #3b3b3b;
-}
-
-:host-context(:root[data-theme='dark']) thead th.active::after {
-  color: #d3d3d3;
+  color: var(--color-sort-arrow-active);
 }
 
 tbody tr {
   height: 80px;
 }
 
+/* the name of the row stays in view (`thead th.active` wins over this background) */
+th.index,
+.esper-desc {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: var(--color-panel);
+}
+
 .esper-desc {
   --esper-icon-size: 60px;
-  position: relative;
   padding-left: 70px;
   white-space: nowrap;
   cursor: pointer;
@@ -78,7 +97,7 @@ tbody tr {
   top: 50%;
   left: 5px;
   margin-top: calc(var(--esper-icon-size) / -2);
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 0 1px var(--color-esper-icon-shadow));
 }
 
 .esper-desc .name {
@@ -87,15 +106,15 @@ tbody tr {
 
 .esper-desc .sp {
   font-size: 0.85em;
-  color: #8a8a8a;
+  color: var(--color-esper-secondary-text);
 }
 
 td.stat {
-  color: #8a8a8a;
+  color: var(--color-esper-secondary-text);
 }
 
 .bonus {
-  color: #19983d;
+  color: var(--color-bonus);
 }
 
 .resists,
@@ -112,11 +131,6 @@ td.stat {
 }
 
 @media (max-width: 960px) {
-  .table-panel {
-    margin: 0.85em 0;
-    overflow-x: auto;
-  }
-
   td {
     padding: 2px 6px;
   }
@@ -155,18 +169,8 @@ td.stat {
     padding: 1px 6px;
   }
 
-  thead th::after {
+  /* only the arrow of the sorted column: it says the direction */
+  thead th:not(.active)::after {
     display: none;
   }
-}
-
-.limit-break {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.limit-break .label {
-  font-size: 0.85em;
-  opacity: 0.7;
 }

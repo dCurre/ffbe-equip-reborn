@@ -1,0 +1,121 @@
+<article class="card">
+  <header class="head">
+    <div class="about">
+      <div class="title">
+        <span class="unitName"><app-wiki-link [name]="unit().name" [page]="unit().wikiEntry" /></span>
+        <app-rarity-stars [rarity]="rarity()" />
+        <span>
+          @for (role of roles(); track role.name) {
+            <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="22" />
+          }
+        </span>
+        <a
+          app-button
+          small
+          class="to-builder"
+          routerLink="/builder"
+          [queryParams]="builderParams()"
+          [title]="t.buildInBuilder"
+          [attr.aria-label]="t.buildInBuilder + ': ' + unit().name"
+        >
+          <app-icon name="build" size="18" /> {{ t.builder }}
+        </a>
+      </div>
+      @if (values().length) {
+        <ul class="values">
+          @for (match of values(); track match.id) {
+            <li>
+              <app-icon [name]="match.icon" size="28" />
+              <strong>{{ match.amount }}%</strong>
+              <small>{{ match.title }}<br />{{ match.where }}</small>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <img class="figure" [src]="figure()" alt="" (error)="showPlaceholder($event)" />
+  </header>
+
+  <div class="tabs">
+    <app-tab-bar [tabs]="tabs()" [active]="tab()" (selected)="tab.set($event)" />
+  </div>
+
+  <div class="content">
+    @if (tab() === 'skills') {
+      <div #skillsBox>
+        @if (showLb()) {
+          <span class="groupName">{{ limitBurst }}</span>
+          <app-unit-limit-burst [lb]="unit().lb" [only]="onlyLb()" (toggled)="redraw.set(redraw() + 1)" />
+        }
+        @for (group of compact(); track group.cls) {
+          <div class="group">
+            <span class="groupName">{{ labels[group.cls] }}</span>
+            @for (line of group.skills; track line.skill.id) {
+              <app-unit-skill
+                [skill]="line.skill"
+                [only]="line.only"
+                [lowerUpgrades]="line.lower"
+                (toggled)="redraw.set(redraw() + 1)"
+              />
+            }
+          </div>
+        }
+      </div>
+      @if (!unmatched()) {
+        <button
+          app-button
+          variant="link"
+          type="button"
+          class="toggle"
+          [attr.aria-expanded]="open()"
+          (click)="toggleSkills.emit()"
+        >
+          {{ open() ? t.showMatchingSkills : t.showAllTheSkills }}
+          <app-icon [name]="open() ? 'chevron-up' : 'chevron-down'" />
+        </button>
+      }
+    } @else if (!hasTraits()) {
+      <p class="none">{{ t.noTraits }}</p>
+    } @else {
+      <!-- a value is faded only while its kind is searched and it is not one of the searched -->
+      @if (killers().length) {
+        <div class="trait">
+          <span class="traitName">{{ words.killers }}</span>
+          <div class="killers" [class.searched]="killerSelection().physical.length || killerSelection().magical.length">
+            <app-killer-list [killers]="killers()" [selected]="killerSelection()" nameAllRaces />
+          </div>
+        </div>
+      }
+      @if (elementResists().length) {
+        <div class="trait">
+          <span class="traitName">{{ words.elementalResistance }}</span>
+          <div class="resists" [class.searched]="state().criteria.elements.values.length">
+            @for (group of elementGroups(); track group.value) {
+              <app-value-group class="group" [class.selected]="group.selected">
+                @for (name of group.names; track name) {
+                  <app-icon [name]="'element-' + name" size="var(--killer-size)" />
+                }
+                <span value>{{ group.value }}%</span>
+              </app-value-group>
+            }
+          </div>
+        </div>
+      }
+      @if (ailmentResists().length) {
+        <div class="trait">
+          <span class="traitName">{{ words.ailmentResistance }}</span>
+          <div class="resists" [class.searched]="state().criteria.ailments.values.length">
+            @for (group of ailmentGroups(); track group.value) {
+              <app-value-group class="group" [class.selected]="group.selected">
+                @for (name of group.names; track name) {
+                  <app-icon [name]="'ailment-' + name" size="var(--killer-size)" />
+                }
+                <span value>{{ group.value }}%</span>
+              </app-value-group>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+</article>

@@ -1,14 +1,13 @@
-/* in a narrow window the table scrolls sideways; a phone has blocks instead (at the end) */
+/* a table, or blocks where its box is too narrow for the columns (at the end) */
 :host {
   display: block;
-  overflow-x: auto;
+  container-type: inline-size;
 }
 
 /* fixed columns: they do not change size from a stage to another */
 .items {
   display: table;
   width: 100%;
-  min-width: 820px;
   font-size: 13px;
   table-layout: fixed;
 }
@@ -46,7 +45,7 @@
 }
 
 .tbody .tr:hover {
-  background-color: var(--color-panel);
+  background-color: var(--color-panel-heading);
 }
 
 /* the portrait, the name over where it comes from, the button: all centred on the height of the row */
@@ -150,12 +149,11 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* a phone: each monster is a block (name, the stats with their names in a row, races, resistances), nothing to scroll */
-@media (max-width: 600px) {
+/* narrow: each monster is a block (name, the stats with their names in a row, races, resistances), nothing to scroll */
+@container (width < 820px) {
   .items,
   .items .tbody {
     display: block;
-    min-width: 0;
   }
 
   .items .thead {

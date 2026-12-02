@@ -1,5 +1,6 @@
 @media (min-width: 992px) {
   :host(.half) {
     width: 50%;
+    margin-inline: auto;
   }
 }

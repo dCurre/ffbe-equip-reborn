@@ -13,7 +13,7 @@
           }
         </select>
         <button app-button type="button" (click)="challenge().find()">
-          {{ challenge().running() ? 'STOP' : challenge().found() ? 'Find another way !' : 'Find a way !' }}
+          {{ challenge().running() ? t.stop : challenge().found() ? t.findAnotherWay : t.findAWay }}
         </button>
       </div>
       <div class="pools">

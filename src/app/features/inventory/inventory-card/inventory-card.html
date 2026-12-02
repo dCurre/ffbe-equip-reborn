@@ -1,8 +1,68 @@
-<div [class]="classes()" [class.clickable]="clickable()" (click)="onCardClick($event)">
-  @if (tab() === 'farmableStmr' && line().stmrAccess; as stmr) {
-    <div class="stmr-wrapper">
-      <ng-container *ngTemplateOutlet="cardBody" />
+<div class="collection-card" [class]="classes()" [class.owned]="line().ownedNumber">
+  <div class="head">
+    <app-item-picture [item]="line().item" />
+    <div class="info">
+      <app-item-name [item]="line().item" [enchantments]="enchantments()" />
+      @if (line().item['exclusiveSex'] || line().item['exclusiveRoles']) {
+        <app-item-access [item]="line().item" exclusiveOnly />
+      }
+      @if (has('maxNumberOverflow')) {
+        <span class="limit">{{ t.max(line().item['maxNumber']) }}</span>
+      }
     </div>
+    <div class="foot">
+      <span class="stepper">
+        @if (line().ownedNumber) {
+          <button app-button type="button" [title]="t.removeOne" [attr.aria-label]="t.removeOne" (click)="remove.emit()">
+            <app-icon name="minus" />
+          </button>
+          <span class="count">{{ line().ownedNumber }}</span>
+        }
+        <button app-button type="button" [title]="t.addOne" [attr.aria-label]="t.addOne" (click)="add.emit()">
+          <app-icon name="add" />
+        </button>
+      </span>
+      <span class="actions">
+        @if (canEnhance()) {
+          <button
+            app-button
+            type="button"
+            class="action-button"
+            [title]="t.openItemManagementPopup"
+            [attr.aria-label]="t.openItemManagementPopup"
+            (click)="enhance.emit()"
+          >
+            <app-icon name="dwarf" height="20" />
+          </button>
+        }
+        @if (line().ownedNumber && (line().visionCard?.levels?.length ?? 0) > 1) {
+          <button
+            app-button
+            type="button"
+            class="action-button"
+            [title]="t.levelUp"
+            [attr.aria-label]="t.levelUp"
+            [disabled]="line().item['level'] === line().visionCard?.levels?.length"
+            (click)="levelChange.emit(1)"
+          >
+            &#8593;
+          </button>
+          <button
+            app-button
+            type="button"
+            class="action-button"
+            [title]="t.levelDown"
+            [attr.aria-label]="t.levelDown"
+            [disabled]="line().item['level'] === 1"
+            (click)="levelChange.emit(-1)"
+          >
+            &#8595;
+          </button>
+        }
+      </span>
+    </div>
+  </div>
+  @if (tab() === 'farmableStmr' && line().stmrAccess; as stmr) {
     <div class="stmr-recipe">
       <div><img class="unit-image" [src]="stmrImage()" alt="" /></div>
       <div class="column">
@@ -30,84 +90,5 @@
         </div>
       </div>
     </div>
-  } @else {
-    <ng-container *ngTemplateOutlet="cardBody" />
   }
 </div>
-
-<ng-template #cardBody>
-  <div class="td inventory">
-    <button
-      app-button
-      variant="flat"
-      type="button"
-      class="step plus"
-      [title]="t.addOne"
-      (click)="$event.stopPropagation(); add.emit()"
-    >
-      <app-icon name="add" />
-    </button>
-    <span class="number badge">{{ line().ownedNumber }}</span>
-    <button
-      app-button
-      variant="flat"
-      type="button"
-      class="step minus"
-      [title]="t.removeOne"
-      (click)="$event.stopPropagation(); remove.emit()"
-    >
-      <app-icon name="minus" />
-    </button>
-    @if (line().item.tmrUnit) {
-      <app-icon
-        class="farmed-button"
-        name="tmr-farmed"
-        height="45"
-        [title]="t.tmrFarmedClickHere"
-        (click)="$event.stopPropagation(); farmedTmr.emit()"
-      />
-    }
-    @if (canEnhance()) {
-      <app-icon
-        class="item-world-button"
-        name="dwarf"
-        height="28"
-        [title]="t.openItemManagementPopup"
-        (click)="$event.stopPropagation(); enhance.emit()"
-      />
-    }
-    <app-icon
-      class="exclude-button"
-      name="exclude"
-      width="28"
-      [title]="t.excludeThisItemFrom"
-      (click)="$event.stopPropagation(); excluded.emit()"
-    />
-  </div>
-  @if (line().visionCard?.levels?.length && line().visionCard!.levels.length > 1) {
-    <span class="card-level">
-      <button
-        app-button
-        small
-        type="button"
-        [title]="t.levelUp"
-        (click)="$event.stopPropagation(); levelChange.emit(1)"
-      >
-        &#8593;
-      </button>
-      <button
-        app-button
-        small
-        type="button"
-        [title]="t.levelDown"
-        (click)="$event.stopPropagation(); levelChange.emit(-1)"
-      >
-        &#8595;
-      </button>
-    </span>
-  }
-  <app-item-summary [item]="line().item" [enchantments]="enchantments()" />
-  @if (line().item['exclusiveSex'] || line().item['exclusiveRoles']) {
-    <app-item-access [item]="line().item" exclusiveOnly />
-  }
-</ng-template>

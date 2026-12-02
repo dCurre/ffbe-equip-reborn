@@ -1,5 +1,6 @@
 import { Component, computed, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
 import { Icon } from '../icon/icon';
+import { STRINGS } from '../../../strings/en';
 
 /** A dropdown with a field: click to see every option, type to keep the ones that contain the text, click or Enter to choose. */
 @Component({
@@ -15,7 +16,7 @@ export class Combobox {
   readonly aliases = input<ReadonlyMap<string, string | undefined>>(new Map());
   /** the option chosen; '' is the empty choice, shown as `emptyLabel` */
   readonly value = model('');
-  readonly emptyLabel = input('Custom');
+  readonly emptyLabel = input<string>(STRINGS.combobox.custom);
   readonly picked = output<string>();
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   protected readonly open = signal(false);

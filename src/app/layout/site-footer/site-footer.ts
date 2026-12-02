@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Credits } from '../../shared/components/credits/credits';
+import { Button } from '../../shared/components/button/button';
+import { Icon } from '../../shared/components/icon/icon';
 import { ServerContext } from '../../shared/services/server-context';
 import { STRINGS } from '../../strings/en';
 
@@ -9,7 +10,7 @@ export const KO_FI_URL = 'https://ko-fi.com/dcapps';
 
 @Component({
   selector: 'app-site-footer',
-  imports: [RouterLink, Credits],
+  imports: [RouterLink, Button, Icon],
   templateUrl: './site-footer.html',
   styleUrl: './site-footer.css',
 })

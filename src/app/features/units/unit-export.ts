@@ -1,5 +1,6 @@
 import type { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { GameUnit, sortByRarity, unlockedTrust } from './unit-model';
+import { STRINGS } from '../../strings/en';
 
 /** A unit of a shared collection: what the owner owned, and how many TMR / STMR were farmed. */
 export interface LinkedUnit extends OwnedUnit {
@@ -37,7 +38,9 @@ export function collectionText(units: readonly GameUnit[], owned: OwnedUnits): s
     names.push(unit.name + (mine.number > 1 ? ` x${mine.number}` : ''));
     sections.set(unit.min_rarity, names);
   }
-  return [...sections].map(([rarity, names]) => `Base ${rarity}★  \n${names.join(', ')}`).join('\n\n');
+  return [...sections]
+    .map(([rarity, names]) => STRINGS.units.baseRarityList(rarity, names.join(', ')))
+    .join('\n\n');
 }
 
 /** What a shared link keeps of the collection: the copies and the TMR / STMR unlocked, nothing still to farm. */
@@ -55,6 +58,10 @@ export function sharedCollection(units: readonly GameUnit[], owned: OwnedUnits):
     if (mine.nv) {
       copy.nv = mine.nv;
       if (mine.exRank) copy.exRank = mine.exRank;
+      // the grade and the EX level of each copy
+      if (mine.exCopies) copy.exCopies = mine.exCopies;
+      if (mine.nvPlus) copy.nvPlus = mine.nvPlus;
+      if (mine.nvPlusEx) copy.nvPlusEx = mine.nvPlusEx;
       copy.farmedStmr = stmr.unlocked;
     }
     shared[unit.id] = copy;

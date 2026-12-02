@@ -7,9 +7,9 @@ import { filter } from 'rxjs';
 import { LinkStore } from '../../shared/services/link-store';
 import { buildSearchString, Item } from '../../game/helpers/item';
 import { cardsAsItems, VisionCard } from '../../game/helpers/vision-cards';
+import type { GoalVariance } from '../../../core/builder/build-types';
 import { PageContent } from '../../layout/page-content/page-content';
 import { BusyOverlay } from '../../shared/components/busy-overlay/busy-overlay';
-import { SiteFooter } from '../../layout/site-footer/site-footer';
 import { Inventory } from '../../shared/services/inventory';
 import { rarityPictureId } from '../../shared/helpers/unit-picture';
 import { ServerContext } from '../../shared/services/server-context';
@@ -27,7 +27,8 @@ import { ShareLinkModal } from '../../shared/components/share-link-modal/share-l
 import { TextExportModal } from '../../shared/components/text-export-modal/text-export-modal';
 import { ImageExportModal } from './image-export-modal/image-export-modal';
 import { ItemPicker } from './item-picker/item-picker';
-import { Enemy, EnemyBuffs, setEnemy } from './shared/enemy';
+import { DungeonMonsters, linkedMonster } from '../events/events-model';
+import { setEnemy } from './shared/enemy';
 import { OptimizerRunner, RunCallbacks } from './shared/optimizer-runner';
 import { ParamChallenge } from './shared/param-challenge';
 import { ChallengePanel } from './challenge-panel/challenge-panel';
@@ -79,7 +80,6 @@ interface BuilderTab {
   imports: [
     PageContent,
     BusyOverlay,
-    SiteFooter,
     ItemPicker,
     LoadStatus,
     BuilderTabs,
@@ -192,7 +192,7 @@ export class Builder {
   }
 
   protected tabNames(): string[] {
-    return this.tabs().map((tab) => tab.s.unit()?.name ?? 'New unit');
+    return this.tabs().map((tab) => tab.s.unit()?.name ?? STRINGS.builder.newUnit);
   }
 
   private makeTab(from?: BuilderState): BuilderTab {
@@ -268,10 +268,7 @@ export class Builder {
     const team = this.savedTeams.teams()[index].team;
     const empty = this.tabs().length === 1 && !this.tab.s.unit();
     if ((empty ? 0 : this.tabs().length) + team.units.length > this.maxTabs) {
-      this.toast.show(
-        STRINGS.builder.importingThisTeamWould,
-        'error',
-      );
+      this.toast.show(STRINGS.builder.importingThisTeamWould, 'error');
       return;
     }
     const target = empty ? this.tab : this.addTab();
@@ -286,14 +283,14 @@ export class Builder {
 
   constructor() {
     this.start();
-    // the Builder stays alive behind the Events page (`KeepBuilder`): a monster chosen there arrives when it is shown again
+    // the Builder stays alive behind Events and Unit Search (`KeepBuilder`): what is chosen there arrives when it is shown again
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        if (this.ready()) this.useChosenMonster();
+        if (this.ready()) void this.useChosenUnit().then(() => this.useChosenMonster());
       });
   }
 
@@ -301,7 +298,7 @@ export class Builder {
     const [data, cards, enchantments, units, espers] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
-      this.staticData.get<Record<string, any>>('itemEnchants', true),
+      this.staticData.get<Record<string, any>>('itemEnchants'),
       this.staticData.get<Record<string, BuilderUnit>>('unitsWithPassives', true),
       this.staticData.get<any[]>('defaultBuilderEspers'),
     ]);
@@ -315,7 +312,9 @@ export class Builder {
     // the Global version: no Esper that only Japan has, and the older board of the others (`global` holds all its values)
     this.game.globalEspers = espers
       .filter((esper) => !esper.jpOnly)
-      .map((esper) => searchable(getEsperItem(esper.global ? { id: esper.id, name: esper.name, ...esper.global } : esper), units));
+      .map((esper) =>
+        searchable(getEsperItem(esper.global ? { id: esper.id, name: esper.name, ...esper.global } : esper), units),
+      );
     this.dataStorage.setData(this.game.data);
     this.runner.init(this.s.workerCount(), enchantments);
     if (this.inventory.status() === 'loading') await this.inventory.load();
@@ -327,15 +326,49 @@ export class Builder {
     this.ready.set(true);
     await this.sharing.loadFromFragment(() => this.addTab()?.sharing ?? null);
     this.active.set(0);
-    this.useChosenMonster();
+    await this.useChosenUnit();
+    await this.useChosenMonster();
   }
 
-  /** A monster chosen in the Events page arrives with the navigation: it becomes the enemy of the open tab. */
-  private useChosenMonster(): void {
-    const enemy = history.state?.enemy as (Enemy & { source: string; buffs?: EnemyBuffs }) | undefined;
-    if (!enemy) return;
-    // used once: coming back to this page of the history must not undo what was changed since
-    history.replaceState({ ...history.state, enemy: undefined }, '');
+  /** A unit chosen in Unit Search arrives in the link: the open tab builds it, or a new tab when that one has a unit. */
+  private async useChosenUnit(): Promise<void> {
+    const url = this.router.parseUrl(this.router.url);
+    const id = url.queryParams['unit'];
+    if (!id) return;
+    // used once, as the monster of Events
+    delete url.queryParams['unit'];
+    await this.router.navigateByUrl(url, { replaceUrl: true });
+    if (!this.s.units()[id]) {
+      this.toast.show(STRINGS.builder.unitNotFound, 'warn');
+      return;
+    }
+    const tab = this.tab.s.unit() ? this.addTab() : this.tab;
+    if (!tab) {
+      this.toast.show(STRINGS.builder.tooManyTabs, 'error');
+      return;
+    }
+    await tab.loader.choose(String(id));
+  }
+
+  /** A monster chosen in the Events page arrives in the link: it becomes the enemy of every tab. */
+  private async useChosenMonster(): Promise<void> {
+    const url = this.router.parseUrl(this.router.url);
+    const ref = url.queryParams['enemy'];
+    if (!ref) return;
+    // used once: a reload, or coming back to this page of the history, must not undo what was changed since
+    delete url.queryParams['enemy'];
+    await this.router.navigateByUrl(url, { replaceUrl: true });
+    let enemy;
+    try {
+      enemy = linkedMonster(await this.staticData.get<DungeonMonsters>('dungeonMonsters'), String(ref));
+    } catch {
+      this.toast.show(STRINGS.events.errorWhileLoadingMonsters, 'error');
+      return;
+    }
+    if (!enemy) {
+      this.toast.show(STRINGS.builder.enemyNotFound, 'warn');
+      return;
+    }
     // the wiki does not say which stats can be broken
     setEnemy(this.s, enemy, enemy.buffs ?? {}, enemy.source === 'wiki' || enemy.source === 'wikiResists');
     this.settingsTab.set('monster');
@@ -353,12 +386,18 @@ export class Builder {
         // old saves kept the ST Reflection Boost without the `all` level
         if (esper.esperStatsBonus && !esper.esperStatsBonus.all) esper.esperStatsBonus = { all: esper.esperStatsBonus };
       }
+      const ownedItems = owned.map((esper) => searchable(getEsperItem(esper), this.s.units()));
+      // set even when empty: a save without Espers means no Esper in an "owned only" build
+      this.game.ownedEsperIds = new Set(ownedItems.map((esper) => esper.id));
       if (owned.length) {
-        const ownedItems = owned.map((esper) => searchable(getEsperItem(esper), this.s.units()));
-        this.game.ownedEsperIds = new Set(ownedItems.map((esper) => esper.id));
         // the owned ones, with the progress of the user, and the default ones he does not have
-        const japanOnly = new Set(this.game.espers.map((e) => e.id).filter((id) => !this.game.globalEspers.some((e) => e.id === id)));
-        this.game.espers = [...ownedItems, ...this.game.espers.filter((esper) => !this.game.ownedEsperIds!.has(esper.id))];
+        const japanOnly = new Set(
+          this.game.espers.map((e) => e.id).filter((id) => !this.game.globalEspers.some((e) => e.id === id)),
+        );
+        this.game.espers = [
+          ...ownedItems,
+          ...this.game.espers.filter((esper) => !this.game.ownedEsperIds!.has(esper.id)),
+        ];
         this.game.globalEspers = [
           ...ownedItems.filter((esper) => !japanOnly.has(esper.id)),
           ...this.game.globalEspers.filter((esper) => !this.game.ownedEsperIds!.has(esper.id)),
@@ -375,9 +414,7 @@ export class Builder {
     if (!build.unit) return;
     if (this.runner.running()) {
       this.runner.stop();
-      this.s.message.set(
-        'The build calculation has been stopped. The best calculated result is displayed, but it may not be the overall best build.',
-      );
+      this.s.message.set(STRINGS.builder.calculationStopped);
       return;
     }
     this.s.message.set('');
@@ -406,15 +443,14 @@ export class Builder {
           espers,
           enemyStats: enemy(this.s),
           monsterAttackFormula: this.s.monsterAttackFormula(),
-          goalVariation: this.s.goalVariation(),
+          goalVariation: this.s.goalVariation() as GoalVariance,
           reduceOvercapStat: this.s.tryReduceOvercap() ? this.s.reduceOvercapStat() : null,
         },
         {
           onBetter: () => this.s.tick.update((n) => n + 1),
           onDone: () => this.s.tick.update((n) => n + 1),
-          onNoCombination: () =>
-            this.s.message.set('The build rules chosen are not compatible with available equipments'),
-          onConditionNotMet: () => this.s.message.set('The condition set in the goal are impossible to meet.'),
+          onNoCombination: () => this.s.message.set(STRINGS.builder.rulesNotCompatible),
+          onConditionNotMet: () => this.s.message.set(STRINGS.builder.conditionsImpossible),
           onWeaponsSwitched: () => this.toast.show(STRINGS.builder.weaponsHandsWereSwitched, 'success'),
           ...callbacks,
         },
@@ -422,7 +458,7 @@ export class Builder {
       );
     } catch (error) {
       this.runner.running.set(false);
-      this.s.message.set(`An error occured while trying to optimize: ${(error as Error).message}`);
+      this.s.message.set(STRINGS.builder.optimizeError((error as Error).message));
     }
   }
 
