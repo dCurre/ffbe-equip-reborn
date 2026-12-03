@@ -218,4 +218,11 @@ describe('unit search', () => {
     expect(back).toMatchObject({ searchText: 'rain', types: ['sword'], baseRarity: ['5'], series: ['10001'], roles: ['physicalTank'] });
     expect(stateFromHash('not base 64').criteria.elements.values).toEqual([]);
   });
+
+  it('keeps a Japanese search text in the URL, and reads the older Latin-1 links', () => {
+    const state = defaultState();
+    state.searchText = 'たまねぎ剣士';
+    expect(stateFromHash(stateToHash(state)).searchText).toBe('たまねぎ剣士');
+    expect(stateFromHash(window.btoa(JSON.stringify({ searchText: 'Pokémon' }))).searchText).toBe('Pokémon');
+  });
 });

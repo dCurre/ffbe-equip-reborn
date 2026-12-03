@@ -84,9 +84,8 @@ are up to date.
 - `src/core/`: the calculation core (formulas, stats, damage, optimizer), with no Angular in it.
 - `public/`: game data and images, copied into the build as they are. Paths are relative, so the site also
   works under a sub-path.
-- `tools/`: `generateUnitFiles.js` (the per-unit files), `mergeServers.js` (how the Global and Japan data became
-  `public/ALL`). The extraction scripts and the raw game data were removed
-  (they are in the history).
+- `tools/`: `generateUnitFiles.js` (the per-unit files). The extraction scripts, the script that merged the Global
+  and Japan data into `public/ALL` and the raw game data were removed (they are in the history).
 - `worker/`: the Cloudflare Worker.
 - Every push to `master` runs [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which
   builds the unit files and the site and publishes it to GitHub Pages.

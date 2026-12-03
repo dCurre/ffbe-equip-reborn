@@ -2,7 +2,6 @@
   flex: 0 1 300px;
 }
 
-
 .to-unit-search:hover,
 .to-unit-search:focus {
   color: var(--color-button-text);
@@ -63,4 +62,9 @@
   .enhancements {
     grid-template-columns: 1fr;
   }
+}
+
+/* the filters of the list, under the unit field */
+.line + .line.sub {
+  margin-top: 8px;
 }

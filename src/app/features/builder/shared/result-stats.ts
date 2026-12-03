@@ -4,7 +4,7 @@ import { calculateBuildValueWithFormula } from '../../../../core/builder/damage-
 import { calculateMonsterDamage } from '../../../../core/builder/damage/damage-monster';
 import { EnemyStats } from '../../../../core/builder/enemy-stats';
 import { calculateStatValue, getEquipmentStatBonus, getStatBonusCap } from '../../../../core/builder/stat-calculation';
-import { formulaByGoal } from './goal';
+import { formulaByGoal, goalQuickSelect } from './goal';
 import { STRINGS } from '../../../strings/en';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
@@ -33,7 +33,8 @@ export interface ExtraStat {
   key: string;
   label: string;
   title?: string;
-  value: number;
+  /** a number, or a number already written (the eHP, with the thousands separated) */
+  value: number | string;
   suffix: string;
   /** more than the game takes into account */
   over: boolean;
@@ -133,7 +134,9 @@ function mitigation(build: any, kind: 'physical' | 'magical'): number {
 /** The name of the skill when the goal is a single skill (its result is the one to show, not a damage per kind). */
 function singleSkillName(formula: any): string | null {
   if (!formula) return null;
-  if (formula.type === 'value' || formula.type === 'skill') return formula.name;
+  // a goal of the list (`value`) carries its id: show its name
+  if (formula.type === 'value') return goalQuickSelect.find(([id]) => id === formula.name)?.[1] ?? formula.name;
+  if (formula.type === 'skill') return formula.name;
   if (formula.type === 'condition' && formula.formula.type === 'skill') return formula.formula.name;
   if (formula.type === '*' && formula.value1.type === 'chainMultiplier') {
     const label =

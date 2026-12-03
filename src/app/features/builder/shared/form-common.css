@@ -39,3 +39,15 @@ input.short {
 .label {
   min-width: 90px;
 }
+
+/* a line without a label of its own starts under the fields (the label width + the gap of .line) */
+.line.sub {
+  padding-left: 100px;
+}
+
+/* on a phone the lines wrap, so there is no field column to line up with and the indent only takes room */
+@media (max-width: 600px) {
+  .line.sub {
+    padding-left: 0;
+  }
+}

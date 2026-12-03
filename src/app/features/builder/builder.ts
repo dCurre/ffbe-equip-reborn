@@ -62,7 +62,7 @@ function searchable(esper: any, units: Record<string, BuilderUnit>): any {
   return esper;
 }
 
-type SettingsTab = 'rules' | 'monster' | 'equipments';
+type SettingsTab = 'rules' | 'monster' | 'equipments' | 'challenge';
 
 /** One tab of the page: a unit being built. */
 interface BuilderTab {
@@ -159,30 +159,19 @@ export class Builder {
     return this.tab.challenge;
   }
 
-  /** Building a unit, or looking for the unit that passes a Parameter Challenge. */
-  protected readonly mode = signal<'build' | 'challenge'>('build');
-  protected readonly modes: TabItem<'build' | 'challenge'>[] = [
-    { key: 'build', title: STRINGS.builder.buildAUnit },
-    { key: 'challenge', title: STRINGS.builder.parameterChallenges },
-  ];
+  /** the heading of the unit card: the Parameter Challenges are a tab of the settings, not a page of their own */
 
   protected readonly helpOpen = signal(false);
   protected readonly loggedIn = computed(() => this.userData.loggedIn());
 
-  /** The settings of the build, in tabs (the challenge only has the equipments). */
+  /** The settings of the build, in tabs. */
   protected readonly settingsTab = signal<SettingsTab>('rules');
-  protected readonly settingsTabs = computed<TabItem<SettingsTab>[]>(() =>
-    this.mode() === 'build'
-      ? [
-          { key: 'rules', title: STRINGS.builder.buildRules },
-          { key: 'monster', title: STRINGS.builder.monster },
-          { key: 'equipments', title: STRINGS.builder.equipments },
-        ]
-      : [{ key: 'equipments', title: STRINGS.builder.equipments }],
-  );
-  protected readonly shownSettings = computed<SettingsTab>(() =>
-    this.mode() === 'build' ? this.settingsTab() : 'equipments',
-  );
+  protected readonly settingsTabs: TabItem<SettingsTab>[] = [
+    { key: 'rules', title: STRINGS.builder.buildRules },
+    { key: 'monster', title: STRINGS.builder.monster },
+    { key: 'equipments', title: STRINGS.builder.equipments },
+    { key: 'challenge', title: STRINGS.builder.parameterChallenges },
+  ];
 
   protected tabIcons(): string[] {
     return this.tabs().map((tab) => {
@@ -254,12 +243,23 @@ export class Builder {
     else void this.savedTeams.saveAs(name, data);
   }
 
-  /** Replaces the units of the builder with the ones of a saved team. */
+  /** Replaces the units of the builder with the ones of a saved team; the message offers to put the old ones back. */
   protected async loadTeam(index: number): Promise<void> {
+    const hadUnits = this.tabs().length > 1 || !!this.tab.s.unit();
+    const [before, current] = [this.tab.sharing.linkData(this.allSharing()), this.savedTeams.current()];
+    await this.replaceUnits(this.savedTeams.teams()[index].team);
+    this.savedTeams.current.set(index);
+    if (!hadUnits) return;
+    this.toast.show(STRINGS.savedTeams.teamLoaded, 'success', {
+      label: STRINGS.savedTeams.undo,
+      run: () => void this.replaceUnits(before).then(() => this.savedTeams.current.set(current)),
+    });
+  }
+
+  private async replaceUnits(team: any): Promise<void> {
     while (this.tabs().length > 1) this.closeTab(this.tabs().length - 1);
     this.active.set(0);
-    this.savedTeams.current.set(index);
-    await this.tab.sharing.loadData(this.savedTeams.teams()[index].team, () => this.addTab()?.sharing ?? null);
+    await this.tab.sharing.loadData(team, () => this.addTab()?.sharing ?? null);
     this.active.set(0);
   }
 
@@ -411,6 +411,8 @@ export class Builder {
   protected onBuildClick(): void {
     this.applyWorkers();
     const build = this.s.build();
+    // the Stop of the build bar is the one above the dimmed page: it stops a Parameter Challenge too
+    if (this.challenge.running()) return void this.challenge.find();
     if (!build.unit) return;
     if (this.runner.running()) {
       this.runner.stop();

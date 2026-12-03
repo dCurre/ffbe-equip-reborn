@@ -1,12 +1,18 @@
+/* a strip like the stats card: the button, the bar with its numbers, the cores */
 .build-bar {
   display: flex;
-  gap: 15px;
+  gap: 8px 16px;
   align-items: center;
   margin-bottom: 10px;
+  padding: 10px 14px;
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 .build-button {
-  min-width: 90px;
+  min-width: 100px;
+  min-height: 36px;
   font-weight: bold;
 }
 
@@ -17,21 +23,35 @@
   box-shadow: 0 0 5px 5px var(--color-running-glow);
 }
 
-/* as the old page: the percentage centered over the whole bar, green while it runs and sky blue when it is done */
+/* a thin bar (green while it runs, sky blue when it is done) with the builds tried and the percentage under it */
 .progress-column {
   flex: 1;
   min-width: 0;
+  --progress-compact-height: 14px;
 }
 
-.builds-tried {
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
   margin-top: 4px;
-  font-size: 0.9em;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the small uppercase labels of the stats card */
+.progress-meta small,
+.cores small {
+  font-size: 0.72em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-soft-text);
 }
 
 .cores {
   display: flex;
-  gap: 5px;
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
   font-weight: normal;
   white-space: nowrap;
 }
@@ -39,6 +59,22 @@
 .cores input {
   width: 60px;
   padding: 4px 8px;
+}
+
+/* on a phone: the button and the cores on one line, the bar under them */
+@media (max-width: 600px) {
+  .build-bar {
+    flex-wrap: wrap;
+  }
+
+  .cores {
+    margin-left: auto;
+  }
+
+  .progress-column {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 
 /* the slots two by two (right and left hand, head and body...), one per line in the detailed view */
@@ -133,13 +169,13 @@
   cursor: pointer;
 }
 
-/* the three links under the stats, spread on the line, with a line under them */
+/* the three actions of the build under the stats, as buttons of the same size, with a line under them */
 .view-switch {
+  --action-gap: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
+  gap: 8px;
   align-items: center;
-  justify-content: space-around;
   padding: 10px 0;
   margin-top: 10px;
   border-bottom: 1px solid var(--color-border);

@@ -1,7 +1,4 @@
-<app-panel>
-  <div panelHeading class="heading">
-    <span>{{ t.parameterChallenges }}</span>
-  </div>
+<app-panel [heading]="t.parameterChallenges">
   @if (available()) {
     <div class="challenge">
       <div class="line">

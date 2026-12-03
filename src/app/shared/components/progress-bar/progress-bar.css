@@ -11,7 +11,7 @@
 }
 
 .progress.compact {
-  height: 8px;
+  height: var(--progress-compact-height, 8px);
 }
 
 .progress-bar {

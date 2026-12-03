@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
-import { exclusiveUnitNames, Item } from '../../../game/helpers/item';
+import { ExclusiveBonus, exclusiveUnitNames, Item } from '../../../game/helpers/item';
+import { iconInfo } from '../../../shared/components/icon/icon-map';
 import { ItemUnits } from '../../../game/models/item-context.model';
 import { itemStats } from '../../../game/helpers/item-stats';
 import { sortedValue } from '../../../game/components/item-line/item-line';
@@ -34,7 +35,15 @@ export class ItemList {
       stats: itemStats(item['baseVersion'] ?? item)
         .map((stat) => stat.text)
         .join(''),
-      bonusFor: item['exclusiveBonus'] ? exclusiveUnitNames(item, this.units()) : '',
+      bonusFor: ((item['exclusiveBonuses'] ?? []) as ExclusiveBonus[])
+        .flatMap(({ units, bonus }) =>
+          units.length
+            ? exclusiveUnitNames(units, this.units())
+            : [bonus['exclusiveSex'], ...(bonus['exclusiveRoles'] ?? [])].filter(Boolean).map(
+                (name) => iconInfo(`restriction-${name}`)?.title ?? name,
+              ),
+        )
+        .join(', '),
     })),
   );
   protected readonly statName = computed(() => this.stat().toUpperCase());

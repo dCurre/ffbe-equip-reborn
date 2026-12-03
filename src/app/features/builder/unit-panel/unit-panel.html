@@ -8,13 +8,15 @@
       [value]="unitName()"
       (picked)="chooseUnitByName($event)"
     />
+    <a app-button small class="to-unit-search" routerLink="/unitSearch" [queryParams]="serverContext.linkParams()">
+      <app-icon name="search" /> {{ t.findInUnitSearch }}
+    </a>
+  </div>
+  <div class="line sub">
     <label class="nv-only">
       <input type="checkbox" [checked]="s.onlyNvUnits()" (change)="s.onlyNvUnits.set($any($event.target).checked)" />
       {{ t.onlyNvUnits }}
     </label>
-    <a app-button small class="to-unit-search" routerLink="/unitSearch" [queryParams]="serverContext.linkParams()">
-      <app-icon name="search" /> {{ t.findInUnitSearch }}
-    </a>
     @if (s.hasOwnedUnits()) {
       <label class="nv-only">
         <input
@@ -29,7 +31,11 @@
 } @else if (s.unit(); as unit) {
   <app-panel>
     <div panelHeading class="heading unit-heading">
-      <img class="unit-icon" [src]="'img/units/unit_icon_' + rarityPictureId(unit.id, unit.max_rarity) + '.png'" alt="" />
+      <img
+        class="unit-icon"
+        [src]="'img/units/unit_icon_' + rarityPictureId(unit.id, unit.max_rarity) + '.png'"
+        alt=""
+      />
       <span class="rarity" [title]="t.rarityOf(unit.max_rarity)">
         @if (unit.max_rarity === 'NV') {
           <app-icon [name]="unit.nvPlus ? 'crystal-NVPlus' : 'nv'" height="1em" />

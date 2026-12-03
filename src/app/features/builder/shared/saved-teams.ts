@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import type { Toast } from '../../../shared/services/toast';
+import type { Toast, ToastAction } from '../../../shared/services/toast';
 import type { UserData } from '../../../shared/services/user-data';
 import { STRINGS } from '../../../strings/en';
 
@@ -17,7 +17,7 @@ export class SavedTeams {
   readonly current = signal(-1);
   readonly title = computed(() => {
     const team = this.teams()[this.current()];
-    return team ? STRINGS.savedTeams.savedTeam(team.name) : STRINGS.savedTeams.newTeam;
+    return team ? team.name : STRINGS.savedTeams.newTeam;
   });
 
   private file: Record<string, unknown> = {};
@@ -54,18 +54,35 @@ export class SavedTeams {
     if (await this.write([...this.teams(), { name, team }])) this.current.set(this.teams().length - 1);
   }
 
+  /** Deletes a team at once; the message offers to put it back. */
   async remove(index: number): Promise<void> {
-    const current = this.current();
-    if (!(await this.write(this.teams().filter((_, i) => i !== index)))) return;
+    const [teams, current] = [this.teams(), this.current()];
+    const undo = { label: STRINGS.savedTeams.undo, run: () => void this.restore(teams, current) };
+    if (
+      !(await this.write(
+        this.teams().filter((_, i) => i !== index),
+        STRINGS.savedTeams.teamDeleted,
+        undo,
+      ))
+    )
+      return;
     if (current === index) this.current.set(-1);
     else if (current > index) this.current.set(current - 1);
   }
 
-  private async write(teams: readonly SavedTeam[]): Promise<boolean> {
+  private async restore(teams: readonly SavedTeam[], current: number): Promise<void> {
+    if (await this.write(teams)) this.current.set(current);
+  }
+
+  private async write(
+    teams: readonly SavedTeam[],
+    message: string = STRINGS.savedTeams.teamSaved,
+    action?: ToastAction,
+  ): Promise<boolean> {
     try {
       await this.userData.write('savedTeams', { ...this.file, teams });
       this.teams.set(teams);
-      this.toast.show(STRINGS.savedTeams.teamSaved, 'success');
+      this.toast.show(message, 'success', action);
       return true;
     } catch {
       this.toast.show(STRINGS.savedTeams.anErrorOccuredWhile2, 'error');

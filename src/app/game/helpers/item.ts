@@ -1,4 +1,4 @@
-import { isExclusiveUnit } from '../../../core/builder/item-conditions';
+import { hasItemRoles, isExclusiveUnit } from '../../../core/builder/item-conditions';
 import { accessList, typeListWithEsper, weaponList } from '../../../core/constants/item-types';
 import { ailmentList, baseStats, elementList } from '../../../core/constants/base-lists';
 import { itemStats } from './item-stats';
@@ -255,8 +255,7 @@ export function itemMatches(item: Item, query: ItemQuery): boolean {
 /** The exclusive unit, roles and sex of an item must fit the unit (an item without them fits every unit). */
 function unitCanUse(item: Item, unit: NonNullable<ItemQuery['unit']>): boolean {
   if (item['exclusiveUnits'] && !isExclusiveUnit(item['exclusiveUnits'], unit)) return false;
-  if (item['exclusiveRoles'] && !item['exclusiveRoles'].some((role: string) => unit.roles?.includes(role)))
-    return false;
+  if (!hasItemRoles(item, unit.roles)) return false;
   return !item['exclusiveSex'] || item['exclusiveSex'] === unit.sex;
 }
 
@@ -316,22 +315,22 @@ export function calculateValue(
   return Math.round(value);
 }
 
-/** Filters the items and computes the value to sort by. */
+/**
+ * Filters the items and computes the value to sort by, on copies: the items are shared by the pages, and a field
+ * written on one version of an item changes which version the Builder picks (`findBestItemVersion` counts the fields).
+ */
 export function filterItems(
   items: readonly Item[],
   query: ItemQuery,
   options: Parameters<typeof calculateValue>[2] = {},
 ): Item[] {
-  const result = items.filter((item) => itemMatches(item, query));
   const stat = query.stat ?? '';
-  for (const item of result) {
-    item.calculatedValue = calculateValue(item, stat, {
-      ...options,
-      ailments: query.ailments,
-      elements: query.elements,
-    });
-  }
-  return result;
+  return items
+    .filter((item) => itemMatches(item, query))
+    .map((item) => ({
+      ...item,
+      calculatedValue: calculateValue(item, stat, { ...options, ailments: query.ailments, elements: query.elements }),
+    }));
 }
 
 /**
@@ -368,27 +367,137 @@ export function exclusiveForbidAccess(item: Item, unitId: string, units: Units):
   if (item['exclusiveSex'] && unit.sex !== item['exclusiveSex']) return true;
   if (item['exclusiveUnits'] && !isExclusiveUnit(item['exclusiveUnits'], { id: unitId, variantOf: unit.variantOf }))
     return true;
-  return !!item['exclusiveRoles'] && !item['exclusiveRoles'].some((role: string) => unit.roles?.includes(role));
+  return !hasItemRoles(item, unit.roles);
 }
 
 /** The name as used in the picture class of an Esper (`img-esper-<name>`). */
 export const escapeName = (name: unknown): string => String(name).replace(/[+%&': ().]/g, '_');
 
-/** The names of the units an item is exclusive to, each once (the versions of a unit share it). */
-export function exclusiveUnitNames(item: Item, units: Readonly<Record<string, { name: string }>>): string {
-  return [...new Set((item['exclusiveUnits'] as string[]).map((id) => units[id]?.name ?? id))].join(', ');
+/** The names of the units, each once, with their Japan versions (`variantOf`, see `isExclusiveUnit`). */
+export function exclusiveUnitNames(
+  ids: readonly string[],
+  units: Readonly<Record<string, { name: string; variantOf?: string }>>,
+): string[] {
+  const variants = Object.keys(units).filter((id) => ids.includes(units[id].variantOf ?? ''));
+  return [...new Set([...ids, ...variants].map((id) => units[id]?.name ?? id))];
 }
 
-/** The versions of an item with a unit-exclusive bonus get their plain version and the fields the bonus changes, to show the bonus apart. */
-export function withExclusiveBonus(items: readonly Item[]): Item[] {
-  const plain = new Map(items.filter((item) => !item['exclusiveUnits']).map((item) => [item.id, item]));
-  return items.map((item) => {
-    const base = item['exclusiveUnits'] && plain.get(item.id);
-    if (!base) return item;
-    // shortcut: a changed field is shown whole (a list with one more resist shows them all), fine for the current data
-    const changed = Object.entries(item).filter(
-      ([key, value]) => key !== 'exclusiveUnits' && JSON.stringify(value) !== JSON.stringify(base[key]),
+/** One unit-exclusive bonus of an item: the fields it changes, and the units that get it (none: the roles in the bonus). */
+export interface ExclusiveBonus {
+  units: string[];
+  bonus: Item;
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+// the search text names the exclusive units: the Builder and the Inventory add it to the shared data of the page
+const NOT_A_BONUS = new Set(['exclusiveUnits', 'searchString', 'allRoles']);
+
+/**
+ * The versions of an item with a unit-exclusive bonus get their plain version and every bonus of the item
+ * (`exclusiveBonuses`), each with its units, to show them apart. Versions with the same bonus are one, with all
+ * their units. Left out: an empty unit list (nobody gets it) and a version that only adds up smaller bonuses (Onion
+ * Sword: the bonus of the Onion Knight plus the FFIII one, whose unit list in the data is the whole FFIII one).
+ * A unit list that all have a role bonus of the item shows its total (`unitData`: every Warrior of Light is a
+ * physical tank, so their Sword of Light bonus is DEF+1000).
+ */
+export function withExclusiveBonus(
+  items: readonly Item[],
+  unitData: Readonly<Record<string, { roles?: readonly (string | null)[] }>> = {},
+): Item[] {
+  const plains = new Map<string, Item[]>();
+  const exclusives = new Map<string, Item[]>();
+  for (const item of items) {
+    const map = item['exclusiveUnits'] ? exclusives : plains;
+    map.set(item.id, [...(map.get(item.id) ?? []), item]);
+  }
+  // an item for some units only (Orange Jakkesaet: FFBE units): its widest version, holding the others, is the plain one
+  for (const [id, list] of exclusives) {
+    if (plains.has(id) || list.length < 2) continue;
+    const widest = list.reduce((a, b) => (b['exclusiveUnits'].length > a['exclusiveUnits'].length ? b : a));
+    if (!list.every((item) => item['exclusiveUnits'].every((unit: string) => widest['exclusiveUnits'].includes(unit))))
+      continue;
+    plains.set(id, [widest]);
+    exclusives.set(
+      id,
+      list.filter((item) => item !== widest),
     );
-    return { ...item, baseVersion: base, exclusiveBonus: { type: item.type, ...Object.fromEntries(changed) } };
+  }
+  // a version for some roles is a bonus over the version for all, when there is one (Lord of Light's Helmet)
+  const withRoles = new Set<string>();
+  for (const [id, list] of plains) {
+    const forAll = list.filter((item) => !item['exclusiveRoles']);
+    if (!forAll.length || forAll.length === list.length) continue;
+    withRoles.add(id);
+    plains.set(id, forAll);
+    exclusives.set(id, [...list.filter((item) => item['exclusiveRoles']), ...(exclusives.get(id) ?? [])]);
+  }
+  // a number shows what it adds (ATK 20% over a plain 10%: +10%)
+  // shortcut: another changed field is shown whole (a list with one more resist shows them all), fine for the current data
+  const changes = (item: Item, base: Item): Item =>
+    ({
+      type: item.type,
+      ...Object.fromEntries(
+        Object.entries(item)
+          .filter(([key, value]) => !NOT_A_BONUS.has(key) && !same(value, base[key]))
+          .map(([key, value]) =>
+            typeof value === 'number' && typeof base[key] === 'number' ? [key, value - base[key]] : [key, value],
+          ),
+      ),
+    }) as Item;
+  const size = (bonus: Item): number => Object.keys(bonus).length;
+  const distance = (a: Item, b: Item): number =>
+    [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !NOT_A_BONUS.has(key) && !same(a[key], b[key]))
+      .length;
+  // the plain version it differs least from (Aya's dress with a gun: the plain one with a gun)
+  const baseOf = (item: Item): Item | undefined =>
+    (plains.get(item.id) ?? []).reduce<Item | undefined>(
+      (best, plain) => (!best || distance(item, plain) < distance(item, best) ? plain : best),
+      undefined,
+    );
+  const bonusesById = new Map<string, ExclusiveBonus[]>();
+  const bonusesOf = (id: string): ExclusiveBonus[] => {
+    if (bonusesById.has(id)) return bonusesById.get(id)!;
+    const all: ExclusiveBonus[] = [];
+    const list = exclusives.get(id) ?? [];
+    // what a unit list gets: its version with the most roles they all have, its own bonus plus the role bonuses
+    const totals = new Map<string, Item>();
+    for (const item of list) {
+      const ids: string[] = item['exclusiveUnits'] ?? [];
+      if (!withRoles.has(id) || !ids.length || !item['exclusiveRoles']) continue;
+      if (!ids.every((unit) => hasItemRoles(item, unitData[unit]?.roles))) continue;
+      const kept = totals.get(JSON.stringify(ids));
+      if (!kept || item['exclusiveRoles'].length > kept['exclusiveRoles'].length) totals.set(JSON.stringify(ids), item);
+    }
+    for (const item of list) {
+      const base = baseOf(item);
+      const units: string[] = item['exclusiveUnits'] ?? []; // none: a bonus for roles, kept in the bonus
+      const total = totals.get(JSON.stringify(units));
+      // else only sums, of the bonuses of each role (allRoles) or of a unit and a role bonus, each shown apart
+      const sum = item['allRoles'] || (withRoles.has(id) && units.length && item['exclusiveRoles']);
+      if (!base || (total ? item !== total : sum) || (item['exclusiveUnits'] && !units.length)) continue;
+      const bonus = changes(item, base);
+      if (size(bonus) === 1) continue; // only its type: nothing more than the plain version
+      const kept = all.find((other) => same(other.bonus, bonus));
+      if (kept) kept.units = [...new Set([...kept.units, ...units])];
+      else all.push({ units: [...new Set(units)], bonus });
+    }
+    const bonuses = all.filter(
+      (one) =>
+        !Object.entries(one.bonus).every(([key, value]) =>
+          all.some((other) => size(other.bonus) < size(one.bonus) && same(other.bonus[key], value)),
+        ),
+    );
+    bonusesById.set(id, bonuses);
+    return bonuses;
+  };
+  return items.map((item) => {
+    // the version for all shows the bonuses of the roles itself (Runda's Shield has no version for units)
+    const base = item['exclusiveUnits']
+      ? baseOf(item)
+      : withRoles.has(item.id) && !item['exclusiveRoles']
+        ? item
+        : undefined;
+    if (!base) return item;
+    return { ...item, baseVersion: base, exclusiveBonuses: bonusesOf(item.id) };
   });
 }

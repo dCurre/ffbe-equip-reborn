@@ -1,7 +1,8 @@
 /* the heading of the card: the tabs on its color, the active one has the color of the body under it */
+/* columns of the same width, so the tabs of every row line up whatever the name */
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 4px;
   padding: 10px 15px 0;
   background-color: var(--color-panel-heading);
@@ -10,6 +11,7 @@
 
 .tab {
   display: flex;
+  min-width: 0;
   margin-bottom: -1px;
   border: 1px solid transparent;
   border-bottom: 0;
@@ -30,9 +32,21 @@
   display: inline-flex;
   gap: 8px;
   align-items: center;
+  text-align: left;
+}
+
+.tab .select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the whole name, on two lines when it is long */
+.name {
+  overflow-wrap: anywhere;
 }
 
 .unit-icon {
+  flex-shrink: 0;
   height: 28px;
 }
 
@@ -55,5 +69,6 @@
 }
 
 .tabs .add {
+  justify-self: start;
   color: var(--color-accent);
 }

@@ -52,8 +52,6 @@ export class BuildResult extends StatePanel {
   readonly runner = input.required<OptimizerRunner>();
   readonly game = input.required<GameData>();
   readonly ready = input.required<boolean>();
-  /** the Parameter Challenges search for the units: its own button starts the build */
-  readonly challenge = input(false);
   readonly build = output<void>();
   readonly workers = output<string>();
   readonly help = output<void>();
