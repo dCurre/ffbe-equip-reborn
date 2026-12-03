@@ -1,95 +1,103 @@
-<app-panel>
+<app-panel [foldLabel]="t.savedTeamsList" [(open)]="listOpen">
   <div panelHeading class="heading">
-    <span>{{ teams().title() }}</span>
-    <span class="buttons">
-      @if (hasUnits()) {
+    @if (naming()) {
+      <form class="name-form" (submit)="$event.preventDefault(); confirmName()">
+        <input
+          #nameField
+          type="text"
+          [placeholder]="t.teamName"
+          [attr.aria-label]="t.teamName"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+          (keydown.escape)="naming.set(false)"
+        />
+        <button app-button variant="flat" type="submit" [title]="t.save" [attr.aria-label]="t.save">
+          <app-icon name="check" />
+        </button>
         <button
           app-button
           variant="flat"
           type="button"
-          [title]="t.save"
-          [attr.aria-label]="t.save"
-          (click)="saveClicked()"
-        >
-          <app-icon name="save" />
-        </button>
-      }
-      @if (teams().current() >= 0) {
-        <button
-          app-button
-          variant="flat"
-          type="button"
-          [title]="t.saveAs"
-          [attr.aria-label]="t.saveAs2"
-          (click)="nameOpen.set(true)"
-        >
-          <app-icon name="add-box" />
-        </button>
-      }
-      <button
-        app-button
-        variant="flat"
-        type="button"
-        [title]="t.showSavedTeamsList"
-        [attr.aria-label]="t.savedTeamsList"
-        (click)="showList()"
-      >
-        <app-icon name="list" />
-      </button>
-    </span>
-  </div>
-</app-panel>
-
-<app-modal [heading]="t.savedTeams" [wide]="true" [(open)]="listOpen">
-  @for (entry of entries(); track entry.index) {
-    <div class="team">
-      <div>
-        <div class="name">{{ entry.saved.name }}</div>
-        <div class="units">
-          @for (unit of entry.saved.team.units; track $index) {
-            <img class="unit" [src]="'img/units/unit_icon_' + pictureId(unit.id) + '.png'" alt="" />
-          }
-        </div>
-      </div>
-      <div class="actions">
-        <button app-button type="button" [title]="t.addThisTeamTo" (click)="importClicked(entry.index)">
-          {{ t.import }}
-        </button>
-        <button app-button type="button" [title]="t.loadThisTeamTo" (click)="loadClicked(entry.index)">
-          {{ t.load }}
-        </button>
-        <button
-          app-button
-          type="button"
-          [title]="t.deleteThisTeam"
-          [attr.aria-label]="t.deleteThisTeam"
-          (click)="deleteClicked(entry.index)"
+          [title]="t.cancel"
+          [attr.aria-label]="t.cancel"
+          (click)="naming.set(false)"
         >
           <app-icon name="remove" />
         </button>
-      </div>
-    </div>
-  } @empty {
-    <p>{{ t.noSavedTeamYet }}</p>
-  }
-</app-modal>
-
-<app-modal [heading]="t.saveTeamAs" [confirmLabel]="t.save" [(open)]="nameOpen" (confirmed)="confirmName()">
-  <app-input-group [label]="t.buildName">
-    <input type="text" [value]="name()" (input)="name.set($any($event.target).value)" (keydown.enter)="confirmName()" />
-  </app-input-group>
-</app-modal>
-
-<app-modal [heading]="t.loadSavedTeam" [confirmLabel]="t.load" [(open)]="loadOpen" (confirmed)="confirmLoad()">
-  <p>{{ t.loadingThisTeamWill }}</p>
-</app-modal>
-
-<app-modal
-  [heading]="t.deleteTeam"
-  [confirmLabel]="t.delete"
-  [danger]="true"
-  [(open)]="deleteOpen"
-  (confirmed)="confirmDelete()"
->
-  <p>{{ t.areYouSureTo }}</p>
-</app-modal>
+      </form>
+    } @else {
+      <span class="current">{{ teams().title() }}</span>
+      <span class="buttons">
+        @if (hasUnits()) {
+          <button
+            app-button
+            variant="flat"
+            type="button"
+            [title]="t.save"
+            [attr.aria-label]="t.save"
+            (click)="saveClicked()"
+          >
+            <app-icon name="save" />
+          </button>
+        }
+        @if (teams().current() >= 0) {
+          <button
+            app-button
+            variant="flat"
+            type="button"
+            [title]="t.saveAs"
+            [attr.aria-label]="t.saveAs"
+            (click)="startNaming()"
+          >
+            <app-icon name="add-box" />
+          </button>
+        }
+      </span>
+    }
+  </div>
+  <ul class="list">
+    @for (entry of entries(); track entry.index) {
+      <li class="team" [class.selected]="entry.index === teams().current()">
+        <button
+          app-button
+          variant="flat"
+          type="button"
+          class="load"
+          [title]="t.loadThisTeamTo"
+          (click)="load(entry.index)"
+        >
+          <span class="name">{{ entry.saved.name }}</span>
+          <span class="units">
+            @for (unit of entry.saved.team.units; track $index) {
+              <img class="unit" [src]="'img/units/unit_icon_' + pictureId(unit.id) + '.png'" alt="" />
+            }
+          </span>
+        </button>
+        <button
+          app-button
+          variant="flat"
+          type="button"
+          class="action"
+          [title]="t.addThisTeamTo"
+          [attr.aria-label]="t.addThisTeamTo"
+          (click)="importClicked(entry.index)"
+        >
+          <app-icon name="add" />
+        </button>
+        <button
+          app-button
+          variant="flat"
+          type="button"
+          class="action delete"
+          [title]="t.deleteThisTeam"
+          [attr.aria-label]="t.deleteThisTeam"
+          (click)="teams().remove(entry.index)"
+        >
+          <app-icon name="delete" />
+        </button>
+      </li>
+    } @empty {
+      <li class="empty">{{ t.noSavedTeamYet }}</li>
+    }
+  </ul>
+</app-panel>

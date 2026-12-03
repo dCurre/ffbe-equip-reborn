@@ -23,10 +23,29 @@ describe('StaticData', () => {
     expect(fetchSpy).toHaveBeenCalledWith('ALL/units.json');
   });
 
-  it('asks for the localized variant from the URL', async () => {
+  it('lays the translations of the language of the URL over the English data', async () => {
+    fetchSpy.mockImplementation(async (url: string) =>
+      url === 'ALL/data.json'
+        ? new Response('[{"id":"1","name":"Avenger","atk":54}]')
+        : new Response('{"names":{"1":"Vengeur"},"texts":{}}'),
+    );
     await TestBed.inject(Router).navigateByUrl('/x?l=fr');
-    await TestBed.inject(StaticData).get('data', true);
+    const data = TestBed.inject(StaticData);
+    expect(await data.get('data', true)).toEqual([{ id: '1', name: 'Vengeur', atk: 54, wikiEntry: 'Avenger' }]);
     expect(fetchSpy).toHaveBeenCalledWith('ALL/data_fr.json');
+    // the English data stays as it was, for the pages that ask for it
+    expect(await data.get('data')).toEqual([{ id: '1', name: 'Avenger', atk: 54 }]);
+  });
+
+  it('gives the units of both unit files the names of units_<lang>', async () => {
+    fetchSpy.mockImplementation(async (url: string) =>
+      url.endsWith('_de.json') ? new Response('{"7":{"name":"Regen"}}') : new Response('{"7":{"name":"Rain"}}'),
+    );
+    await TestBed.inject(Router).navigateByUrl('/x?l=de');
+    const data = TestBed.inject(StaticData);
+    expect(await data.get('unitsWithPassives', true)).toEqual({ 7: { name: 'Regen', wikiEntry: 'Rain' } });
+    expect(fetchSpy).toHaveBeenCalledWith('ALL/units_de.json');
+    expect(fetchSpy).not.toHaveBeenCalledWith('ALL/unitsWithPassives_de.json');
   });
 
   it('tells with a toast the download that is slow, and only that one', async () => {

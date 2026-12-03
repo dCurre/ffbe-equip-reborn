@@ -1,3 +1,10 @@
 @for (message of toast.messages(); track message.id) {
-  <p role="status" [class]="message.kind">{{ message.text }}</p>
+  <p role="status" [class]="message.kind">
+    {{ message.text }}
+    @if (message.action; as action) {
+      <button app-button variant="flat" type="button" class="action" (click)="toast.run(message)">
+        {{ action.label }}
+      </button>
+    }
+  </p>
 }

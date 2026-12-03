@@ -7,36 +7,113 @@
 }
 
 .buttons,
-.actions {
+.name-form {
   display: flex;
   gap: 4px;
+  align-items: center;
+}
+
+.name-form {
+  flex: 1;
+}
+
+.name-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* bare icons, as the old bar */
+.buttons button,
+.name-form button {
+  padding: 6px 10px;
+}
+
+.current {
+  font-weight: bold;
+}
+
+.list {
+  /* four teams (12 padding + 40 icons + 1 border), then it scrolls */
+  max-height: calc(4 * 53px);
+  margin: -15px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
 }
 
 .team {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 4px;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
+  padding-right: 8px;
   border-bottom: 1px solid var(--color-border);
 }
 
+.team:last-child {
+  border-bottom: 0;
+}
+
+.team:hover {
+  background-color: var(--color-panel-heading);
+}
+
+/* the team open in the builder */
+.team.selected {
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+
+.load {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 12px;
+  text-align: left;
+}
+
 .name {
+  flex: 0 0 9em;
+  overflow: hidden;
   font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .units {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .unit {
-  height: 38px;
+  height: 40px;
 }
 
-/* bare icons, as the old bar */
-.buttons button {
-  padding: 6px 10px;
+/* the actions stay quiet until the pointer or the keyboard reaches them */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--color-soft-text);
+  border-radius: var(--radius);
+}
+
+.action:hover,
+.action:focus-visible {
+  color: var(--color-text);
+  background-color: var(--color-button-hover-background);
+}
+
+.action.delete:hover,
+.action.delete:focus-visible {
+  color: var(--color-danger);
+}
+
+.empty {
+  padding: 12px;
+  color: var(--color-soft-text);
 }

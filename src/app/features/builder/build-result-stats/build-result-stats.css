@@ -1,68 +1,175 @@
-/* as the old page: no box, the stats in two columns (name, value, bonus), the goal stat in bold */
+/* the value of the goal on top, then two columns divided by a line: the base stats with their bonus, the other values in groups */
 .result-stats {
-  padding: 5px 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 5px;
 }
 
-.totals {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  gap: 2px 70px;
-  justify-content: center;
-}
-
-.total {
-  display: grid;
-  grid-template-columns: 110px 80px 80px;
-  align-items: baseline;
-}
-
-.stat-name {
-  font-weight: bold;
-  white-space: nowrap;
-  color: var(--color-link);
+/* the value of the goal: its name and the chosen variance big on the left, min / avg / max on the right */
+.goal-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 14px;
 }
 
 .goal-label {
-  font-weight: bold;
+  display: block;
+  color: var(--color-soft-text);
 }
 
+.goal-value {
+  font-size: 1.7em;
+  font-variant-numeric: tabular-nums;
+}
+
+.variance {
+  display: flex;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-soft-text);
+}
+
+.variance span {
+  text-align: center;
+}
+
+.variance small {
+  display: block;
+  font-size: 0.72em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.variance .chosen {
+  color: var(--color-text);
+}
+
+/* the other kinds of damage under the goal: smaller */
+.goal-line.secondary {
+  font-size: 0.9em;
+}
+
+.goal-line.secondary .goal-value {
+  font-size: 1.2em;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+
+.column {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.column + .column {
+  border-left: 1px solid var(--color-border);
+}
+
+/* on a phone the other values go under the base stats */
+@media (max-width: 600px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .column + .column {
+    padding-top: 8px;
+    margin-top: 8px;
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+}
+
+.column-head,
+.total {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.column-head {
+  font-size: 0.75em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-soft-text);
+}
+
+.column-head span:not(:first-child),
 .stat-value {
   text-align: right;
 }
 
+.column-head span:last-child,
 .bonus {
+  min-width: 92px;
+}
+
+.total.extra {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.stat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-soft-text);
+}
+
+.bonus {
+  font-size: 0.88em;
   text-align: right;
-  opacity: 0.7;
+  white-space: nowrap;
+  color: var(--color-soft-text);
 }
 
-.bonus.over {
-  color: var(--color-danger);
+/* the stats the goal is made of: blue, on a light band */
+.total.involved {
+  margin: 0 -6px;
+  padding: 0 6px;
+  background-color: color-mix(in srgb, var(--color-link) 12%, transparent);
+  border-radius: 3px;
 }
 
+.total.involved .stat-name,
 .total.involved .stat-value {
   font-weight: bold;
+  color: var(--color-link);
 }
 
 .over {
   color: var(--color-danger);
 }
 
-.result-line {
-  margin: 8px 0 0;
-}
-
-.result-line.secondary {
-  opacity: 0.7;
-}
-
 .resists-line {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.tiles {
   display: flex;
   flex-wrap: wrap;
-  margin: 8px 0 0;
 }
 
-/* the value of the chosen variance (min, avg or max), as the old page */
-.goal {
-  font-weight: bold;
-  font-size: 1.2em;
+.group-label {
+  font-size: 0.8em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-soft-text);
+}
+
+/* a resist at 0 weighs less than one the build has */
+.zero {
+  opacity: 0.35;
 }

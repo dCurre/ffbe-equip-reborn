@@ -14,8 +14,8 @@ Open tasks only (delete done items). Facts go in the `ffbe-data-sources` referen
 - Worker is on `api.ffbeequipreborn.com`; old shared links are read from the previous one (`OLD_LINK_STORE_URL`) on first use: keep it running, or export its KV first.
 
 ## Bugs and technical debt
+- **Vision cards with two weapon bonuses:** the owner sees a stat counted twice by the Builder on such a card; a unit dual wielding both types also misses the sum (`shortcut:` in `vision-cards.ts`; 10 cards, e.g. Happy Anniversary! 5 Years with FFBE sword + gun).
 - `index.html` CSP allows `api.github.com`, no use found in `src/app`.
-- **Optimizer golden fails (found 2026-12-02, already before removing "Force use of TMR"):** `test.optimizerGolden.js` 3/3 give other builds (higher avg); find the change or run `test:golden:update` if intended.
 - **Merged GL + JP data** (`public/ALL`; see `references/site-data.md`): JP users' saves (`*_JP.json`) are not read (merge into GL); old links and builds with `server=JP` or JP ids; items of both servers keep GL access; wiki links of JP-only items and of unit Madam may not exist; `ServerContext.server` is always `GL` (Drive file names), could be simplified.
 - **Japanese names:** 1209 items and 49 vision cards, no English source chosen.
 - **GL / JP switch in the Builder (postponed by owner):** `GL | JP` button before the Brave Shift one, loads the `variantOf` counterpart.
@@ -43,10 +43,10 @@ Open tasks only (delete done items). Facts go in the `ffbe-data-sources` referen
 - **Duplicated code** not reviewed: `esper-header.css`/`styles.css`, `unit-card.css`, `unit-card.html`.
 - **Differences from old Builder:** multicast skill selects without icons, "+ options" icon and centered "Imbue(s)" label of unit panel, lighter pot colors on dark, blue inactive tab text, placeholder monster icon. Compare other pages when touched.
 - **Encyclopedia (open):** picked item not in the URL; target-unit panel stays in Stats.
-- **Save import wiki page:** "a full save replaces everything" updated in `.cache/wiki`, not published to the wiki yet.
+- **Builder Parameter challenges:** Stop during a long challenge not checked.
 - **Unit Search performance (to do):** draw 5 results at a time, not 20 (`PAGE_SIZE`; `showMoreOnScroll` must observe again after each page).
 - **Builder redesign (A3i6) rejected (2026-12-02):** the owner found it more confusing than master, also after a UX review; the Builder files went back to commit `75b35c61d` (the master layout, keeping JP items, Unit Search → Builder and the shared enemy). The two redesign commits stay in the history (`9b80031b4`, `1cba9f7a2`): ask what was disliked before a new design.
-- **Builder:** Parameter challenges lack dimmed page; throttle "Builds tried"; stop notice should be `info`; Brave Shift per-form buffs are shared by both forms; algorithm tries far fewer builds than old page (compare pool and type combinations).
+- **Builder:** throttle "Builds tried"; stop notice should be `info`; Brave Shift per-form buffs are shared by both forms; algorithm tries far fewer builds than old page (compare pool and type combinations).
 - **Optimizer review** (`buildOptimizer`, `typeCombinationGenerator`, `itemPool`, `optimizerWebWorker`, `formula`):
   - 15 `NaN` across 5 skills (e.g. 1380140): physical damage uses `mpCoef` without `coef`.
   - Delayed-damage skills (Covering Fire, Missile Shelter, Spiteful Blade): wiki Physical, data `None`. Verify weapon / final variance on Fixed attacks.

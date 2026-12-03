@@ -704,7 +704,8 @@ export function stateToHash(state: UnitSearchState): string {
   if (state.maxRarity.length) saved['maxRarity'] = state.maxRarity;
   if (state.skillFilter.chainFamily !== 'none') saved['skillFilter'] = state.skillFilter;
   if (state.fullyDisplayedUnits.length) saved['fullyDisplayedUnits'] = state.fullyDisplayedUnits;
-  return Object.keys(saved).length ? window.btoa(JSON.stringify(saved)) : '';
+  // UTF-8 first: btoa takes only Latin-1 (a Japanese search text threw)
+  return Object.keys(saved).length ? window.btoa(unescape(encodeURIComponent(JSON.stringify(saved)))) : '';
 }
 
 export function stateFromHash(hash: string): UnitSearchState {
@@ -713,7 +714,12 @@ export function stateFromHash(hash: string): UnitSearchState {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let saved: any;
   try {
-    saved = JSON.parse(window.atob(hash));
+    const text = window.atob(hash);
+    try {
+      saved = JSON.parse(decodeURIComponent(escape(text)));
+    } catch {
+      saved = JSON.parse(text); // older links: Latin-1 text without the UTF-8 step
+    }
   } catch {
     return state;
   }

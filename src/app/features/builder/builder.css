@@ -28,12 +28,8 @@
   order: 2;
 }
 
-/* the unit line and the goal under it, one below the other (no heading: the tabs are the heading of the card) */
-.choose-goal ::ng-deep .heading {
-  display: none;
-}
-
-.choose-goal {
+/* the unit line and the goal under it, one below the other */
+.choose-goal ::ng-deep > .body {
   display: flex;
   flex-direction: column;
   gap: 8px;

@@ -8,12 +8,13 @@
         role="tab"
         [attr.aria-selected]="i === active()"
         [disabled]="disabled()"
+        class="select"
         (click)="active.set(i)"
       >
         @if (icons()[i]) {
           <img class="unit-icon" [src]="icons()[i]" alt="" />
         }
-        {{ name }}
+        <span class="name">{{ name }}</span>
       </button>
       @if (names().length > 1) {
         <button

@@ -63,8 +63,8 @@
   --banner-picture: url('../../public/img/banner/banner_blank.png');
 
   /* the colours of the single parts of the site */
-  --color-pinned: limegreen;
-  --color-enhanced-slot-text: brown;
+  --color-pinned: #2f8a2f;
+  --color-enhanced-slot-text: #a0401c;
   --color-running-glow: #fff;
   --color-danger-solid-background: #c9302c;
   --color-count-badge-missing: indianred;

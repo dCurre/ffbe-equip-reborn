@@ -530,7 +530,7 @@ export class UnitSearch {
     const [data, cards, units, searchUnits, released] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
-      this.staticData.get<Record<string, SkillUnit>>('unitsWithSkill'),
+      this.staticData.get<Record<string, SkillUnit>>('unitsWithSkill', true),
       this.staticData.get<SearchUnit[]>('unitSearch'),
       this.staticData.get<Record<string, unknown>>('releasedUnits'),
     ]);

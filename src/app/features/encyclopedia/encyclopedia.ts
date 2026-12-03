@@ -36,7 +36,7 @@ import type { UnitData } from '../../game/models/unit.model';
 import { ItemList } from './item-list/item-list';
 import { ItemDetail } from './item-detail/item-detail';
 import { SplitView } from '../../shared/components/split-view/split-view';
-import { cardsAsItems, VisionCard } from '../../game/helpers/vision-cards';
+import { cardsAsItems, VisionCard, withCardBonuses } from '../../game/helpers/vision-cards';
 import { PageContent } from '../../layout/page-content/page-content';
 import { escapeClearsSearch, SearchBox } from '../../shared/components/search-box/search-box';
 import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
@@ -198,7 +198,7 @@ export class Encyclopedia {
   );
   protected readonly typeChoices: Choice[] = typeList.map((value) => ({
     value,
-    tooltip: (typeListLiterals as Record<string, string>)[value],
+    tooltip: (typeListLiterals as Record<string, string>)[value] ?? STRINGS.inventory.visionCards,
   }));
   protected readonly elementChoices: Choice[] = [...elementList, 'noElement'].map((value) => ({
     value,
@@ -385,10 +385,11 @@ export class Encyclopedia {
   /** the item of the detail: the one picked, else the first of the list */
   protected readonly selected = computed(() => {
     const picked = this.picked();
-    return picked && this.results().includes(picked) ? picked : this.visible()[0];
+    // by id: the list is made of new copies each time it changes (filterItems)
+    return (picked && this.results().find((item) => item.id === picked.id)) ?? this.visible()[0];
   });
   /** an item was picked: where there is room for one of the two only, the detail takes the place of the list */
-  protected readonly opened = computed(() => !!this.picked() && this.selected() === this.picked());
+  protected readonly opened = computed(() => !!this.picked() && this.selected()?.id === this.picked()!.id);
 
   protected readonly loggedIn = computed(() => this.inventory.status() === 'loaded');
   protected readonly dimmedStats = computed(() => {
@@ -499,9 +500,7 @@ export class Encyclopedia {
     afterRenderEffect(() => {
       const state = this.saved();
       if (!this.ready()) return;
-      const hash = Object.keys(state).length
-        ? window.btoa(decodeURIComponent(encodeURIComponent(JSON.stringify(state))))
-        : '';
+      const hash = Object.keys(state).length ? window.btoa(unescape(encodeURIComponent(JSON.stringify(state)))) : '';
       this.location.replaceState(this.location.path(false) + (hash ? `#${hash}` : ''));
     });
     // the end of the list in view: draw more rows
@@ -538,7 +537,7 @@ export class Encyclopedia {
       this.staticData.get<Record<string, UnitData>>('units', true),
       this.staticData.get<Record<string, { effects: string }>>('itemEnchants'),
     ]);
-    const items = [...withExclusiveBonus(data), ...cardsAsItems(cards)];
+    const items = [...withExclusiveBonus(data, units), ...withCardBonuses(cardsAsItems(cards))];
     for (const item of items) item.searchString = buildSearchString(item, units);
     this.items.set(items);
     this.units.set(units);

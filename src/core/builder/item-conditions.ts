@@ -9,6 +9,18 @@ export function isExclusiveUnit(ids: readonly string[], unit: { id: string; vari
   return ids.includes(unit.id) || (!!unit.variantOf && ids.includes(unit.variantOf));
 }
 
+/**
+ * Has the unit the roles of an item? One of them is enough; all of them for a version with the bonuses of two roles
+ * (`allRoles`: Lord of Light's Helmet for a physical and magical attacker).
+ */
+export function hasItemRoles(
+  item: { exclusiveRoles?: readonly string[]; allRoles?: boolean; [field: string]: any },
+  roles: readonly (string | null)[] = [],
+): boolean {
+  const has = (role: string) => roles.includes(role);
+  return !item.exclusiveRoles || (item.allRoles ? item.exclusiveRoles.every(has) : item.exclusiveRoles.some(has));
+}
+
 /** What the exclusive items ask of a unit. */
 interface ExclusiveFields {
   id: string;
@@ -22,7 +34,7 @@ export function isApplicable(item: BuildItem, unit: ExclusiveFields) {
   if (item.exclusiveSex && item.exclusiveSex != unit.sex) {
     return false;
   }
-  if (item.exclusiveRoles && !item.exclusiveRoles.some((role: string) => unit.roles!.includes(role))) {
+  if (!hasItemRoles(item, unit.roles)) {
     return false;
   }
   if (item.exclusiveUnits && !isExclusiveUnit(item.exclusiveUnits, unit)) {
@@ -122,7 +134,7 @@ function countVersionConditions(item: BuildItem): number {
   let count = item.equipedConditions ? item.equipedConditions.length : 0;
   if (item.exclusiveUnits) count++;
   if (item.exclusiveSex) count++;
-  if (item.exclusiveRoles) count++;
+  if (item.exclusiveRoles) count += item.allRoles ? item.exclusiveRoles.length : 1;
   return count;
 }
 

@@ -19,3 +19,8 @@ p {
 .error {
   background-color: var(--color-toast-error);
 }
+.action {
+  margin-left: 12px;
+  font-weight: bold;
+  text-decoration: underline;
+}

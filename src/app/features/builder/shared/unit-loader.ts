@@ -44,6 +44,8 @@ export class UnitLoader {
     if (!data) return;
     // the Global data gives many forms the max rarity of the whole unit: a form has the rarity it was chosen by
     if (skillsId !== id) data = { ...data, max_rarity: id.slice(-1) as Rarity };
+    // a unit the list hides (from a challenge or a link): the list shows it again, not "Custom"
+    if (this.s.onlyNvUnits() && data.max_rarity !== 'NV') this.s.onlyNvUnits.set(false);
     try {
       await this.loadSkills(skillsId);
     } catch {

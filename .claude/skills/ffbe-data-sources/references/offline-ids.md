@@ -6,8 +6,8 @@ Facts for the save import (checked 2026-12-01, v0.1.93). Open work is in `.claud
 - Site ids never change; only verified or confirmed ids pass (effects are never compared); when Elvlin changes, change the translation.
 - `public/ALL/gameIds.json` is written by `node tools/ids/sync.mjs campaign.json`; confirmations in `tools/ids/confirmed.json` (`"game id": "site id"`); refused ids in `.cache/ids/pending.json`.
 - Matching a copy (Elvlin gives Japan items new ids `87…`, `88…`, `110000…`, `182…`): `QLfe23bu` of the game table with `sortId` of the site, then stats, name and the TMR / STMR of the unit (`9mu4boy7` / `C74EmZ1I` of `F_UNIT_MST`). Item skills are not in their columns (read `F_ABILITY_MST`); card condition categories: `GPUkhv72` of `F_UNIT_MST`.
-- Six "[JP]" items added by hand to `data*.json` and `visionCards.json` (`870000002`, `870000005`, `870000008`, `871000002`, `873000001`, `883000028`): a new `mergeServers.js` run drops them.
-- The 561 items once `access: "not released yet"` (datamined, released only in Japan) are `server: "JP"` since 2026-12-02 (that access dropped, `unknown` when nothing was left; `data.json` and `data_*.json`): a new `mergeServers.js` run brings the old access back.
+- Six "[JP]" items added by hand to `data*.json` and `visionCards.json` (`870000002`, `870000005`, `870000008`, `871000002`, `873000001`, `883000028`).
+- The 561 items once `access: "not released yet"` (datamined, released only in Japan) are `server: "JP"` since 2026-12-02 (that access dropped, `unknown` when nothing was left; `data.json` and `data_*.json`).
 
 ## Kept refused
 - 16 equipment and Minwu card `202000401` (the id is taken); Kaito, Godrea, Emperor Foo 7★ (`401008507`, `…607`, `…707`: other units on the site, needs code); 96 guest / NPC forms (`70…`, `199…`, `256…`); 31 Brave Shift forms (owner's choice).

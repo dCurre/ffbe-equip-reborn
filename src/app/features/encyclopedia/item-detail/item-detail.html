@@ -23,18 +23,37 @@
   </header>
   <div class="content">
     <app-item-special [item]="shown()" />
-    @if (bonus(); as bonus) {
+    @for (one of bonuses(); track $index) {
       <section class="exclusiveBonus">
         <span class="groupName">{{ t.exclusiveBonus }}</span>
-        <div class="who">{{ bonusUnits() }}</div>
-        @if (bonusStats().length) {
+        @if (one.who) {
+          <div class="who">
+            {{ one.who }}
+            @if (one.more) {
+              <button
+                app-button
+                variant="link"
+                type="button"
+                class="more"
+                [attr.aria-expanded]="one.open"
+                (click)="toggle($index)"
+              >
+                {{ one.open ? t.showLess : t.andMore(one.more) }}
+                <app-icon [name]="one.open ? 'chevron-up' : 'chevron-down'" />
+              </button>
+            }
+          </div>
+        }
+        <!-- the sex, roles and equipped types the bonus also needs (A Special Mission: FFBE units, male only) -->
+        <app-item-access [item]="one.bonus" />
+        @if (one.stats.length) {
           <div class="stats">
-            @for (stat of bonusStats(); track stat.stat) {
+            @for (stat of one.stats; track stat.stat) {
               <span>{{ stat.text }}</span>
             }
           </div>
         }
-        <app-item-special [item]="bonus" />
+        <app-item-special [item]="one.bonus" />
       </section>
     }
     <span class="groupName">{{ t.access }}</span>

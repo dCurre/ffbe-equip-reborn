@@ -65,6 +65,11 @@ app-item-special.empty {
   font-weight: bold;
 }
 
+/* "and N more" after the names, not bold like them */
+.exclusiveBonus .more {
+  font-weight: normal;
+}
+
 .exclusiveBonus .stats {
   font-size: 0.9em;
   text-transform: uppercase;

@@ -3,31 +3,38 @@
 }
 @if (s.unit()) {
   <div class="build-bar">
-    @if (!challenge()) {
-      <button
-        app-button
-        variant="primary"
-        type="button"
-        class="build-button"
-        [class.running]="runner().running()"
-        [disabled]="!ready()"
-        (click)="build.emit()"
-      >
-        {{ runner().running() ? t.stop : t.build }}
-      </button>
-    }
+    <button
+      app-button
+      variant="primary"
+      type="button"
+      class="build-button"
+      [class.running]="runner().running()"
+      [disabled]="!ready()"
+      (click)="build.emit()"
+    >
+      @if (!runner().running()) {
+        <app-icon name="build" />
+      }
+      {{ runner().running() ? t.stop : t.build }}
+    </button>
     <div class="progress-column">
       <app-progress-bar
+        compact
         [value]="runner().progress()"
         [label]="t.buildProgress"
         [finished]="!runner().running() && runner().progress() === 100"
       />
-      @if (runner().running() || runner().builds()) {
-        <div class="builds-tried">{{ t.buildsTried }} {{ runner().builds().toLocaleString() }}</div>
-      }
+      <div class="progress-meta">
+        <span>
+          @if (runner().running() || runner().builds()) {
+            <small>{{ t.buildsTried }}</small> {{ runner().builds().toLocaleString() }}
+          }
+        </span>
+        <span>{{ runner().progress() }}%</span>
+      </div>
     </div>
     <label class="cores">
-      {{ t.use }}
+      <small>{{ t.cores }}</small>
       <input
         type="number"
         min="1"
@@ -35,7 +42,6 @@
         [value]="s.workerCount()"
         (change)="workers.emit($any($event.target).value)"
       />
-      {{ t.cores }}
     </label>
   </div>
 
@@ -44,11 +50,11 @@
   }
 
   <div class="view-switch">
-    <button app-button variant="link" type="button" (click)="concise.set(!concise())">
-      <app-icon name="search" /> {{ concise() ? t.detailedView : t.conciseView }}
+    <button app-button type="button" (click)="concise.set(!concise())">
+      <app-icon [name]="concise() ? 'list' : 'grid'" /> {{ concise() ? t.detailedView : t.conciseView }}
     </button>
-    <app-dropdown-menu plain [label]="t.shareThisBuild" [items]="shareItems()" />
-    <app-dropdown-menu plain icon="delete" [label]="t.clearItems" [items]="clearItems()" />
+    <app-dropdown-menu [label]="t.shareThisBuild" [items]="shareItems()" />
+    <app-dropdown-menu icon="delete" [label]="t.clearItems" [items]="clearItems()" />
   </div>
 
   <div class="build-result" [class.detailed-view]="!concise()">
@@ -139,7 +145,7 @@
       }
     }
   </div>
-} @else if (!challenge()) {
+} @else {
   <div>
     {{ t.pleaseSelectAUnit }}
     <button app-button variant="link" type="button" (click)="help.emit()">{{ t.newHereHowTo }}</button>

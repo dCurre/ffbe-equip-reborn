@@ -21,7 +21,7 @@ describe('SavedTeams', () => {
     const { saved, written } = setup();
     expect(saved.title()).toBe('New team');
     await saved.saveAs('Fire team', { units: [] });
-    expect(saved.title()).toBe('Saved team : Fire team');
+    expect(saved.title()).toBe('Fire team');
     expect(written[0].teams).toEqual([{ name: 'Fire team', team: { units: [] } }]);
   });
 
@@ -44,9 +44,22 @@ describe('SavedTeams', () => {
     await saved.load();
     saved.current.set(2);
     await saved.remove(0);
-    expect(saved.title()).toBe('Saved team : c');
+    expect(saved.title()).toBe('c');
     await saved.remove(1);
     expect(saved.current()).toBe(-1);
+  });
+
+  it('puts a deleted team back, as the one being edited, with the Undo of the message', async () => {
+    const shown: any[] = [];
+    const { saved } = setup({ teams: [{ name: 'a', team: 1 }] });
+    (saved as any).toast = { show: (...args: unknown[]) => shown.push(args) };
+    await saved.load();
+    saved.current.set(0);
+    await saved.remove(0);
+    shown.at(-1)[2].run();
+    await new Promise((done) => setTimeout(done));
+    expect(saved.teams()).toEqual([{ name: 'a', team: 1 }]);
+    expect(saved.current()).toBe(0);
   });
 
   it('changes nothing when the Drive refuses the write', async () => {

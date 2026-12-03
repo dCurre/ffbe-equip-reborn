@@ -1,9 +1,16 @@
 import { inject, Injectable } from '@angular/core';
+import {
+  ItemTranslations,
+  TranslatableItem,
+  translateItems,
+  translateUnits,
+  UnitTranslations,
+} from '../helpers/translations';
 import { STRINGS } from '../../strings/en';
 import { ServerContext } from './server-context';
 import { Toast } from './toast';
 
-/** The merged Global and Japan data (`npm run build:merged`). */
+/** The merged Global and Japan data. */
 const DATA_FOLDER = 'ALL';
 
 /** A download is announced only when it is slow (the old site showed "Downloading ..." after 300 ms). */
@@ -16,11 +23,30 @@ export class StaticData {
   private readonly toast = inject(Toast);
   private readonly cache = new Map<string, Promise<unknown>>();
 
-  /** `localized` files have a `_fr`, `_de`, ... variant: the language of the page picks it (the old `getLocalizedFileUrl`). */
+  /**
+   * `localized` data (`data`, `units`, `unitsWithPassives`, `unitsWithSkill`) gets the texts of the language of the page from
+   * `data_<lang>.json` or `units_<lang>.json`, which hold only the translations (see `translations.ts`).
+   */
   get<T>(name: string, localized = false): Promise<T> {
-    const { language } = this.serverContext;
-    const suffix = localized && language() !== 'en' ? `_${language()}` : '';
-    const url = `${DATA_FOLDER}/${name}${suffix}.json`;
+    const language = this.serverContext.language();
+    if (!localized || language === 'en') return this.file<T>(`${DATA_FOLDER}/${name}.json`);
+    // the English data with the texts of the language over it: the unit files share one translation file
+    const key = `${DATA_FOLDER}/${name} ${language}`;
+    let result = this.cache.get(key) as Promise<T> | undefined;
+    if (!result) {
+      const translations = `${DATA_FOLDER}/${name === 'data' ? 'data' : 'units'}_${language}.json`;
+      result = Promise.all([this.get<unknown>(name), this.file<unknown>(translations)]).then(([data, texts]) =>
+        name === 'data'
+          ? (translateItems(data as TranslatableItem[], texts as ItemTranslations) as T)
+          : (translateUnits(data as Record<string, { name: string }>, texts as UnitTranslations) as T),
+      );
+      this.cache.set(key, result);
+      result.catch(() => this.cache.delete(key));
+    }
+    return result;
+  }
+
+  private file<T>(url: string): Promise<T> {
     let result = this.cache.get(url) as Promise<T> | undefined;
     if (!result) {
       result = this.download<T>(url);
