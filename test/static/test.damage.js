@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { loadBuilderEnv, makeUnitBuild, makeEnemy } from './helpers/builderEnv.js';
+import { loadBuilderEnv, makeUnitBuild, makeEnemy, NO_ITEMS, withItems } from './helpers/builderEnv.js';
 
 const ctx = loadBuilderEnv();
-const NO_ITEMS = () => new Array(12).fill(null);
-const withItems = (items) => Object.assign(NO_ITEMS(), items);
 
 // Hand calculation of a body attack without weapon, killer or element:
 //   base = coef * stat^2 / (enemy stat * (1 + (buff - break) / 100))
@@ -79,5 +77,24 @@ describe('calculateBuildValueWithFormula: stat cap of a skill (use.max)', () => 
 
     it('limits the stat to the cap (it used to throw a ReferenceError)', () => {
         assert.equal(value(sprSkill(50)).max, (50 * 50) / 100 * 2);
+    });
+});
+
+// Only the enhancements of the skills in the formula (and the generic ones) count, nested skills included.
+describe('calculateBuildValueWithFormula: skill enhancements', () => {
+    const attack = { type: 'damage', value: { mechanism: 'physical', damageType: 'body', coef: 1 } };
+    const skill = (id, value = attack) => ({ type: 'skill', id, value });
+    const value = (formula, items) =>
+        ctx.calculateBuildValueWithFormula(withItems(items), makeUnitBuild(ctx, { stats: { atk: 1000 } }), makeEnemy(ctx, {}), formula, 'avg').max;
+
+    it('adds the enhancement of the skill to its coefficient, not the one of another skill', () => {
+        const plain = value(skill('42'), {});
+        assert.equal(value(skill('42'), { 2: { skillEnhancement: { 42: 1, 99: 5 } } }), plain * 2);
+        assert.equal(value(skill('42'), { 2: { skillEnhancement: { allPhysicalAttacks: 0.5 } }, 3: { skillEnhancement: { allPhysicalAttacks: 0.5 } } }), plain * 2);
+    });
+
+    it('finds the skills inside other skills and multicasts', () => {
+        const nested = { type: 'multicast', skills: [skill('1', { type: '+', value1: attack, value2: skill('2') })] };
+        assert.deepEqual(ctx.enhancementKeys(nested).sort(), ['1', '2', 'allMagicalAttacks', 'allPhysicalAttacks', 'jumpDamage']);
     });
 });

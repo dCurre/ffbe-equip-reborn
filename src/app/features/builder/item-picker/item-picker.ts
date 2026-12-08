@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { areConditionOK, isApplicable } from '../../../../core/builder/item-conditions';
+import { fitsMateriaSlot } from '../../../../core/builder/slots';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { trustUnitIds } from '../../../../core/builder/trust-units';
 import { typeList, weaponList } from '../../../../core/constants/item-types';
@@ -68,6 +69,8 @@ export class ItemPicker {
   /** the types of equipment the slot takes (all of them to choose items to include) */
   readonly types = input<readonly string[]>([]);
   readonly behavior = input<PickerBehavior>('equip');
+  /** the slot to fill (-1: none): the EX ability slot lists only EX abilities, the materia slots never them */
+  readonly slot = input(-1);
   readonly itemsToExclude = input<readonly string[]>([]);
   readonly itemsToInclude = input<readonly string[]>([]);
   readonly ownedDefault = input(false);
@@ -113,8 +116,10 @@ export class ItemPicker {
     const stat = this.stat().split('-')[0];
     const unit = build.unit;
     const candidates: Item[] = [...espers];
+    const slot = this.slot();
     for (const item of items) {
       if (!isApplicable(item, unit)) continue;
+      if (slot >= 0 && item.type === 'materia' && !fitsMateriaSlot(item, slot)) continue;
       if (item.type === 'visionCard' && item['level'] < item['levels']?.length) continue;
       const last = candidates[candidates.length - 1];
       if (last && last.id === item.id) {

@@ -210,6 +210,20 @@ textarea {
   border-radius: var(--radius);
 }
 
+/* a finger: fields and checkboxes big enough to hit (the pages are dense for a mouse) */
+@media (pointer: coarse) {
+  input[type='text'],
+  input[type='number'],
+  select {
+    min-height: 40px;
+  }
+
+  input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 /* the open list of a dropdown ignores the translucent field background: it needs a solid one to stay readable */
 select option {
   color: var(--color-input-text);

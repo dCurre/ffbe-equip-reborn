@@ -15,7 +15,11 @@ export interface UnitData {
   /** the roles of the unit (a role the game does not name is null) */
   roles?: (string | null)[];
   equip: string[];
-  stats: { maxStats: Record<string, number>; pots: Record<string, number> };
+  stats: {
+    maxStats: Record<string, number>;
+    pots: Record<string, number>;
+    plus?: { maxStats: Record<string, number>; minStats: Record<string, number> };
+  };
   /** The Japan version of a unit with other abilities (`jp-<id>`): the id of the unit it is a version of. */
   variantOf?: string;
   /** on a unit with a Brave Shift: the id of the other form */

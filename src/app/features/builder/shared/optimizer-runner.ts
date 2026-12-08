@@ -1,3 +1,4 @@
+import { ITEM_AND_VISION_CARD_SLOTS } from '../../../../core/builder/slots';
 import { signal } from '@angular/core';
 import type { Formula, GoalValues, GoalVariance } from '../../../../core/builder/build-types';
 import { DataStorage } from '../../../../core/builder/data-storage';
@@ -50,10 +51,13 @@ export class OptimizerRunner {
 
   private workers: Worker[] = [];
   private workerWorkingCount = 0;
-  private remaining: any[] = [];
+  /** the work not sent yet: one type combination each, whole or a part of it */
+  private remaining: { typeCombinations: any[]; part: number; parts: number }[] = [];
   private total = 0;
+  private boundChunks: any[][] = [];
+  private boundsByWorker: number[][] = [];
+  private boundsLeft = 0;
   private processed = 0;
-  private chunkSize = 2;
   private build: UnitBuild | null = null;
   private callbacks: RunCallbacks | null = null;
   private options: RunOptions | null = null;
@@ -129,6 +133,8 @@ export class OptimizerRunner {
         espers,
         unit: build.unit,
         level: build.level,
+        overLevel: build.overLevel,
+        leaderBoost: build.leaderBoost,
         exAwakeningLevel: build.exAwakeningLevel,
         fixedItems: build.fixedItems,
         baseValues: build.baseValues,
@@ -157,17 +163,35 @@ export class OptimizerRunner {
       options.forceTmrAbility,
       this.dataStorage,
     );
-    this.remaining = generator.generateTypeCombinations(undefined);
-    if (this.remaining.length === 0) {
+    const combinations = generator.generateTypeCombinations(undefined);
+    if (combinations.length === 0) {
       this.stop();
       callbacks.onNoCombination();
       return;
     }
-    this.chunkSize = Math.min(this.chunkSize, Math.ceil(this.remaining.length / 20));
+    // fewer than 4 combinations per worker: each one goes in parts, so every worker has work and the bar moves
+    const parts = Math.ceil((4 * this.workers.length) / combinations.length);
+    this.remaining = combinations.flatMap((combination: any) =>
+      Array.from({ length: parts }, (_, part) => ({ typeCombinations: [combination], part, parts })),
+    );
     this.pinnedWeapons = [build.fixedItems[0], build.fixedItems[1]];
     this.processed = 0;
     this.total = this.remaining.length;
     this.workerWorkingCount = 0;
+    // first the workers tell the best value each combination can reach: the best ones start first
+    const size = Math.ceil(combinations.length / this.workers.length);
+    this.boundChunks = this.workers.map((_, i) => combinations.slice(i * size, (i + 1) * size));
+    this.boundsLeft = this.workers.length;
+    this.workers.forEach((worker, i) => this.send(worker, { type: 'bounds', typeCombinations: this.boundChunks[i] }));
+  }
+
+  /** The best combinations first (a good value is found early and the workers skip more), every part of one together. */
+  private startSearch(): void {
+    const bound = new Map<any, number>();
+    this.boundChunks.forEach((chunk, i) =>
+      chunk.forEach((combination, j) => bound.set(combination, this.boundsByWorker[i][j])),
+    );
+    this.remaining.sort((a, b) => bound.get(b.typeCombinations[0])! - bound.get(a.typeCombinations[0])!);
     for (let i = this.workers.length; i--;) this.feed(i);
   }
 
@@ -187,9 +211,9 @@ export class OptimizerRunner {
 
   private feed(workerIndex: number): void {
     if (this.remaining.length === 0) return;
-    const chunk = this.remaining.slice(0, this.chunkSize);
-    this.remaining = this.remaining.slice(this.chunkSize);
-    this.send(this.workers[workerIndex], { type: 'optimize', typeCombinations: chunk });
+    // the best value so far: the worker skips the branches that cannot beat it
+    const valueToBeat = (this.build!.buildValue as GoalValues)?.[this.options!.goalVariation];
+    this.send(this.workers[workerIndex], { type: 'optimize', ...this.remaining.shift()!, valueToBeat });
     this.workerWorkingCount++;
   }
 
@@ -232,10 +256,14 @@ export class OptimizerRunner {
         }
         break;
       }
+      case 'bounds':
+        this.boundsByWorker[message.number] = message.bounds;
+        if (--this.boundsLeft === 0) this.startSearch();
+        break;
       case 'finished': {
         this.workerWorkingCount--;
         this.feed(message.number);
-        this.processed = Math.min(this.processed + this.chunkSize, this.total);
+        this.processed++;
         this.progress.set(Math.floor((this.processed / this.total) * 100));
         if (this.workerWorkingCount === 0) this.finish();
         break;
@@ -294,7 +322,7 @@ export class OptimizerRunner {
     const overcapped = this.overcappedStats(build);
     if (overcapped.length === 0) return false;
     this.saved = { fixedItems: build.fixedItems.slice(), formula: JSON.parse(JSON.stringify(build.formula)) };
-    for (let i = 0; i < 11; i++) {
+    for (const i of ITEM_AND_VISION_CARD_SLOTS) {
       if (build.build[i] && !build.fixedItems[i] && !overcapped.some((stat) => getValue(build.build[i]!, stat) > 0)) {
         build.fixedItems[i] = build.build[i];
       } else {

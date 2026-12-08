@@ -1,3 +1,4 @@
+import { EQUIPPED_SLOT_COUNT, VISION_CARD_SLOT } from './slots.js';
 import type { BuildItem, Slot, ItemEntry, TypeCombination } from './build-types.js';
 import type { UnitBuild } from './unit-build.js';
 import type { DataStorage } from './data-storage.js';
@@ -94,9 +95,9 @@ export class TypeCombinationGenerator {
       this.unitBuild.fixedItems[forcedItemSlot] = forcedItem;
     }
 
-    var typeCombination: any = Array(11).fill(null);
+    var typeCombination: any = Array(VISION_CARD_SLOT + 1).fill(null);
     this.buildTypeCombination(0, typeCombination, combinations, baseForcedItems);
-    this.unitBuild.build.splice(0, 11, ...this.unitBuild.fixedItems);
+    this.unitBuild.build.splice(0, EQUIPPED_SLOT_COUNT, ...this.unitBuild.fixedItems);
 
     if (
       !this.unitBuild.build[0] &&
@@ -106,7 +107,7 @@ export class TypeCombinationGenerator {
       )
     ) {
       // If no weapons are pinned and the unit has an "unarmed" passive, try combinations without weapons
-      this.buildTypeCombination(2, Array(11).fill(null), combinations, baseForcedItems);
+      this.buildTypeCombination(2, Array(VISION_CARD_SLOT + 1).fill(null), combinations, baseForcedItems);
     }
 
     var unitPartialDualWield: any = this.unitBuild.getPartialDualWield();
@@ -439,7 +440,7 @@ export class TypeCombinationGenerator {
       }
     }
     typeCombination[index] = type;
-    if (index == 10) {
+    if (index == VISION_CARD_SLOT) {
       combinations.push({
         combination: typeCombination.slice(),
         fixedItems: this.unitBuild.fixedItems.slice(),

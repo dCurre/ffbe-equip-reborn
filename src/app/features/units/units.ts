@@ -31,6 +31,7 @@ import { Icon } from '../../shared/components/icon/icon';
 import { Button } from '../../shared/components/button/button';
 import { ChoiceGroup } from '../../shared/components/choice-group/choice-group';
 import { releaseDate } from '../../game/helpers/release-date';
+import type { VisionCard } from '../../game/helpers/vision-cards';
 import { RarityFilter } from '../../shared/components/rarity-filter/rarity-filter';
 import { RarityStars } from '../../shared/components/rarity-stars/rarity-stars';
 import { copyToClipboard } from '../../shared/helpers/clipboard';
@@ -50,6 +51,7 @@ import { UnitAwakenModal } from './unit-awaken-modal/unit-awaken-modal';
 import { UnitEditModal } from './unit-edit-modal/unit-edit-modal';
 import { UnitStmrModal } from './unit-stmr-modal/unit-stmr-modal';
 import {
+  addEx3Rewards,
   addMissing,
   addOne,
   awaken,
@@ -371,6 +373,23 @@ export class Units {
     if (this.readOnly()) return;
     addOne(this.inventory.units(), unit, copy?.ex, copy?.rarity);
     this.changed();
+    void this.giveEx3Rewards(unit);
+  }
+
+  protected edited(unit: GameUnit): void {
+    this.changed();
+    void this.giveEx3Rewards(unit);
+  }
+
+  /** The EX+3 reward materia and vision cards (`vc` lists the unit), once a copy is at EX+3. */
+  private async giveEx3Rewards(unit: GameUnit): Promise<void> {
+    if (!exCounts(this.inventory.units()[unit.id])[3]) return;
+    // the vision cards only now: the page does not need them otherwise
+    const cards = await this.staticData.get<VisionCard[]>('visionCards');
+    const ids = [...this.items(), ...cards]
+      .filter((item) => (item['vc'] as string[] | undefined)?.includes(unit.id))
+      .map((item) => item.id);
+    if (addEx3Rewards(this.inventory.items(), this.inventory.units()[unit.id], ids)) this.changed();
   }
 
   protected remove(unit: GameUnit, copy?: RarityCopies): void {
@@ -393,6 +412,7 @@ export class Units {
     if (this.readOnly() || !mine || !(mine.nv && exCounts(mine)[3] < mine.nv)) return;
     raiseEx(mine);
     this.changed();
+    void this.giveEx3Rewards(unit);
   }
 
   protected toggleFavourite(unit: GameUnit): void {

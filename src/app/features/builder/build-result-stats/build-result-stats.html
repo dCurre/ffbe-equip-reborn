@@ -1,22 +1,28 @@
 <div class="result-stats">
-  <!-- the value of the goal: the chosen variance big, min / avg / max beside it -->
+  <!-- the value of the goal: its name, then min / avg / max (the chosen variance big) and, in line with them, the damage taken -->
   @for (line of result().damage; track line.kind) {
     <div class="goal-line" [class.secondary]="line.secondary">
-      <div>
-        <span class="goal-label">{{ line.label }}</span>
-        <strong class="goal-value">{{
-          line.value && line.value.min !== line.value.max ? chosen(line.value) : displayValue(line.value)
-        }}</strong>
+      <span class="goal-label">{{ line.label }}</span>
+      <div class="goal-values">
+        @if (line.value && line.value.min !== line.value.max) {
+          <div class="variance">
+            @for (variance of variances; track variance) {
+              <span [class.chosen]="goal() === variance">
+                <small>{{ variance }}</small>{{ whole(line.value[variance]) }}
+              </span>
+            }
+          </div>
+        } @else {
+          <strong class="goal-value">{{ displayValue(line.value) }}</strong>
+        }
+        @if ($first) {
+          <!-- what the monster does to the unit: damage, not a stat -->
+          <span class="taken" [title]="t.damageTakenFrom">
+            <small>{{ t.damageTaken }}</small>
+            <strong>{{ result().damageTaken.toLocaleString() }}</strong>
+          </span>
+        }
       </div>
-      @if (line.value && line.value.min !== line.value.max) {
-        <div class="variance">
-          @for (variance of variances; track variance) {
-            <span [class.chosen]="goal() === variance">
-              <small>{{ variance }}</small>{{ whole(line.value[variance]) }}
-            </span>
-          }
-        </div>
-      }
     </div>
   }
 
@@ -76,7 +82,7 @@
 
   <div class="resists-line">
     <span class="group-label">{{ t.elements }}</span>
-    <div class="tiles">
+    <div class="tiles few">
       @for (resist of result().elementResists; track resist.name) {
         <app-icon-tile
           [class.zero]="!resist.percent"

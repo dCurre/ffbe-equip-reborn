@@ -29,6 +29,20 @@
   padding: 2px 6px;
 }
 
+/* a finger: a small button still has a 36px target */
+@media (pointer: coarse) {
+  :host(:where(.small)) {
+    min-height: 36px;
+  }
+
+  /* a link in a sentence: taller to hit, not to see */
+  :host(:where([data-variant='link'])) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
 /* the main action, or a toggle that is pressed */
 :host(:where([data-variant='primary'], .active)),
 :host(:where([data-variant='primary']:hover, .active:hover)) {

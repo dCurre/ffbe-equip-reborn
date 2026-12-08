@@ -9,6 +9,7 @@ export interface InventoryView {
   tab: (typeof SAVED_TABS)[number];
   onlyOwned: boolean;
   onlyEnhanced: boolean;
+  onlyExAbilities: boolean;
   onlyTimeLimited: boolean;
   stmrMoogle: number;
   types: string[];
@@ -36,6 +37,7 @@ export function savedView(): InventoryView {
     tab: SAVED_TABS.find((tab) => tab === saved.tab) ?? 'equipment',
     onlyOwned: saved.onlyOwned === true,
     onlyEnhanced: saved.onlyEnhanced === true,
+    onlyExAbilities: saved.onlyExAbilities === true,
     onlyTimeLimited: saved.onlyTimeLimited === true,
     stmrMoogle: Number.isFinite(saved.stmrMoogle) ? (saved.stmrMoogle as number) : 0,
     types: texts(saved.types),

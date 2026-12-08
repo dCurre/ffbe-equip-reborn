@@ -6,6 +6,7 @@ import {
   calculateValue,
   containsText,
   exclusiveHands,
+  exclusiveUnitsShown,
   exclusiveUnitNames,
   filterItems,
   Item,
@@ -46,6 +47,19 @@ describe('item search', () => {
     expect(containsText('rain healing', sword)).toBe(false);
   });
 
+  it('names only the NV+ units of an EX ability, or their Japan version', () => {
+    const nvUnits = {
+      ...units,
+      u3: { name: 'Clive', nvPlus: true },
+      u4: { name: 'Akstar' },
+      'jp-u4': { name: 'Akstar [JP]', nvPlus: true },
+    };
+    const ex = item('7', 'Swordsmanship', { type: 'materia', exAbility: true, exclusiveUnits: ['u1', 'u3', 'u4'] });
+    expect(exclusiveUnitsShown(ex, nvUnits)).toEqual(['u3', 'jp-u4']);
+    expect(exclusiveUnitsShown({ ...ex, exAbility: false }, nvUnits)).toEqual(['u1', 'u3', 'u4']);
+    expect(containsText('rain', { ...ex, searchString: buildSearchString(ex, nvUnits) })).toBe(false);
+  });
+
   it('lets a * stand for a number', () => {
     expect(containsText('atk+*', sword)).toBe(true);
     expect(containsText('atk+*%', sword)).toBe(true);
@@ -59,6 +73,16 @@ describe('item filters', () => {
     expect(filterItems(all, { excludeJapan: true }).map((i) => i.id)).toEqual(['1', '2']);
     expect(filterItems(all, {}).map((i) => i.id)).toEqual(['1', '2', '3']);
     expect(filterItems(all, { excludeJapan: true, owned: { '3': 1 } }).map((i) => i.id)).toEqual(['1', '2', '3']);
+  });
+
+  it('narrows the types to the EX abilities when asked', () => {
+    const plain = item('8', 'Plain', { type: 'materia' });
+    const ex = item('9', 'EX', { type: 'materia', exAbility: true });
+    const kept = (types: string[]) => filterItems([sword, plain, ex], { types }).map((i) => i.id);
+    expect(kept(['exAbility'])).toEqual(['9']);
+    expect(kept(['materia', 'exAbility'])).toEqual(['9']);
+    expect(kept(['materia'])).toEqual(['8', '9']);
+    expect(kept(['sword', 'exAbility'])).toEqual([]);
   });
 
   it('keeps the items that have the stat, and sorts by its value', () => {

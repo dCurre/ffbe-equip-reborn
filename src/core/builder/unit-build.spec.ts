@@ -34,7 +34,12 @@ describe('UnitBuild equipable types', () => {
       ['materia'],
       [],
       ['esper'],
+      [],
     ]);
+  });
+
+  it('opens the EX ability slot to an NV+ unit', () => {
+    expect(buildOf(unit({ nvPlus: true })).prepareEquipable()[12]).toEqual(['materia']);
   });
 
   it('opens the vision card slot to a unit that can equip it', () => {
@@ -111,8 +116,8 @@ describe('UnitBuild equipable types', () => {
 });
 
 describe('UnitBuild.getItemSlotFor', () => {
-  const slotFor = (fixed: Record<number, any>, item: any, forceDoubleHand = false) => {
-    const build = buildOf();
+  const slotFor = (fixed: Record<number, any>, item: any, forceDoubleHand = false, data = unit()) => {
+    const build = buildOf(data);
     for (const [slot, value] of Object.entries(fixed)) build.fixItem(value, Number(slot));
     build.prepareEquipable();
     return build.getItemSlotFor(item, forceDoubleHand);
@@ -146,8 +151,18 @@ describe('UnitBuild.getItemSlotFor', () => {
     }
   });
 
+  it('puts an EX ability only in the EX ability slot of an NV+ unit, and no other materia there', () => {
+    const ex = { id: 'x', type: 'materia', exAbility: true };
+    const nvPlus = unit({ nvPlus: true });
+    expect(slotFor({}, ex, false, nvPlus)).toBe(12);
+    expect(slotFor({ 12: ex }, ex, false, nvPlus)).toBe(-1);
+    expect(slotFor({}, ex)).toBe(-1);
+    const materia = { id: 'm', type: 'materia' };
+    expect(slotFor({ 6: materia, 7: materia, 8: materia, 9: materia }, materia, false, nvPlus)).toBe(-1);
+  });
+
   it('puts an esper in its slot even when taken, and nothing else', () => {
-    expect(slotFor({ 11: { id: 'e', type: 'esper' } }, { type: 'esper' })).toBe(10);
+    expect(slotFor({ 11: { id: 'e', type: 'esper' } }, { type: 'esper' })).toBe(11);
     expect(slotFor({}, { type: 'visionCard' })).toBe(-1);
   });
 });
@@ -235,7 +250,7 @@ describe('UnitBuild involved stats', () => {
 describe('UnitBuild stats', () => {
   const data = () => unit({ exAwakening: [stats(1), stats(2), stats(3)] });
 
-  it('scales the stats between level 101 and 130', () => {
+  it('scales the stats between level 101 and 120, then adds 1% of the maximum for each over level', () => {
     const build = buildOf(unit());
     expect(build.getStat('atk')).toBe(1000);
     build.level = 101;
@@ -243,7 +258,7 @@ describe('UnitBuild stats', () => {
     expect(build.getStat('atk')).toBe(739 - 190);
     build.level = 120;
     expect(build.stats).toEqual(stats(1000));
-    build.level = 130;
+    build.overLevel = 10;
     expect(build.stats).toEqual(stats(1100));
   });
 
@@ -278,7 +293,8 @@ describe('UnitBuild forms', () => {
     expect(build.fixedItemsIds).toEqual(['esper', 'sword']);
 
     build.build = [null, null, null, null, null, null, null, null, null, null, 'a', 'b'] as any;
-    expect(shift.build.slice(10)).toEqual(['a', 'b']);
+    expect(shift.build.slice(10, 12)).toEqual(['a', 'b']);
+    expect(shift.build[12]).toBeNull(); // each form has its own EX ability slot
     const fixed = build.fixedItems.slice();
     fixed[10] = { id: 'other' } as any;
     build.fixedItems = fixed;

@@ -95,7 +95,7 @@ li.active a {
 }
 
 /* the fade over the tabs that continue; its color is the one of the box around the bar */
-:host(.scrollable)::after {
+:host(.scrollable.overflowing)::after {
   content: '';
   position: absolute;
   top: 0;

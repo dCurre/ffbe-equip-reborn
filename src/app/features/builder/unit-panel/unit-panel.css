@@ -1,5 +1,6 @@
 .unit-input {
-  flex: 0 1 300px;
+  flex: 1 1 200px;
+  max-width: 300px;
 }
 
 .to-unit-search:hover,
@@ -12,22 +13,78 @@
   height: 38px;
 }
 
-/* as the old page: the level on the left, the EX awakening on the right of the same line */
-.levels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 8px;
+/* the sections of the unit are told apart by a thin line */
+.unit-body {
+  gap: 12px;
 }
 
-@media (max-width: 600px) {
-  .levels {
-    grid-template-columns: 1fr;
-  }
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* levels, over level and EX awakening: the label above each select, as many by line as fit */
+.group.selects:not(:has(select)) {
+  display: none;
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field .label {
+  min-width: 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.field select {
+  width: 100%;
+}
+
+.name {
+  font-weight: bold;
+}
+
+/* the link to the wiki page, an icon next to the name */
+.wiki {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+}
+
+.wiki {
+  padding: 4px;
+  margin: -4px;
+}
+
+.wiki:hover,
+.wiki:focus-visible {
+  opacity: 1;
+}
+
+/* the links and the buttons of the unit are at the right of the heading */
+.actions {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 /* as the old page: half faded, full under the pointer, faded again while pressed */
 .brave-shift {
-  margin-left: auto;
   opacity: 0.5;
 }
 
@@ -47,7 +104,7 @@
   vertical-align: middle;
 }
 
-/* as the old page: the enhancements are selects side by side, without a label */
+/* the enhancements are selects side by side, under one label */
 .enhancements {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { ExclusiveBonus, exclusiveUnitNames, Item } from '../../../game/helpers/item';
 import { iconInfo } from '../../../shared/components/icon/icon-map';
 import { ItemUnits } from '../../../game/models/item-context.model';
@@ -25,6 +25,8 @@ export class ItemList {
   /** to name the units an exclusive bonus is for */
   readonly units = input<ItemUnits>({});
   readonly picked = output<Item>();
+  /** the icon files that do not load (missing from the site): their rows show the picture of the type */
+  protected readonly brokenIcons = signal(new Set<string>(), { equal: () => false });
 
   protected readonly rows = computed(() =>
     this.items().map((item) => ({

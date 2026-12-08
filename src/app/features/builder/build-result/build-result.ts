@@ -1,4 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { EX_ABILITY_SLOT } from '../../../../core/builder/slots';
 import { weaponList } from '../../../../core/constants/item-types';
 import { ItemLine } from '../../../game/components/item-line/item-line';
 import { Alert } from '../../../shared/components/alert/alert';
@@ -20,20 +21,21 @@ import { STRINGS } from '../../../strings/en';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
-/** The slots of a build, in the order of `UnitBuild.build`. */
+/** The slots of a build, in the order shown (the EX ability slot after the materia). */
 const SLOTS = [
-  { index: 0, name: STRINGS.slots.rightHand, icon: 'hand' },
-  { index: 1, name: STRINGS.slots.leftHand, icon: 'hand', mirror: true },
-  { index: 2, name: STRINGS.slots.head, icon: 'head' },
-  { index: 3, name: STRINGS.slots.body, icon: 'body' },
-  { index: 4, name: STRINGS.slots.accessory, icon: 'accessory' },
-  { index: 5, name: STRINGS.slots.accessory, icon: 'accessory' },
-  { index: 6, name: STRINGS.slots.materia, icon: 'materia' },
-  { index: 7, name: STRINGS.slots.materia, icon: 'materia' },
-  { index: 8, name: STRINGS.slots.materia, icon: 'materia' },
-  { index: 9, name: STRINGS.slots.materia, icon: 'materia' },
-  { index: 10, name: STRINGS.slots.visionCard, icon: 'visionCard' },
-  { index: 11, name: STRINGS.slots.esper, icon: 'esper' },
+  { index: 0, name: STRINGS.slots.rightHand, icon: 'slot-hand' },
+  { index: 1, name: STRINGS.slots.leftHand, icon: 'slot-hand', mirror: true },
+  { index: 2, name: STRINGS.slots.head, icon: 'slot-head' },
+  { index: 3, name: STRINGS.slots.body, icon: 'slot-body' },
+  { index: 4, name: STRINGS.slots.accessory, icon: 'slot-accessory' },
+  { index: 5, name: STRINGS.slots.accessory, icon: 'slot-accessory' },
+  { index: 6, name: STRINGS.slots.materia, icon: 'slot-materia' },
+  { index: 7, name: STRINGS.slots.materia, icon: 'slot-materia' },
+  { index: 8, name: STRINGS.slots.materia, icon: 'slot-materia' },
+  { index: 9, name: STRINGS.slots.materia, icon: 'slot-materia' },
+  { index: EX_ABILITY_SLOT, name: STRINGS.slots.exAbility, icon: 'equipment-exAbility' },
+  { index: 10, name: STRINGS.slots.visionCard, icon: 'slot-visionCard' },
+  { index: 11, name: STRINGS.slots.esper, icon: 'slot-esper' },
 ];
 
 /** The build button, the items of the build and its totals. */
@@ -57,6 +59,7 @@ export class BuildResult extends StatePanel {
   readonly help = output<void>();
 
   protected readonly slots = SLOTS;
+  protected readonly exAbilitySlot = EX_ABILITY_SLOT;
 
   /** The best build found: the lines of the slots, the totals of the stats and the value of the goal. */
   protected readonly result = computed(() => {
@@ -69,7 +72,9 @@ export class BuildResult extends StatePanel {
   protected readonly lines = computed(() => {
     this.s.tick();
     const build = this.s.build();
-    return SLOTS.map((slot) => {
+    // only NV+ units have the EX ability slot
+    const slots = build.unit?.nvPlus ? SLOTS : SLOTS.filter((slot) => slot.index !== EX_ABILITY_SLOT);
+    return slots.map((slot) => {
       let item = build.build?.[slot.index] ?? build.fixedItems?.[slot.index] ?? null;
       if (item?.type === 'unavailable') item = null;
       return {

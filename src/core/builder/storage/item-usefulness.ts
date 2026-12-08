@@ -39,7 +39,7 @@ export function itemCanBeOfUseForGoal(
     } else if (stats[index] == 'meanDamageVariance') {
       if (item.meanDamageVariance && item.meanDamageVariance > 1) return true;
     } else if (stats[index] == 'skillEnhancement') {
-      if (item.skillEnhancement && item.skillEnhancement[0] > 0) return true;
+      if (item.skillEnhancement && Object.values<number>(item.skillEnhancement).some((value) => value > 0)) return true;
     } else if (stats[index] == 'chainMastery') {
       if (item.chainMastery && item.chainMastery > 0) {
         return true;

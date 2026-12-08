@@ -2,6 +2,7 @@ import type { Rarity } from '../../../core/constants/unit-restrictions';
 import { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { importUnits, isUnitFile } from './unit-import';
 import {
+  addEx3Rewards,
   addMissing,
   addOne,
   applyEdit,
@@ -98,6 +99,20 @@ describe('unit model', () => {
     const before = { tmr: { unlocked: 1, copies: 1 }, stmr: { unlocked: 0, copies: 0 } };
     removeLostTrust(items, before, undefined, trust, { tmr: -1, stmr: 0 });
     expect(items['t']).toBe(1);
+  });
+  it('gives the EX+3 rewards once a copy is at EX+3, never one more and never taking one away', () => {
+    const items: Parameters<typeof addEx3Rewards>[0] = { enchantments: {}, visionCardsLevels: {}, card: 2 };
+    const mine: OwnedUnit = { number: 0, farmable: 0, nv: 2, exCopies: [1, 0, 1, 0] };
+    expect(addEx3Rewards(items, mine, ['materia', 'card'])).toBe(false); // EX+2 at most
+    expect(items['materia']).toBeUndefined();
+    mine.exCopies = [1, 0, 0, 1];
+    expect(addEx3Rewards(items, mine, ['materia', 'card'])).toBe(true);
+    expect(items['materia']).toBe(1);
+    expect(items['card']).toBe(2); // already owned (a save import): no more
+    expect(addEx3Rewards(items, mine, ['materia', 'card'])).toBe(false);
+    mine.exCopies = [2, 0, 0, 0];
+    addEx3Rewards(items, mine, ['materia', 'card']);
+    expect(items['materia']).toBe(1); // lowering the EX level takes nothing away
   });
   it('keeps the EX level of each NV copy: raising goes from the lowest, removing takes the lowest', () => {
     const nv = unit('9', 'NV', 'NV');

@@ -80,10 +80,10 @@ export function addWeaponElements(elements: any, itemAndPassives: any): any {
   return elements;
 }
 
-// Level correction (1+(level/100)) and final multiplier (between 85% and 100%, so 92.5% mean)
+// Level correction (1+(level/100), the over levels count as levels) and final multiplier (between 85% and 100%, so 92.5% mean)
 export function getDamageMultiplier(unitBuild: any): any {
   var level: any = unitBuild.level || (unitBuild.unit.sixStarForm ? 100 : maxLevelByRarity[unitBuild.unit.max_rarity]);
-  var levelCorrection: any = 1 + level / 100;
+  var levelCorrection: any = 1 + (level + (unitBuild.overLevel || 0)) / 100;
   return {
     min: levelCorrection * 0.85,
     avg: levelCorrection * 0.925,
@@ -94,20 +94,21 @@ export function getDamageMultiplier(unitBuild: any): any {
 export function getChainMult(unitBuild: UnitBuild, itemAndPassives: Slot[]) {
   let chainMult = 4;
   // two weapons and a passive of the unit (that applies) or an item that improves the dual wield, as the stat of the chain mastery
-  if (
-    itemAndPassives[0] &&
-    itemAndPassives[1] &&
-    weaponList.includes(itemAndPassives[1].type!) &&
-    itemAndPassives.some((item: Slot) => item?.improvedTDW)
-  ) {
+  const twoWeapons = !!(itemAndPassives[0] && itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type!));
+  if (twoWeapons && itemAndPassives.some((item: Slot) => item?.improvedTDW)) {
     chainMult = 8;
+  }
+  // measured in game (Flaring Aether Rain): +200% with two weapons, and the cap grows from 6 to 8
+  const improvedDW = twoWeapons && itemAndPassives.some((item: Slot) => item?.improvedDW);
+  if (improvedDW) {
+    chainMult += 2;
   }
   itemAndPassives
     .filter((i: Slot) => i && i.chainMastery)
     .forEach((i: Slot) => {
       chainMult += i!.chainMastery / 100;
     });
-  return Math.min(chainMult, 6);
+  return Math.min(chainMult, improvedDW ? 8 : 6);
 }
 
 export function getElementCoef(elements: string[], enemyStats: EnemyStats) {
@@ -121,6 +122,11 @@ export function getElementCoef(elements: string[], enemyStats: EnemyStats) {
     resistModifier = resistModifier / elements.length;
   }
   return resistModifier;
+}
+
+export function getElementBoostModifier(elements: string[], elementBuffs: Record<string, number>) {
+  if (!elements.length) return 1;
+  return 1 + elements.map((e) => elementBuffs[e] || 0).reduce((acc, value) => acc + value, 0) / 100 / elements.length;
 }
 
 export function getWeaponImperilCoef(weapon1: Slot | undefined, weapon2: Slot | undefined, enemyStats: EnemyStats) {

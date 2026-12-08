@@ -6,6 +6,13 @@
     <a app-button small class="to-events" routerLink="/events" [queryParams]="serverContext.linkParams()">
       <app-icon name="monster" /> {{ t.chooseAnEnemyInEvents }}
     </a>
+    <label class="line">
+      <span class="label">{{ t.dungeonType }}</span>
+      <select [value]="s.morale() ? 'cow' : 'trial'" (change)="s.morale.set($any($event.target).value === 'cow')">
+        <option value="trial" [selected]="!s.morale()">{{ t.trial }}</option>
+        <option value="cow" [selected]="s.morale()">{{ t.clashOfWills }}</option>
+      </select>
+    </label>
     @if (negativeValues()) {
       <div class="warning"><app-icon name="alert" /> {{ t.youEnteredNegativeBreaks }}</div>
     }

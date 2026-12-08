@@ -71,6 +71,19 @@
                   <app-icon name="check" />{{ t.owned }}
                 </button>
               }
+              @if (tab() === 'materia') {
+                <button
+                  app-button
+                  small
+                  type="button"
+                  class="chip"
+                  [active]="onlyExAbilities()"
+                  [title]="t.showOnlyExAbilities"
+                  (click)="onlyExAbilities.set(!onlyExAbilities())"
+                >
+                  <app-icon name="equipment-exAbility" height="16" title="" />{{ t.exAbilities }}
+                </button>
+              }
               @if (tab() === 'equipment') {
                 <button
                   app-button

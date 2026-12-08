@@ -1,11 +1,20 @@
+@if (item().exAbility) {
+  <app-icon class="miniIcon left" name="equipment-exAbility" [title]="t.exAbility" size="22" />
+}
 @if (notStackable()) {
   <app-icon class="miniIcon left" name="not-stackable" [title]="t.notStackable" size="22" />
 }
 @if (twoHanded()) {
   <app-icon class="miniIcon left" name="two-handed" [title]="t.twoHanded" size="22" />
 }
-@if (item().icon) {
-  <img [src]="'img/items/' + item().icon" class="icon" loading="lazy" alt="" />
+@if (item().icon && item().icon !== brokenIcon()) {
+  <img
+    [src]="'img/items/' + item().icon"
+    class="icon"
+    loading="lazy"
+    alt=""
+    (error)="brokenIcon.set(item().icon ?? null)"
+  />
 } @else if (item().type === 'esper') {
   <app-icon [name]="icon()" class="icon" size="64" />
 } @else if (item().type !== 'unavailable') {

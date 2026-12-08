@@ -1,3 +1,4 @@
+import { EQUIPPED_SLOT_COUNT, ITEM_AND_VISION_CARD_SLOTS, ITEM_SLOTS, VISION_CARD_SLOT } from './slots.js';
 import type { BaseValues, BuildItem, BuildValue, CoreUnit, Formula, Slot, StatValues } from './build-types.js';
 import { hasDualWield } from './item-values.js';
 import { baseStats, elementList } from '../constants/base-lists.js';
@@ -30,17 +31,23 @@ export class UnitForm {
   freeSlots = 0;
   bannedEquipableTypes: string[] = [];
   level = 0;
+  /** The levels over the maximum one (0 to 10), from the Emperor Gigantuars: 1% of the maximum stats each. */
+  overLevel = 0;
   stats: StatValues;
   /** the types each slot accepts */
   equipable!: string[][];
 
-  constructor(unit: CoreUnit | null = null, fixedItems: Slot[] = Array(12).fill(null), baseValues: BaseValues = {}) {
+  constructor(
+    unit: CoreUnit | null = null,
+    fixedItems: Slot[] = Array(EQUIPPED_SLOT_COUNT).fill(null),
+    baseValues: BaseValues = {},
+  ) {
     this.unit = unit;
     this.fixedItems = fixedItems;
     this.build = fixedItems.slice();
     this.baseValues = baseValues;
     this.stats = unit ? unit.stats.maxStats : noStats();
-    for (const item of fixedItems.slice(0, 10)) {
+    for (const item of ITEM_SLOTS.map((slot) => fixedItems[slot])) {
       if (item && !this.fixedItemsIds.includes(item.id!)) this.fixedItemsIds.push(item.id!);
     }
     baseValues.mitigation ||= { physical: 0, magical: 0, global: 0 };
@@ -78,6 +85,8 @@ export class UnitForm {
       ['materia'],
       [],
       ['esper'],
+      // the EX ability slot of NV+ units: only materia that are EX abilities (`fitsMateriaSlot`)
+      this.unit?.nvPlus ? ['materia'] : [],
     ];
     this.desirableItemIds = [];
     if (!this.unit) return this.equipable;
@@ -95,7 +104,7 @@ export class UnitForm {
       this.equipable[1] = partialDualWield.concat(this.equipable[1]);
     }
     if (equip.includes('visionCard')) {
-      this.equipable[10] = ['visionCard'];
+      this.equipable[VISION_CARD_SLOT] = ['visionCard'];
     }
     this.desirableItemIds = this.findDesirableItemIds();
     return this.equipable;
@@ -113,17 +122,24 @@ export class UnitForm {
   }
 
   hasDualWield(ignoreSlot = -1): boolean {
-    const counted = (items: Slot[], count: number) =>
-      items.slice(0, count).filter((item, slot): item is BuildItem => !!item && slot !== ignoreSlot);
+    const counted = (items: Slot[], slots: number[]) =>
+      slots
+        .filter((slot) => slot !== ignoreSlot)
+        .map((slot) => items[slot])
+        .filter((item): item is BuildItem => !!item);
     const fromSkill = this.unit!.skills.some(
       (skill: BuildItem) =>
         hasDualWield(skill) &&
         this.isUnlocked(skill) &&
         (skill.equipedConditions?.length !== 1 ||
-          counted(this.build, 10).some((item) => isDualWieldItem(skill, item.id))),
+          counted(this.build, ITEM_SLOTS).some((item) => isDualWieldItem(skill, item.id))),
     );
     return (
-      fromSkill || [...counted(this.fixedItems, 11), ...counted(this.build, 11)].some((item) => hasDualWield(item))
+      fromSkill ||
+      [
+        ...counted(this.fixedItems, ITEM_AND_VISION_CARD_SLOTS),
+        ...counted(this.build, ITEM_AND_VISION_CARD_SLOTS),
+      ].some((item) => hasDualWield(item))
     );
   }
 
@@ -134,7 +150,7 @@ export class UnitForm {
     // the skills of the unit first, from the last one
     const sources: BuildItem[] = [
       ...this.unit!.skills.filter((skill: BuildItem) => skill && this.isUnlocked(skill)).reverse(),
-      ...this.build.slice(0, 10).filter((item): item is BuildItem => !!item),
+      ...ITEM_SLOTS.map((slot) => this.build[slot]).filter((item): item is BuildItem => !!item),
     ];
     return sources.find((source) => source.partialDualWield && fits(source.partialDualWield))?.partialDualWield ?? null;
   }

@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { loadBuilderEnv, makeUnitBuild, makeEnemy } from './helpers/builderEnv.js';
+import { loadBuilderEnv, makeUnitBuild, makeEnemy, NO_ITEMS, withItems } from './helpers/builderEnv.js';
 
 const ctx = loadBuilderEnv();
-const NO_ITEMS = () => new Array(12).fill(null);
-const withItems = (items) => Object.assign(NO_ITEMS(), items);
 
 // Skills as they come from the game data: attack type "None" is the wiki's Fixed attack type, copied as
 // mechanism "none" (Covering Fire, Mug...); the damage type says the stat. See formulaFromEffect (formula.js).

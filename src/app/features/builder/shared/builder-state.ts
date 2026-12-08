@@ -1,9 +1,11 @@
+import { EQUIPPED_SLOT_COUNT } from '../../../../core/builder/slots';
 import { computed, signal, type WritableSignal } from '@angular/core';
 import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import type { StatValues } from '../../../../core/builder/build-types';
+import type { LeaderSkill } from '../../../../core/builder/leader-skill';
 import { typeList } from '../../../../core/constants/item-types';
-import { maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
+import { is7StarOrNV, maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
 import { compareUnitNames, type UnitData } from '../../../game/models/unit.model';
 import { copiesByRarity } from '../../units/unit-model';
 import { hasStack } from '../../../../core/formula/formula-queries';
@@ -32,6 +34,9 @@ export interface BuilderUnit extends UnitData {
   exAwakening?: StatValues[];
   materiaSlots?: number;
   mitigation?: Record<string, number>;
+  categories?: string[];
+  /** what the unit gives to the team as its leader */
+  leaderSkill?: LeaderSkill;
 }
 
 /**
@@ -50,6 +55,7 @@ export class BuilderState {
   readonly onlyOwnedUnits = signal(false);
   readonly level = signal('120');
   readonly exLevel = signal('3');
+  readonly overLevel = signal('0');
   readonly pots = signal<Record<string, string>>({});
   readonly buffs = signal<Record<string, string>>({});
   readonly lbFillRate = signal('');
@@ -78,6 +84,10 @@ export class BuilderState {
   readonly monster: WritableSignal<{ atk: string; mag: string; def: string; spr: string }>;
   readonly monsterBreaks: WritableSignal<Record<string, string>>;
   readonly monsterBuffs: WritableSignal<Record<string, string>>;
+  /** a battle with morale (Clash of Wills): the leader skills of the team give their morale boosts. The tabs share it. */
+  readonly morale: WritableSignal<boolean>;
+  /** this tab holds the leader of the team (the page keeps only one: the first one marked) */
+  readonly leader = signal(false);
   /** A stat that cannot be broken keeps its break at 0. */
   readonly monsterBreakability: WritableSignal<Record<string, boolean>>;
   readonly monsterResists: WritableSignal<Record<string, string>>;
@@ -169,6 +179,11 @@ export class BuilderState {
   });
   /** Every unit has a level: 101 to 120 (130 NV+) for 7★ and NV, from 1 to the top of its rarity under them. */
   readonly showLevel = computed(() => !!this.unit());
+  /** The over levels (Emperor Gigantuar) are for the 7★ and NV units at their maximum level. */
+  readonly showOverLevel = computed(() => {
+    const unit = this.unit();
+    return !!unit && is7StarOrNV(unit);
+  });
   readonly showExLevel = computed(() => {
     const unit = this.unit();
     return this.showLevel() && unit!.max_rarity === 'NV' && !unit!.sevenStarForm;
@@ -208,7 +223,9 @@ export class BuilderState {
     this.monster = sharedWith?.monster ?? signal({ atk: '', mag: '', def: '', spr: '' });
     this.monsterBreaks = sharedWith?.monsterBreaks ?? signal({});
     this.monsterBuffs = sharedWith?.monsterBuffs ?? signal({});
-    this.monsterBreakability = sharedWith?.monsterBreakability ?? signal({ atk: true, def: true, mag: true, spr: true });
+    this.morale = sharedWith?.morale ?? signal(false);
+    this.monsterBreakability =
+      sharedWith?.monsterBreakability ?? signal({ atk: true, def: true, mag: true, spr: true });
     this.monsterResists = sharedWith?.monsterResists ?? signal({});
     this.monsterImperils = sharedWith?.monsterImperils ?? signal({});
     this.monsterAttackFormula = sharedWith?.monsterAttackFormula ?? signal(defaultMonsterAttackFormula);
@@ -226,17 +243,18 @@ export class BuilderState {
           let label = unit.name;
           if (lower.length && unit.max_rarity !== 'NV') label += ` ${unit.max_rarity}★ `;
           if (unit.max_rarity === 'NV' && unit['7_form']) label += ' NV ';
-          if (unit.nvPlus) label += ' NV+'; // the list has text only: no icon
+          if (unit.nvPlus) label = `${unit.name} NV+`; // the list has text only: no icon
           const alias = unit.jpname;
           // each line of the list with the test that says the inventory has the copy it stands for
-          // a copy of exactly that rarity (NV+ counts as NV): a lower or higher one does not count
+          // a copy of exactly that rarity: a lower or higher one does not count
           const hasCopy = (mine: OwnedUnit, rarity: string): boolean =>
-            copiesByRarity(unit, mine).some(
-              (copy) => (copy.rarity === rarity || (rarity === 'NV' && copy.rarity === 'NV+')) && copy.count > 0,
-            );
+            copiesByRarity(unit, mine).some((copy) => copy.rarity === rarity && copy.count > 0);
           const options: [(mine: OwnedUnit) => boolean, { id: string; label: string; alias?: string }][] = [
-            [(mine) => hasCopy(mine, unit.max_rarity), { id, label, alias }],
+            [(mine) => hasCopy(mine, unit.nvPlus ? 'NV+' : unit.max_rarity), { id, label, alias }],
           ];
+          // an NV+ unit is also there as plain NV (level 120, no EX ability slot)
+          if (unit.nvPlus)
+            options.push([(mine) => hasCopy(mine, 'NV'), { id: `${id}-NV`, label: `${unit.name} NV`, alias }]);
           for (const rarity of lower)
             options.push([
               (mine) => hasCopy(mine, String(rarity)),
@@ -244,9 +262,7 @@ export class BuilderState {
             ]);
           // a [JP] version (`variantOf`) is owned when the unit it is a version of is; a Brave Shift form with the other form
           const other = unit.braveShift ?? unit.braveShifted ?? '';
-          const records = owned
-            ? [owned[unit.variantOf ?? id], owned[this.units()[other]?.variantOf ?? other]]
-            : [];
+          const records = owned ? [owned[unit.variantOf ?? id], owned[this.units()[other]?.variantOf ?? other]] : [];
           return options
             .filter(([has]) => !owned || records.some((mine) => mine && has(mine)))
             .map(([, option]) => option);
@@ -258,7 +274,7 @@ export class BuilderState {
   recalculateApplicableSkills(): void {
     const build = this.build();
     if (!build.unit) return;
-    build.build = (build.build ?? []).slice(0, 12);
+    build.build = (build.build ?? []).slice(0, EQUIPPED_SLOT_COUNT);
     for (let i = build.unit.skills.length; i--;) {
       const skill = build.unit.skills[i];
       if (areConditionOK(skill, build.build, build.level, build.exAwakeningLevel)) build.build.push(skill);

@@ -1,3 +1,4 @@
+import { ESPER_SLOT, EX_ABILITY_SLOT, MATERIA_SLOTS, VISION_CARD_SLOT } from './slots.js';
 import type {
   BaseValues,
   BuildItem,
@@ -26,6 +27,8 @@ const statProgression = [71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 84, 86, 88,
 export class UnitBuild {
   form: UnitForm;
   exAwakeningLevel = -1;
+  /** the boost (%) to the base stats of the leader skill of the team (see `leaderBoost`) */
+  leaderBoost: Record<string, number> = {};
   private otherForm: UnitForm | null = null;
   private attackFormula: Formula | null = null;
 
@@ -77,14 +80,28 @@ export class UnitBuild {
     this.updateStats();
   }
 
-  /** The stats of the unit at its level and EX awakening level. */
+  get overLevel(): number {
+    return this.form.overLevel;
+  }
+
+  set overLevel(overLevel: number) {
+    this.form.overLevel = overLevel;
+    this.updateStats();
+  }
+
+  /** The stats of the unit at its level, over level and EX awakening level. */
   updateStats(): void {
     const unit = this.unit;
     if (!unit) return;
-    const { minStats, maxStats } = unit.stats;
+    // an NV+ unit is shown awakened: its own minimum and maximum stats and its own growth (130 levels)
+    const plus = unit.nvPlus ? unit.stats.plus : undefined;
+    const { minStats, maxStats } = plus ?? unit.stats;
     const stats: StatValues = { ...maxStats };
-    const top = maxLevelByRarity[unit.max_rarity];
-    if (minStats && Number(unit.max_rarity) <= 6 && this.level && this.level < top) {
+    const top = plus ? 130 : maxLevelByRarity[unit.max_rarity];
+    if (plus && this.level) {
+      const share = statGrowth['130/7'][Math.min(this.level, 130) - 1];
+      for (const stat of baseStats) stats[stat] = minStats![stat] + Math.floor(((maxStats[stat] - minStats![stat]) * share) / 100);
+    } else if (minStats && Number(unit.max_rarity) <= 6 && this.level && this.level < top) {
       // up to 6★: the curve of the game between the minimum (level 1) and the maximum stats
       const curve = statGrowth[`${top}/${unit.stats_pattern ?? 1}`] ?? statGrowth[`${top}/1`];
       for (const stat of baseStats)
@@ -93,10 +110,12 @@ export class UnitBuild {
       const progression = statProgression[Math.min(this.level, 120) - 101];
       for (const stat of baseStats) {
         const grown = minStats![stat] + Math.floor(((maxStats[stat] - minStats![stat]) * progression) / 100);
-        // 1% of the maximum for each level over 120 (and one less for each level under it)
-        stats[stat] = grown + Math.floor(maxStats[stat] * 0.01 * (this.level - 120));
+        // 1% of the maximum for each level under 120
+        stats[stat] = grown + Math.floor(maxStats[stat] * 0.01 * (Math.min(this.level, 120) - 120));
       }
     }
+    // each level over the maximum one: 1% of the maximum stats (the EX awakening is not counted)
+    if (this.overLevel) for (const stat of baseStats) stats[stat] += Math.floor((maxStats[stat] * this.overLevel) / 100);
     if (unit.exAwakening && this.exAwakeningLevel) {
       for (const stat of baseStats) {
         for (let i = 0; i < this.exAwakeningLevel; i++) stats[stat] += unit.exAwakening[i][stat];
@@ -151,8 +170,8 @@ export class UnitBuild {
   set build(build: Slot[]) {
     this.form.build = build;
     if (this.otherForm) {
-      this.otherForm.build[10] = build[10];
-      this.otherForm.build[11] = build[11];
+      this.otherForm.build[VISION_CARD_SLOT] = build[VISION_CARD_SLOT];
+      this.otherForm.build[ESPER_SLOT] = build[ESPER_SLOT];
     }
   }
 
@@ -163,8 +182,8 @@ export class UnitBuild {
   set fixedItems(fixedItems: Slot[]) {
     this.form.fixedItems = fixedItems;
     if (this.otherForm) {
-      this.otherForm.fixedItems[10] = fixedItems[10];
-      this.otherForm.fixedItems[11] = fixedItems[11];
+      this.otherForm.fixedItems[VISION_CARD_SLOT] = fixedItems[VISION_CARD_SLOT];
+      this.otherForm.fixedItems[ESPER_SLOT] = fixedItems[ESPER_SLOT];
     }
   }
 
@@ -174,14 +193,14 @@ export class UnitBuild {
 
   fixItem(item: Slot, slot: number): void {
     this.fixedItems[slot] = item;
-    if (this.otherForm && (slot == 10 || slot == 11)) this.otherForm.fixedItems[slot] = item;
+    if (this.otherForm && (slot == VISION_CARD_SLOT || slot == ESPER_SLOT)) this.otherForm.fixedItems[slot] = item;
     this.setItem(item, slot);
     if (item && !this.fixedItemsIds.includes(item.id!)) this.fixedItemsIds.push(item.id!);
   }
 
   setItem(item: Slot, slot: number): void {
     this.build[slot] = item;
-    if (this.otherForm && (slot == 10 || slot == 11)) this.otherForm.build[slot] = item;
+    if (this.otherForm && (slot == VISION_CARD_SLOT || slot == ESPER_SLOT)) this.otherForm.build[slot] = item;
   }
 
   emptyBuild(): void {
@@ -272,8 +291,11 @@ export class UnitBuild {
     if (headList.includes(type)) return firstFree(2);
     if (bodyList.includes(type)) return firstFree(3);
     if (type === 'accessory') return firstFree(4, 5);
-    if (type === 'materia') return firstFree(6, 7, 8, 9);
-    return type === 'esper' ? 10 : -1;
+    if (type === 'materia') {
+      if (!item.exAbility) return firstFree(...MATERIA_SLOTS);
+      return this.equipable[EX_ABILITY_SLOT].length ? firstFree(EX_ABILITY_SLOT) : -1;
+    }
+    return type === 'esper' ? ESPER_SLOT : -1;
   }
 
   // ----- goal -----

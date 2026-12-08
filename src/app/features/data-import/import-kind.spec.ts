@@ -104,7 +104,7 @@ describe('detectImportKind', () => {
   it('gives the entries of a save the ids of the site, and leaves out the ids the table does not list', () => {
     const table = { same: ['100000102'], other: { '800000105': '100000105' } };
     const entries = [{ id: '100000102' }, { id: '800000105' }, { id: '401008507' }];
-    expect(toSiteIds(entries, table)).toEqual({ known: [{ id: '100000102' }, { id: '100000105' }], unknown: 1 });
+    expect(toSiteIds(entries, table)).toEqual({ known: [{ id: '100000102' }, { id: '100000105' }], unknown: ['401008507'] });
   });
 
   it('takes a list with every Esper', () => {

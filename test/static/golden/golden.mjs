@@ -64,7 +64,7 @@ export function computeGolden({ onlyUnits } = {}) {
     };
 
     function buildFor(unit, profile) {
-        const slots = new Array(12).fill(null);
+        const slots = new Array(13).fill(null);
         if (profile === 'none') return slots;
         const equip = unit.equip || [];
         const weaponType = WEAPONS.find((t) => equip.includes(t) && byType[t]);

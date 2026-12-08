@@ -1,3 +1,4 @@
+import { ITEM_SLOTS, MATERIA_SLOTS } from '../slots.js';
 import type { Formula, ItemEntry } from '../build-types.js';
 import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
@@ -39,7 +40,7 @@ export function prepareData(
   } else {
     storage.skillIds = [];
   }
-  for (var i: any = 0; i < 10; i++) {
+  for (const i of ITEM_SLOTS) {
     if (storage.unitBuild.fixedItems[i]) {
       pinnedItemIds.push(storage.unitBuild.fixedItems[i].id);
     }
@@ -161,7 +162,7 @@ export function prepareData(
     }
   }
   var adventurerAlreadyPinned: any = false;
-  for (var index: any = 6; index < 10; index++) {
+  for (const index of MATERIA_SLOTS) {
     if (storage.unitBuild.fixedItems[index] && adventurerIds.includes(storage.unitBuild.fixedItems[index].id)) {
       adventurerAlreadyPinned = true;
       break;
@@ -193,8 +194,9 @@ export function prepareData(
       return (entry1.item.id as any) - (entry2.item.id as any);
     }
   });
-  for (var typeIndex: any = 0, len = typeList.length; typeIndex < len; typeIndex++) {
-    var type: any = typeList[typeIndex];
+  const pools = [...typeList, 'exAbility'];
+  for (var typeIndex: any = 0, len = pools.length; typeIndex < len; typeIndex++) {
+    var type: any = pools[typeIndex];
     if (storage.dataByType[type] && storage.dataByType[type].length > 0) {
       var numberNeeded: any = 1;
       if (weaponList.includes(type) || type == 'accessory') {

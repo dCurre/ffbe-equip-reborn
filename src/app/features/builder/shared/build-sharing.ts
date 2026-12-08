@@ -1,3 +1,9 @@
+import {
+  ESPER_SLOT,
+  ITEM_AND_VISION_CARD_SLOTS,
+  linkedItemSlot,
+  VISION_CARD_SLOT,
+} from '../../../../core/builder/slots';
 import { signal } from '@angular/core';
 import type { ActivatedRoute, Router } from '@angular/router';
 import { baseStats, elementList } from '../../../../core/constants/base-lists';
@@ -85,12 +91,15 @@ export class BuildSharing {
       imperils: foe.imperils,
       attackFormula: formulaToString(this.s.monsterAttackFormula()),
     };
-    return stateData(
+    const data = stateData(
       units,
       monster,
       'all',
       ADDITIONAL_FILTERS.filter((name) => this.filters[name]()),
     );
+    // the leader as the position among the units: without one, the first
+    const leader = all.filter((tab) => tab.s.unit()).findIndex((tab) => tab.s.leader());
+    return { ...data, ...(leader > 0 && { leader }), ...(this.s.morale() && { morale: true }) };
   }
 
   /** The item filters of the page by their name in the links. */
@@ -135,7 +144,15 @@ export class BuildSharing {
 
   openImage(all: BuildSharing[] = [this]): void {
     if (!this.s.unit()) return;
-    this.imageUnits.set(this.linkData(all).units);
+    // the picture gives a row to the EX ability slot of the NV+ units only
+    const units = this.s.units();
+    const withNvPlus = (unit: any) => unit && { ...unit, nvPlus: !!units[unit.id]?.nvPlus };
+    this.imageUnits.set(
+      this.linkData(all).units.map((unit: any) => ({
+        ...withNvPlus(unit),
+        braveShiftedUnit: withNvPlus(unit.braveShiftedUnit),
+      })),
+    );
     this.imageOpen.set(true);
   }
 
@@ -155,10 +172,12 @@ export class BuildSharing {
       STRINGS.slots.materia + ' 4',
       STRINGS.slots.visionCard,
       STRINGS.slots.esper,
+      STRINGS.slots.exAbility,
     ];
     const rarity = build.unit!.sixStarForm ? 6 : build.unit!.max_rarity;
     let text = `${build.unit!.name} ${rarity}★  \n`;
-    names.forEach((name, slot) => (text += this.itemAsText(name, slot)));
+    // the order of the screen: the EX ability after the materia, the esper last
+    for (const slot of [...ITEM_AND_VISION_CARD_SLOTS, ESPER_SLOT]) text += this.itemAsText(names[slot], slot);
     text += `${STRINGS.buildSharing.total}: ${baseStats.map((stat) => `${stat.toUpperCase()}:${Math.floor(calculateStatValue(build.build, stat, build).total)}`).join(', ')}`;
     return text;
   }
@@ -173,7 +192,8 @@ export class BuildSharing {
         const bonus = other?.esperStatsBonus;
         if (!bonus) continue;
         if (bonus.all) coefficient += bonus.all.hp / 100;
-        if (build.build[11] && bonus[build.build[11].id!]) coefficient += bonus[build.build[11].id!].hp / 100;
+        const esper = build.build[ESPER_SLOT];
+        if (esper && bonus[esper.id!]) coefficient += bonus[esper.id!].hp / 100;
       }
       coefficient = Math.min(3, coefficient);
     }
@@ -247,6 +267,8 @@ export class BuildSharing {
   /** Fills the page with the data of a link (the old `loadStateHashAndBuild`). */
   private async loadState(data: any, index: number): Promise<void> {
     const version = data.version ?? 0;
+    this.s.leader.set((data.leader ?? 0) === index);
+    this.s.morale.set(!!data.morale);
     const selector = data.itemSelector;
     // the source "owned, available for expeditions" does not exist anymore: it opens as "owned"
     if (selector?.mainSelector === 'ownedAvailableForExpedition') selector.mainSelector = 'owned';
@@ -318,6 +340,9 @@ export class BuildSharing {
       build.level = state.level;
       this.s.level.set(String(state.level));
     }
+    // a link without over levels (made before them) has none
+    build.overLevel = state.overLevel ?? 0;
+    this.s.overLevel.set(String(build.overLevel));
     if (state.exAwakening) {
       build.setExAwakeningLevel(state.exAwakening);
       this.s.exLevel.set(String(state.exAwakening));
@@ -328,15 +353,19 @@ export class BuildSharing {
       if (!entry) return;
       let id = version >= 1 ? entry.id : entry;
       const slot = version >= 1 ? entry.slot : -1;
-      if (slot === 10 && entry.level) id = `${id}-${entry.level}`;
+      if (slot === VISION_CARD_SLOT && entry.level) id = `${id}-${entry.level}`;
       const enhancements = state.itemEnchantments?.[index] ?? undefined;
       const item = this.itemFromKey(id, enhancements);
-      if (item) this.items.fixItem(item, slot, version >= 2 ? entry.pinned : true);
+      if (!item) return;
+      const target = linkedItemSlot(item, slot, build.equipable, build.fixedItems);
+      // -1 from a slot: an EX ability of an old link with no free EX ability slot, dropped
+      if (target === -1 && slot !== -1) return;
+      this.items.fixItem(item, target, version >= 2 ? entry.pinned : true);
     });
     if (state.esperId) {
       const pinned = version >= 2 ? state.esperPinned : true;
       const esper = state.esper ? getEsperItem(state.esper) : this.game.espers.find((e) => e.id === state.esperId);
-      if (esper) this.items.fixItem(esper, 11, pinned);
+      if (esper) this.items.fixItem(esper, ESPER_SLOT, pinned);
     }
     const pots: Record<string, string> = { ...this.s.pots() };
     const buffs: Record<string, string> = { ...this.s.buffs() };

@@ -44,11 +44,23 @@
           (importTeam)="importTeam($event)"
         />
       }
+      @if (leaderCard(); as card) {
+        <app-leader-skill
+          [leaderName]="card.name"
+          [leader]="leaderIndex()"
+          [team]="team()"
+          (setLeader)="setLeader($event)"
+          [skill]="card.skill"
+          [morale]="card.morale"
+          [members]="card.members"
+        />
+      }
       <div class="build-card">
         <app-builder-tabs
           [names]="tabNames()"
           [icons]="tabIcons()"
           [max]="maxTabs"
+          [leader]="leaderCard() ? leaderIndex() : -1"
           [disabled]="runner.running()"
           [(active)]="active"
           (add)="addTabAndChoose()"
@@ -91,6 +103,7 @@
   [context]="items.pickerContext()"
   [types]="items.pickerTypes()"
   [behavior]="items.pickerBehavior()"
+  [slot]="items.pickerSlot()"
   [itemsToExclude]="s.excluded()"
   [itemsToInclude]="s.included()"
   [ownedDefault]="s.source() === 'owned'"

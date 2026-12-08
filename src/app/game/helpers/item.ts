@@ -9,10 +9,20 @@ import type { UnitData } from '../models/unit.model';
 import { searchName } from '../../shared/helpers/search-name';
 
 type Units = Readonly<
-  Record<string, Pick<UnitData, 'name'> & Partial<Pick<UnitData, 'jpname' | 'variantOf' | 'sex' | 'roles'>>>
+  Record<string, Pick<UnitData, 'name'> & Partial<Pick<UnitData, 'jpname' | 'variantOf' | 'sex' | 'roles' | 'nvPlus'>>>
 >;
 
 const isTwoHanded = (item: Item): boolean => !!item.special?.includes('twoHanded');
+
+/**
+ * The units named as the ones an item is for. An EX ability lists the whole unit family in the data, but only an NV+
+ * unit has the EX slot: its NV+ ones, or their Japan version when NV+ awakening is Japan only for them.
+ */
+export function exclusiveUnitsShown(item: Item, units: Units): string[] {
+  const ids: string[] = item['exclusiveUnits'] ?? [];
+  if (!item.exAbility) return ids;
+  return ids.flatMap((id) => (units[id]?.nvPlus ? [id] : units[`jp-${id}`]?.nvPlus ? [`jp-${id}`] : []));
+}
 
 /** The text the search box looks into: name, stats, effects, units, access. */
 export function buildSearchString(item: Item, units: Units): string {
@@ -31,7 +41,7 @@ export function buildSearchString(item: Item, units: Units): string {
   for (const ailment of [...(item['ailments'] ?? [])].reverse()) add(ailment.name);
   if (item['exclusiveUnits']) {
     add(
-      `Only ${item['exclusiveUnits']
+      `Only ${exclusiveUnitsShown(item, units)
         .filter((id: string) => units[id])
         .map(unitName)
         .join(', ')}`,
@@ -147,6 +157,9 @@ export function exclusiveHands(before: readonly string[], after: readonly string
 }
 
 /** The filters a page applies; an empty list means "no filter". */
+/** The type filter value of the EX abilities, next to the item types (its icon is `equipment-exAbility`). */
+export const EX_ABILITY_FILTER = 'exAbility';
+
 export interface ItemQuery {
   stat?: string;
   /** keep the items without the stat too */
@@ -246,7 +259,11 @@ export function itemMatches(item: Item, query: ItemQuery): boolean {
   ) {
     return false;
   }
-  if (!matchValues(query.types, false, (t) => t === item.type)) return false;
+  // "exAbility" is not a type: it narrows the others (the EX abilities are materia)
+  const types = query.types ?? [];
+  const itemTypes = types.filter((t) => t !== EX_ABILITY_FILTER);
+  if (!matchValues(itemTypes, false, (t) => t === item.type)) return false;
+  if (types.includes(EX_ABILITY_FILTER) && !item.exAbility) return false;
   if (query.unit && !unitCanUse(item, query.unit)) return false;
   if (query.onlyOwned && !query.onlyOwned[item.id]) return false;
   return true;

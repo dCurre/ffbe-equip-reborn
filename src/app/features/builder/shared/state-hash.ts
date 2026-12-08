@@ -1,3 +1,4 @@
+import { ESPER_SLOT, ITEM_AND_VISION_CARD_SLOTS, VISION_CARD_SLOT } from '../../../../core/builder/slots';
 import { baseStats, ailmentList, elementList, killerList } from '../../../../core/constants/base-lists';
 import { esperNameById } from '../../../../core/constants/game-ids';
 import { weaponList } from '../../../../core/constants/item-types';
@@ -60,7 +61,7 @@ function itemData(build: any, index: number): any {
         item.damageVariance ?? (weaponBaseDamageVariance as any)[isTwoHanded(item) ? '2h' : '1h'][item.type];
       data.damageVariance = { min: variance.min, max: variance.max };
     }
-  } else if (index === 10) {
+  } else if (index === VISION_CARD_SLOT) {
     data.id = item.id.split('-')[0];
     for (const stat of baseStats) data[stat] = item[stat] || 0;
     data.level = item.level;
@@ -111,19 +112,19 @@ export function unitState(build: any, server: string): any {
     return item && !item.placeHolder && item.type !== 'unavailable' ? item : null;
   };
   // the items that allow the use of others come first, then the dual wield ones, then the rest
-  for (let i = 0; i < 11; i++) if (equipped(i)?.allowUseOf) push(i);
-  for (let i = 0; i < 11; i++)
+  for (const i of ITEM_AND_VISION_CARD_SLOTS) if (equipped(i)?.allowUseOf) push(i);
+  for (const i of ITEM_AND_VISION_CARD_SLOTS)
     if (equipped(i) && !equipped(i).allowUseOf && hasDualWieldOrPartialDualWield(equipped(i))) push(i);
-  for (let i = 0; i < 11; i++) {
+  for (const i of ITEM_AND_VISION_CARD_SLOTS) {
     const item = build.build[i];
     if (equipped(i) && !item.allowUseOf && !hasDualWieldOrPartialDualWield(item)) push(i);
     if (item?.placeHolder) unit.items.push({ slot: i, id: item.type, pinned: false });
   }
   if (enchantments.some((e) => e)) unit.itemEnchantments = enchantments;
-  if (build.build[11]) {
-    unit.esperId = build.build[11].name;
-    unit.esperPinned = build.fixedItems[11] != null;
-    const owned = build.build[11].originalEsper;
+  if (build.build[ESPER_SLOT]) {
+    unit.esperId = build.build[ESPER_SLOT].name;
+    unit.esperPinned = build.fixedItems[ESPER_SLOT] != null;
+    const owned = build.build[ESPER_SLOT].originalEsper;
     if (owned?.selectedSkills) {
       // an owned Esper goes in the link whole, with the link of its board in the Esper page
       const { buildLink: _link, selectedSkills: _skills, maxLevel: _max, ...esper } = structuredClone(owned);
@@ -152,6 +153,7 @@ export function unitState(build: any, server: string): any {
   if (values.elementBuffs) unit.buffs.elements = values.elementBuffs;
   if (values.currentStack) unit.stack = values.currentStack;
   if (build.level) unit.level = build.level;
+  if (build.overLevel) unit.overLevel = build.overLevel;
   if (build.exAwakeningLevel && build.exAwakeningLevel >= 0) unit.exAwakening = build.exAwakeningLevel;
 
   const calculated: any = { elementResists: {}, ailmentResists: {}, killers: killerTotals(build.build) };

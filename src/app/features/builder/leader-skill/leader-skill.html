@@ -1,0 +1,43 @@
+<app-panel [foldLabel]="t.fold" [(open)]="open">
+  <div panelHeading class="heading">
+    <span>{{ t.heading }}</span>
+    <label class="chooser">
+      <span class="label">{{ t.leader }}</span>
+      <select (change)="setLeader.emit(+$any($event.target).value)">
+        @for (member of team(); track member.index) {
+          <option [value]="member.index" [selected]="member.index === leader()">{{ member.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <div class="body">
+    @if (skill(); as skill) {
+      <p class="skill">
+        <strong>{{ skill.name }}</strong>
+        <span class="from">{{ t.of(leaderName()) }}</span>
+      </p>
+      <ul class="effects">
+        @for (effect of effects(); track $index) {
+          <li>{{ t.effect(effect.boost, effect.categories) }}</li>
+        }
+      </ul>
+      <ul class="members">
+        @for (member of members(); track $index) {
+          <li class="member" [class.none]="!boostText(member.boost)">
+            @if (member.icon) {
+              <img class="unit-icon" [src]="member.icon" alt="" />
+            }
+            <span class="name">{{ member.name }}</span>
+            @if (boostText(member.boost); as bonus) {
+              <span class="bonus"><app-icon name="check" /> {{ perUnitValue() ? bonus : t.bonus }}</span>
+            } @else {
+              <span class="bonus">{{ t.noBonus }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="no-skill">{{ t.noSkill(leaderName()) }}</p>
+    }
+  </div>
+</app-panel>

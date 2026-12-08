@@ -62,7 +62,7 @@
         [attr.aria-expanded]="optionsOpen()"
         (click)="optionsOpen.set(!optionsOpen())"
       >
-        {{ optionsOpen() ? '−' : '+' }} {{ t.options }}
+        <app-icon [name]="optionsOpen() ? 'chevron-up' : 'chevron-down'" /> {{ t.options }}
       </button>
     </div>
     @if (optionsOpen()) {

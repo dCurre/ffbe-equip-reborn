@@ -60,7 +60,11 @@
   <div class="build-result" [class.detailed-view]="!concise()">
     @for (line of lines(); track line.slot.index) {
       @if (line.item) {
-        <div class="slot-line" [class.enhanced]="line.item.enhancements">
+        <div
+          class="slot-line"
+          [class.enhanced]="line.item.enhancements"
+          [class.own-row]="line.slot.index === exAbilitySlot"
+        >
           <div class="actions">
             @if (line.pinned) {
               <button
@@ -134,9 +138,13 @@
           }
         </div>
       } @else {
-        <div class="slot-line empty" (click)="items().openSlot(line.slot.index)">
+        <div
+          class="slot-line empty"
+          [class.own-row]="line.slot.index === exAbilitySlot"
+          (click)="items().openSlot(line.slot.index)"
+        >
           <app-icon
-            [name]="'slot-' + line.slot.icon"
+            [name]="line.slot.icon"
             size="40"
             [style.transform]="line.slot['mirror'] ? 'scaleX(-1)' : null"
           />

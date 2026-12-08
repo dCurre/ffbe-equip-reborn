@@ -95,6 +95,14 @@ export interface DungeonMonsters {
 export const monsterRef = (data: DungeonMonsters, stage: number, monster: number): string =>
   `${stage}.${data.missions[stage]?.indexOf(monster)}`;
 
+/** Whether a mission belongs to a Clash of Wills event (a battle with morale). */
+export const isClashOfWills = (events: GameEvent[], mission: number): boolean =>
+  events.some(
+    (event) =>
+      event.name.startsWith('Clash of Wills') &&
+      event.dungeons?.some((dungeon) => dungeon.missions.some((m) => m.id === mission)),
+  );
+
 /** The monster a link points to; undefined when the link is wrong, or older than the data. */
 export function linkedMonster(data: DungeonMonsters, ref: string): Monster | undefined {
   const [stage, place] = ref.split('.');

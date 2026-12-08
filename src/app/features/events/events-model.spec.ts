@@ -2,6 +2,7 @@ import {
   dungeonProgress,
   eventKey,
   eventType,
+  isClashOfWills,
   linkedMonster,
   matchingDungeons,
   matchingStages,
@@ -119,5 +120,21 @@ describe('events model', () => {
       { id: 3, name: null, missions: [] },
     ];
     expect(questCount({ name: 'a', dungeons })).toBe(2);
+  });
+});
+
+describe('isClashOfWills', () => {
+  const events = [
+    {
+      name: 'Clash of Wills: The Empress from Beyond',
+      dungeons: [{ id: 1, name: null, missions: [{ id: 101, name: null }] }],
+    },
+    { name: 'Trial of the Creator', dungeons: [{ id: 2, name: null, missions: [{ id: 201, name: null }] }] },
+  ];
+
+  it('is true for a mission of a Clash of Wills event, false for any other', () => {
+    expect(isClashOfWills(events, 101)).toBe(true);
+    expect(isClashOfWills(events, 201)).toBe(false);
+    expect(isClashOfWills(events, 999)).toBe(false);
   });
 });

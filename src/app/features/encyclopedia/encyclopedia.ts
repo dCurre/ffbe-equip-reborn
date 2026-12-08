@@ -22,6 +22,7 @@ import {
   weaponList,
 } from '../../../core/constants/item-types';
 import {
+  EX_ABILITY_FILTER,
   Item,
   ItemQuery,
   exclusiveHands,
@@ -55,6 +56,7 @@ import { ResultsHeading } from '../../shared/components/results-heading/results-
 import { ResultsBar } from '../../shared/components/results-bar/results-bar';
 import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
 import { SearchBar } from '../../shared/components/search-bar/search-bar';
+import { runLoad } from '../../shared/helpers/load';
 import { Folds } from '../../shared/helpers/folds';
 import { STRINGS } from '../../strings/en';
 
@@ -196,10 +198,16 @@ export class Encyclopedia {
   protected readonly statChoices: Choice[] = ['hp', 'mp', 'atk', 'def', 'mag', 'spr', 'evade', 'inflict', 'resist'].map(
     (value) => ({ value, tooltip: STRINGS.encyclopedia.havingStats(value.toUpperCase()) }),
   );
-  protected readonly typeChoices: Choice[] = typeList.map((value) => ({
-    value,
-    tooltip: (typeListLiterals as Record<string, string>)[value] ?? STRINGS.inventory.visionCards,
-  }));
+  /** the EX ability button after materia: it narrows the types (an EX ability is a materia) */
+  protected readonly typeChoices: Choice[] = typeList
+    .flatMap((type) => (type === 'materia' ? [type, EX_ABILITY_FILTER] : [type]))
+    .map((value) => ({
+      value,
+      tooltip:
+        value === EX_ABILITY_FILTER
+          ? STRINGS.slots.exAbility
+          : ((typeListLiterals as Record<string, string>)[value] ?? STRINGS.inventory.visionCards),
+    }));
   protected readonly elementChoices: Choice[] = [...elementList, 'noElement'].map((value) => ({
     value,
     tooltip: ucFirst(value),
@@ -523,11 +531,7 @@ export class Encyclopedia {
 
   /** at start, and again after a failed download */
   protected load(): void {
-    this.failed.set(false);
-    this.start().catch((error) => {
-      console.error(error);
-      this.failed.set(true);
-    });
+    runLoad(this.failed, () => this.start());
   }
 
   private async start(): Promise<void> {

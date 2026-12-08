@@ -1,7 +1,7 @@
 /**
  * The share (%) of the growth from the minimum to the maximum stats at each level (index 0 = level 1), by
- * `<max level>/<stats_pattern>`, for the rarities up to 6★ (F_UNIT_GROW_MST of the game). Every entry up to 6★ uses
- * pattern 1, but one 6★ form (pattern 3).
+ * `<max level>/<stats_pattern>` (F_UNIT_GROW_MST of the game). Every entry up to 6★ uses pattern 1, but one 6★ form
+ * (pattern 3); the NV+ forms use 130/7.
  */
 export const statGrowth: Record<string, number[]> = {
   '15/1': [0, 8, 15, 22, 29, 36, 43, 50, 57, 64, 71, 78, 85, 92, 100],
@@ -32,5 +32,13 @@ export const statGrowth: Record<string, number[]> = {
     10, 10, 11, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 16, 16, 16, 16, 17, 17, 17, 18,
     18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 28, 33, 39, 44, 50, 56, 61, 67, 72, 78, 83,
     89, 94, 100,
+  ],
+  // NV+ (130 levels): the stats of the `plus` entry of the unit, from its level 1 to 130
+  '130/7': [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58,
+    59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 71, 72, 72, 73, 73, 74, 74, 75, 75, 76, 76, 77, 77, 78, 78,
+    79, 79, 80, 80, 81, 81, 82, 82, 83, 83, 84, 84, 85, 85, 86, 86, 87, 87, 88, 88, 89, 89, 90, 90, 91, 91, 92, 92,
+    93, 93, 94, 94, 95, 95, 96, 96, 97, 97, 98, 98, 99, 99, 100,
   ],
 };

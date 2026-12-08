@@ -10,6 +10,12 @@
   background-color: var(--color-alert-info-background);
   border-color: var(--color-alert-info-border);
 }
+/* a link inside the box: the color of the text, underlined (the blue of the page is lost on the blue box) */
+:host(.info) ::ng-deep :is(a, [data-variant='link']),
+:host(.danger) ::ng-deep :is(a, [data-variant='link']) {
+  color: inherit;
+  text-decoration: underline;
+}
 :host(.danger) {
   color: var(--color-alert-danger-text);
   background-color: var(--color-alert-danger-background);

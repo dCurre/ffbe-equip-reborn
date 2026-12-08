@@ -271,6 +271,7 @@ export class TreeComparator {
           switch (result) {
             case 'equivalent':
               result = 'strictlyWorse';
+              break;
             case 'strictlyBetter':
               return 'sameLevel';
           }
@@ -279,6 +280,7 @@ export class TreeComparator {
             switch (result) {
               case 'equivalent':
                 result = 'strictlyWorse';
+                break;
               case 'strictlyBetter':
                 return 'sameLevel';
             }
@@ -286,6 +288,7 @@ export class TreeComparator {
             switch (result) {
               case 'equivalent':
                 result = 'strictlyBetter';
+                break;
               case 'strictlyWorse':
                 return 'sameLevel';
             }
@@ -297,6 +300,7 @@ export class TreeComparator {
           switch (result) {
             case 'equivalent':
               result = 'strictlyBetter';
+              break;
             case 'strictlyWorse':
               return 'sameLevel';
           }
@@ -405,44 +409,15 @@ export class TreeComparator {
   static compareBySkillEnhancement(item1: BuildItem, item2: BuildItem, skillId: string) {
     if (!item1.skillEnhancement && !item2.skillEnhancement) {
       return 'equivalent';
-    } else {
-      let enh1,
-        enhPhysMod1,
-        enhMagMod1 = 0;
-      let enh2,
-        enhPhysMod2,
-        enhMagMod2 = 0;
-
-      // Item 1
-      if (item1.skillEnhancement && item1.skillEnhancement[skillId]) {
-        enh1 = item1.skillEnhancement[skillId];
-      }
-      if (item1.skillEnhancement && item1.skillEnhancement['allPhysicalAttacks']) {
-        enhPhysMod1 = item1.skillEnhancement['allPhysicalAttacks'];
-      }
-      if (item1.skillEnhancement && item1.skillEnhancement['allMagicalAttacks']) {
-        enhMagMod1 = item1.skillEnhancement['allMagicalAttacks'];
-      }
-
-      // Item 2
-      if (item2.skillEnhancement && item2.skillEnhancement['allPhysicalAttacks']) {
-        enhPhysMod1 = item2.skillEnhancement['allPhysicalAttacks'];
-      }
-      if (item2.skillEnhancement && item2.skillEnhancement['allMagicalAttacks']) {
-        enhMagMod1 = item2.skillEnhancement['allMagicalAttacks'];
-      }
-      if (item2.skillEnhancement && item2.skillEnhancement[skillId]) {
-        enh2 = item2.skillEnhancement[skillId];
-      }
-
-      if (enh1 < enh2 || enhPhysMod1 < enhPhysMod2! || enhMagMod1 < enhMagMod2) {
-        return 'strictlyBetter';
-      } else if (enh1 > enh2 || enhPhysMod1 > enhPhysMod2! || enhMagMod1 > enhMagMod2) {
-        return 'strictlyWorse';
-      } else {
-        return 'equivalent';
-      }
     }
+    // The skill itself, all physical attacks and all magical attacks are three separate axes.
+    const axes = [skillId, 'allPhysicalAttacks', 'allMagicalAttacks'];
+    const more1 = axes.some((axis) => (item1.skillEnhancement?.[axis] ?? 0) > (item2.skillEnhancement?.[axis] ?? 0));
+    const more2 = axes.some((axis) => (item1.skillEnhancement?.[axis] ?? 0) < (item2.skillEnhancement?.[axis] ?? 0));
+    if (more1 && more2) {
+      return 'sameLevel';
+    }
+    return more2 ? 'strictlyBetter' : more1 ? 'strictlyWorse' : 'equivalent';
   }
 
   static compareByAllAilments(item1: BuildItem, item2: BuildItem, ailments: Record<string, number>) {

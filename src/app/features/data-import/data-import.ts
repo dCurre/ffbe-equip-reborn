@@ -21,6 +21,7 @@ import { UserData } from '../../shared/services/user-data';
 import { EsperBoard, EsperInfo } from '../espers/esper-model';
 import { ImportedEsper, importEspers, knownEspers } from '../espers/esper-import';
 import { Enchantments, ImportedItem, importInventory } from '../inventory/inventory-model';
+import { GameEvent } from '../events/events-model';
 import { consumablesFromFile, ImportedUnit, importUnits } from '../units/unit-import';
 import { GameUnit, TrustItem } from '../units/unit-model';
 import { detectImportKind, ImportKind } from './import-kind';
@@ -48,8 +49,10 @@ interface KindInfo {
 interface RecapLine {
   label: string;
   found: number;
-  /** not known by the site (yet): left out of the import */
-  ignored: number;
+  /** what the site does not know (yet), one text each: left out of the import, unless `ignoredText` says otherwise */
+  ignored: string[];
+  /** replaces the text of the count, for what is kept anyway */
+  ignoredText?: string;
   /** where of the file it comes from (a full save only) */
   source?: string;
 }
@@ -125,6 +128,8 @@ export class DataImport {
   private espers: EsperInfo[] = [];
   private boards: Record<string, EsperBoard> = {};
   private gameIds: GameIds | null = null;
+  /** the ids of the stages the Events page lists */
+  private knownStages: Set<number> | null = null;
 
   // what the chosen file would import
   private pendingUnits: ReturnType<typeof importUnits>['owned'] | null = null;
@@ -163,11 +168,21 @@ export class DataImport {
         this.staticData.get<Record<string, EsperBoard>>('esperBoards'),
       ]);
     }
-    if (kind === 'save' && !this.gameIds) this.gameIds = await this.staticData.get<GameIds>('gameIds');
+    if (kind === 'save' && !this.gameIds) {
+      const [gameIds, events, story] = await Promise.all([
+        this.staticData.get<GameIds>('gameIds'),
+        this.staticData.get<GameEvent[]>('events'),
+        this.staticData.get<GameEvent[]>('storyChapters'),
+      ]);
+      this.knownStages = new Set(
+        [...events, ...story].flatMap((e) => (e.dungeons ?? []).flatMap((d) => d.missions.map((m) => m.id))),
+      );
+      this.gameIds = gameIds;
+    }
   }
 
   /** The items the site does not know (new or custom) are ignored: a later save imports them once they are known. */
-  private readInventory(file: ImportedItem[], unknown = 0): RecapLine {
+  private readInventory(file: ImportedItem[], unknown: string[] = []): RecapLine {
     const { inventory, messages } = importInventory(
       file,
       this.items as unknown as Item[],
@@ -178,7 +193,7 @@ export class DataImport {
     );
     this.pendingInventory = inventory;
     const found = file.length - messages.length;
-    return { label: STRINGS.dataImport.inventory, found, ignored: messages.length + unknown };
+    return { label: STRINGS.dataImport.inventory, found, ignored: [...unknown.map(STRINGS.inventory.unknownItem), ...messages] };
   }
 
   /** Forgets the file: nothing is imported. */
@@ -233,15 +248,28 @@ export class DataImport {
         recap.push({
           label: STRINGS.dataImport.consumables,
           found: consumables.length,
-          ignored: 0,
+          ignored: [],
           source: 'inventory',
         });
         this.pendingCleared = clearedFromSave(save);
-        const stages = this.pendingCleared.length;
-        recap.push({ label: STRINGS.dataImport.completedStages, found: stages, ignored: 0, source: 'progress' });
+        const unknownStages = this.pendingCleared.filter((id) => !this.knownStages!.has(id));
+        recap.push({
+          label: STRINGS.dataImport.completedStages,
+          found: this.pendingCleared.length,
+          ignored: unknownStages.map(STRINGS.dataImport.unknownStage),
+          ignoredText: STRINGS.dataImport.notOnEventsKept,
+          source: 'progress',
+        });
         this.pendingChallenges = challengesFromSave(save);
-        const objectives = Object.values(this.pendingChallenges).reduce((sum, done) => sum + done.length, 0);
-        recap.push({ label: STRINGS.dataImport.completedMissions, found: objectives, ignored: 0, source: 'progress' });
+        const objectives = Object.entries(this.pendingChallenges);
+        const unknownObjectives = objectives.filter(([stage]) => !this.knownStages!.has(Number(stage)));
+        recap.push({
+          label: STRINGS.dataImport.completedMissions,
+          found: objectives.reduce((sum, [, done]) => sum + done.length, 0),
+          ignored: unknownObjectives.map(([stage]) => STRINGS.dataImport.unknownStage(Number(stage))),
+          ignoredText: STRINGS.dataImport.notOnEventsKept,
+          source: 'progress',
+        });
         break;
       }
       case 'consumables':
@@ -249,7 +277,7 @@ export class DataImport {
         recap.push({
           label: STRINGS.dataImport.consumables,
           found: Object.keys(this.pendingConsumables).length,
-          ignored: 0,
+          ignored: [],
         });
         break;
       case 'inventory':
@@ -265,7 +293,7 @@ export class DataImport {
   }
 
   /** The units of the file as the collection of the site; what the site does not know is counted, not imported. */
-  private readUnits(file: ImportedUnit[], unknown = 0): RecapLine {
+  private readUnits(file: ImportedUnit[], unknown: string[] = []): RecapLine {
     const { owned, messages } = importUnits(file, {
       server: this.serverContext.server(),
       releasedUnits: this.released,
@@ -274,12 +302,14 @@ export class DataImport {
     });
     this.pendingUnits = owned;
     const found = Object.values(owned).reduce((sum, u) => sum + totalCopies(u), 0);
-    return { label: STRINGS.dataImport.units, found, ignored: messages.length + unknown };
+    return { label: STRINGS.dataImport.units, found, ignored: [...unknown.map(STRINGS.units.unknownUnit), ...messages] };
   }
 
   private espersLine(file: ImportedEsper[]): RecapLine {
     const found = knownEspers(file).length;
-    return { label: STRINGS.dataImport.espers, found, ignored: file.length - found };
+    const known = new Set(knownEspers(file));
+    const ignored = file.filter((e) => !known.has(e)).map((e) => STRINGS.dataImport.unknownEsper(e.id));
+    return { label: STRINGS.dataImport.espers, found, ignored };
   }
 
   /** What the chosen file writes in the account, one step each (the text is shown while it works). */

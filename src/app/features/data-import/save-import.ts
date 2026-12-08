@@ -48,13 +48,16 @@ export interface GameIds {
 export function toSiteIds<T extends { id: string }>(
   entries: readonly T[],
   { same, other }: IdTable,
-): { known: T[]; unknown: number } {
+): { known: T[]; unknown: string[] } {
   const unchanged = new Set(same);
-  const known = entries.flatMap((entry) => {
+  const known: T[] = [];
+  const unknown: string[] = [];
+  for (const entry of entries) {
     const id = other[entry.id] ?? (unchanged.has(entry.id) ? entry.id : undefined);
-    return id ? [{ ...entry, id }] : [];
-  });
-  return { known, unknown: entries.length - known.length };
+    if (id) known.push({ ...entry, id });
+    else unknown.push(entry.id);
+  }
+  return { known, unknown };
 }
 
 const ITEM_TYPE_CONSUMABLE = 20;

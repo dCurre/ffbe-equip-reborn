@@ -54,13 +54,14 @@ export function calculateChainMultiplier(itemAndPassives: Slot[], unitBuild: Uni
   }
 }
 
+// The saved values are cleared with `undefined`, not `delete` (it made the object slow for the rest of the calculation).
 export function calculateImperil(enemyStats: EnemyStats, formula: Formula, context: DamageContext) {
   var imperiledElements: any = Object.keys(formula.value);
   for (let i = imperiledElements.length; i--;) {
     var element: any = imperiledElements[i];
     if (enemyStats.imperils[element] < formula.value[element]) {
       enemyStats.imperils[element] = formula.value[element];
-      delete context.savedValues.resistModifier;
+      context.savedValues.resistModifier = undefined;
     }
   }
   return {
@@ -75,31 +76,31 @@ export function calculateStatsBuff(unitBuild: UnitBuild, formula: Formula, conte
   if (formula.value.atk) {
     if (unitBuild.baseValues.atk!.buff! < formula.value.atk) {
       unitBuild.baseValues.atk!.buff = formula.value.atk;
-      delete context.savedValues.atk;
+      context.savedValues.atk = undefined;
     }
   }
   if (formula.value.def) {
     if (unitBuild.baseValues.def!.buff! < formula.value.def) {
       unitBuild.baseValues.def!.buff = formula.value.def;
-      delete context.savedValues.def;
+      context.savedValues.def = undefined;
     }
   }
   if (formula.value.mag) {
     if (unitBuild.baseValues.mag!.buff! < formula.value.mag) {
       unitBuild.baseValues.mag!.buff = formula.value.mag;
-      delete context.savedValues.mag;
+      context.savedValues.mag = undefined;
     }
   }
   if (formula.value.spr) {
     if (unitBuild.baseValues.spr!.buff! < formula.value.spr) {
       unitBuild.baseValues.spr!.buff = formula.value.spr;
-      delete context.savedValues.spr;
+      context.savedValues.spr = undefined;
     }
   }
   if (formula.value.lbDamage) {
     if (unitBuild.baseValues.lbDamage! < formula.value.lbDamage) {
       unitBuild.baseValues.lbDamage = formula.value.lbDamage;
-      delete context.savedValues.lbDamage;
+      context.savedValues.lbDamage = undefined;
     }
   }
   return {
@@ -113,7 +114,7 @@ export function calculateStatsBuff(unitBuild: UnitBuild, formula: Formula, conte
 export function calculateBerserk(formula: Formula, context: DamageContext) {
   if (!context.berserk || context.berserk < formula.value) {
     context.berserk = formula.value;
-    delete context.savedValues.atk;
+    context.savedValues.atk = undefined;
   }
   return {
     min: 0,
@@ -184,7 +185,7 @@ export function calculateImbue(formula: Formula, context: DamageContext) {
   for (var elementIndex = formula.value.length; elementIndex--;) {
     if (!context.imbues.includes(formula.value[elementIndex])) {
       context.imbues.push(formula.value[elementIndex]);
-      delete context.savedValues.resistModifier;
+      context.savedValues.resistModifier = undefined;
     }
   }
   return {

@@ -18,6 +18,8 @@ export class BuilderTabs {
   readonly max = input.required<number>();
   readonly disabled = input(false);
   readonly active = model.required<number>();
+  /** the tab of the leader of the team */
+  readonly leader = input(0);
   readonly add = output<void>();
   readonly close = output<number>();
 }

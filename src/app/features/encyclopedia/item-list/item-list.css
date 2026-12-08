@@ -8,7 +8,8 @@
 
 /* the labels of a row: same pill, the owned count in neutral colours */
 .owned,
-.exclusiveBonus {
+.exclusiveBonus,
+.exAbility {
   padding: 0 6px;
   font-size: 12px;
   font-weight: bold;
@@ -31,6 +32,12 @@
 .exclusiveBonus {
   color: var(--color-on-accent);
   background-color: var(--color-primary);
+}
+
+/* the orange of the EX ability icon */
+.exAbility {
+  color: var(--color-on-accent);
+  background-color: var(--color-ex-ability);
 }
 
 /* one line: a long list of stats is cut, the whole of it is in the title */

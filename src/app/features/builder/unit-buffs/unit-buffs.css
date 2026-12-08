@@ -11,10 +11,12 @@
   align-items: center;
 }
 
+/* columns as wide as a field, close together: the fields line up and stay a group */
 .buffs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 5px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 104px);
+  gap: 6px 8px;
+  max-width: 440px; /* four by line: 12 and 8 fields in even rows, whatever the width */
 }
 
 /* the icon overlaps the field, as in the weapon imperils */

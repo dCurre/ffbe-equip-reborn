@@ -47,13 +47,13 @@ describe('the ids of FFBE Offline (gameIds.json)', () => {
     const { known, unknown } = toSiteIds(save, ids.units);
     const releasedUnits = Object.values(units).filter((unit) => !unit.braveShifted && released[unit.id]);
     const { owned, messages } = importUnits(known, { server: 'GL', releasedUnits, units, items });
-    expect(unknown).toBe(1);
+    expect(unknown).toEqual(['401008507']);
     expect(messages).toEqual([]);
     expect(Object.keys(owned).sort()).toEqual(['100000102', '100045207', '342000307']);
     expect(owned['342000307'].nvPlus).toBe(1);
   });
 
   it('refuses an item that is another one on the site under the same id', () => {
-    expect(toSiteIds([{ id: '301002400' }], ids.items).unknown).toBe(1); // the Global Deathstroke
+    expect(toSiteIds([{ id: '301002400' }], ids.items).unknown).toEqual(['301002400']); // the Global Deathstroke
   });
 });

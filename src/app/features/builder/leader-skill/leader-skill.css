@@ -1,0 +1,85 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chooser {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-weight: normal;
+}
+
+.body {
+  padding: 10px 15px;
+}
+
+.skill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin: 0 0 4px;
+}
+
+.from {
+  opacity: 0.7;
+}
+
+.effects {
+  padding: 0;
+  margin: 0 0 8px;
+  list-style: none;
+}
+
+/* the team, a unit a row: the check (with its text) says who gets the bonus, the others are dimmed */
+.members {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.member {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.unit-icon {
+  flex-shrink: 0;
+  height: 28px;
+}
+
+.bonus {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.9em;
+}
+
+.bonus app-icon {
+  color: var(--color-buff);
+}
+
+.member.none {
+  opacity: 0.6;
+}
+
+.member.none .bonus {
+  font-style: italic;
+}
+
+.no-skill {
+  margin: 0;
+}

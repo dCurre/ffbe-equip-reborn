@@ -1,5 +1,16 @@
-import { afterNextRender, Component, computed, inject, Injector, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  inject,
+  Injector,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { DataStorage } from '../../../core/builder/data-storage';
+import { leaderBoost } from '../../../core/builder/leader-skill';
 import { getEsperItem } from '../../../core/builder/item-conditions';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
@@ -27,7 +38,7 @@ import { ShareLinkModal } from '../../shared/components/share-link-modal/share-l
 import { TextExportModal } from '../../shared/components/text-export-modal/text-export-modal';
 import { ImageExportModal } from './image-export-modal/image-export-modal';
 import { ItemPicker } from './item-picker/item-picker';
-import { DungeonMonsters, linkedMonster } from '../events/events-model';
+import { DungeonMonsters, GameEvent, isClashOfWills, linkedMonster } from '../events/events-model';
 import { setEnemy } from './shared/enemy';
 import { OptimizerRunner, RunCallbacks } from './shared/optimizer-runner';
 import { ParamChallenge } from './shared/param-challenge';
@@ -37,6 +48,7 @@ import { BuildHelp } from './build-help/build-help';
 import { BuildResult } from './build-result/build-result';
 import { BuildSharing } from './shared/build-sharing';
 import { BuilderTabs } from './builder-tabs/builder-tabs';
+import { LeaderMember, LeaderSkillCard } from './leader-skill/leader-skill';
 import { CustomGoalModal } from './custom-goal-modal/custom-goal-modal';
 import { EnhancementModal } from './enhancement-modal/enhancement-modal';
 import { CustomGoal } from './shared/custom-goal';
@@ -83,6 +95,7 @@ interface BuilderTab {
     ItemPicker,
     LoadStatus,
     BuilderTabs,
+    LeaderSkillCard,
     TabPanel,
     Panel,
     Modal,
@@ -137,6 +150,18 @@ export class Builder {
   protected readonly tabs = signal<BuilderTab[]>([this.makeTab()]);
   protected readonly active = signal(0);
   protected readonly maxTabs = 10;
+  /** The tab of the leader: the first one marked, else the first tab. A team has one leader skill, and it is for all the units. */
+  protected readonly leaderIndex = computed(() => {
+    const tabs = this.tabs();
+    const marked = tabs.findIndex((tab) => tab.s.leader());
+    // a tab without a unit cannot lead: the first one with a unit does
+    return tabs[marked]?.s.unit()
+      ? marked
+      : Math.max(
+          0,
+          tabs.findIndex((tab) => tab.s.unit()),
+        );
+  });
   private get tab(): BuilderTab {
     return this.tabs()[this.active()];
   }
@@ -173,11 +198,13 @@ export class Builder {
     { key: 'challenge', title: STRINGS.builder.parameterChallenges },
   ];
 
+  private iconOf(tab: BuilderTab): string {
+    const unit = tab.s.unit();
+    return unit ? `img/units/unit_icon_${rarityPictureId(unit.id, unit.max_rarity)}.png` : '';
+  }
+
   protected tabIcons(): string[] {
-    return this.tabs().map((tab) => {
-      const unit = tab.s.unit();
-      return unit ? `img/units/unit_icon_${rarityPictureId(unit.id, unit.max_rarity)}.png` : '';
-    });
+    return this.tabs().map((tab) => this.iconOf(tab));
   }
 
   protected tabNames(): string[] {
@@ -271,8 +298,47 @@ export class Builder {
       this.toast.show(STRINGS.builder.importingThisTeamWould, 'error');
       return;
     }
+    const leader = this.leaderIndex();
+    const morale = this.tab.s.morale();
     const target = empty ? this.tab : this.addTab();
     await target?.sharing.loadData(team, () => this.addTab()?.sharing ?? null);
+    if (!empty) {
+      // the team of the builder keeps its leader and its morale
+      this.setLeader(leader);
+      this.tab.s.morale.set(morale);
+    }
+  }
+
+  /** The leader skill of the team and what it gives to each unit: the card shows it. Null while the leader has no unit. */
+  protected readonly leaderCard = computed(() => {
+    const tabs = this.tabs();
+    const unit = tabs[this.leaderIndex()]?.s.unit();
+    if (!unit) return null;
+    const morale = tabs[0].s.morale();
+    const members: LeaderMember[] = tabs.flatMap((tab) => {
+      const member = tab.s.unit();
+      if (!member) return [];
+      return [
+        {
+          name: member.name,
+          icon: this.iconOf(tab),
+          boost: leaderBoost(unit.leaderSkill, member.categories, morale),
+        },
+      ];
+    });
+    return { name: unit.name, skill: unit.leaderSkill, morale, members };
+  });
+
+  /** The units of the team the leader is chosen among. */
+  protected readonly team = computed(() =>
+    this.tabs().flatMap((tab, index) => {
+      const unit = tab.s.unit();
+      return unit ? [{ index, name: unit.name }] : [];
+    }),
+  );
+
+  protected setLeader(index: number): void {
+    this.tabs().forEach((tab, i) => tab.s.leader.set(i === index));
   }
 
   protected closeTab(index: number): void {
@@ -283,6 +349,23 @@ export class Builder {
 
   constructor() {
     this.start();
+    // the saved teams are read as soon as the Drive is: the list opens at once and the bar knows how many there are
+    effect(() => {
+      if (this.inventory.status() === 'loaded') void this.savedTeams.load();
+    });
+    // the leader skill gives its boost to each unit of the team that has one of its categories
+    effect(() => {
+      const tabs = this.tabs();
+      const skill = tabs[this.leaderIndex()]?.s.unit()?.leaderSkill;
+      const morale = tabs[0].s.morale();
+      for (const tab of tabs) {
+        const boost = leaderBoost(skill, tab.s.unit()?.categories, morale);
+        const build = tab.s.build();
+        if (JSON.stringify(boost) === JSON.stringify(build.leaderBoost)) continue;
+        build.leaderBoost = boost;
+        untracked(() => tab.s.refresh());
+      }
+    });
     // the Builder stays alive behind Events and Unit Search (`KeepBuilder`): what is chosen there arrives when it is shown again
     this.router.events
       .pipe(
@@ -371,6 +454,9 @@ export class Builder {
     }
     // the wiki does not say which stats can be broken
     setEnemy(this.s, enemy, enemy.buffs ?? {}, enemy.source === 'wiki' || enemy.source === 'wikiResists');
+    // the dungeon type follows the boss: Clash of Wills, else a trial (the other events have no morale)
+    const events = await this.staticData.get<GameEvent[]>('events').catch(() => null);
+    if (events) this.s.morale.set(isClashOfWills(events, Number(String(ref).split('.')[0])));
     this.settingsTab.set('monster');
     const set = `${STRINGS.builder.enemySet} ${enemy.name}`;
     if ([enemy.atk, enemy.def, enemy.mag, enemy.spr].includes(null))

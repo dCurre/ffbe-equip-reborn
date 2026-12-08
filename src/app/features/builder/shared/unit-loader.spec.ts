@@ -24,13 +24,13 @@ function setup(ids: string[] = [BASE, SHIFTED]) {
 }
 
 describe('UnitLoader.braveShift', () => {
-  it('shows the other form: the unit, the list selection and the stats at the default level and EX', async () => {
+  it('shows the other form: the unit, the list selection and the stats at the default level, over level and EX', async () => {
     const { s, loader } = setup();
     await loader.choose(BASE);
     expect(s.unit()?.name).toBe('2B -Neo Vision-');
     expect(s.hasBraveShift()).toBe(true);
-    expect(s.build().getStat('hp')).toBe(6522);
-    // starts from the highest EX awakening of the unit, as the old page did
+    expect(s.build().getStat('hp')).toBe(7023);
+    // starts from the highest over level (10% of the maximum stats) and EX awakening of the unit, as the old page did
     expect(s.build().exAwakeningLevel).toBe(3);
     expect(s.exLevel()).toBe('3');
 
@@ -41,7 +41,7 @@ describe('UnitLoader.braveShift', () => {
     expect(s.build().level).toBe(120);
     expect(s.level()).toBe('120');
     expect(s.exLevel()).toBe('3');
-    expect(s.build().getStat('hp')).toBe(6905);
+    expect(s.build().getStat('hp')).toBe(7445);
   });
 
   it('comes back to the first form with its stats', async () => {
@@ -52,7 +52,7 @@ describe('UnitLoader.braveShift', () => {
 
     expect(s.unit()?.name).toBe('2B -Neo Vision-');
     expect(s.unitId()).toBe(BASE);
-    expect(s.build().getStat('hp')).toBe(6522);
+    expect(s.build().getStat('hp')).toBe(7023);
   });
 
   // what the EX awakening select does (UnitPanel.setExLevel)
@@ -69,7 +69,7 @@ describe('UnitLoader.braveShift', () => {
       setEx(s, level);
       return s.build().getStat('hp');
     });
-    expect(hp).toEqual([5017, 5669, 6171, 6522]);
+    expect(hp).toEqual([5518, 6170, 6672, 7023]);
   });
 
   it('keeps the EX awakening chosen when the form is switched, in both forms', async () => {
@@ -78,11 +78,11 @@ describe('UnitLoader.braveShift', () => {
     setEx(s, 1);
     loader.braveShift();
     expect(s.exLevel()).toBe('1');
-    expect(s.build().getStat('hp')).toBe(5400 + 652);
+    expect(s.build().getStat('hp')).toBe(5400 + 540 + 652);
     setEx(s, 2);
     loader.braveShift();
     expect(s.exLevel()).toBe('2');
-    expect(s.build().getStat('hp')).toBe(5017 + 652 + 502);
+    expect(s.build().getStat('hp')).toBe(5017 + 501 + 652 + 502);
   });
 
   it('applies the level chosen for an enhancement of the unit', async () => {
