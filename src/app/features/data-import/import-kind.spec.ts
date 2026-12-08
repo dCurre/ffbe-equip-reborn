@@ -3,10 +3,12 @@ import { detectImportKind } from './import-kind';
 import {
   challengesFromSave,
   clearedFromSave,
+  colosseumFromSave,
   consumablesFromSaveFile,
   espersFromSave,
   itemsFromSave,
   saveSource,
+  scoresFromSave,
   toSiteIds,
   unitsFromSave,
 } from './save-import';
@@ -96,6 +98,18 @@ describe('detectImportKind', () => {
     expect(challengesFromSave({ roster: [] })).toEqual({});
   });
 
+  it('reads the Colosseum rounds beaten and the best scores of the save', () => {
+    const save = {
+      roster: [],
+      exvius_colosseum: { rounds: { '10101': { boss_wins: 1 }, '10102': { boss_wins: 0 } } },
+      exvius_tfa: { seasons: { '710401': { mission: '71040101', best_score: 50000 } } },
+      exvius_parade: { seasons: { '955': { bests: { '9550502': { '7HSK9eBV': '167400' }, '9550501': {} } } } },
+    };
+    expect(colosseumFromSave(save)).toEqual([10101]);
+    expect(scoresFromSave(save)).toEqual({ '9550502': 167400, '71040101': 50000 });
+    expect(scoresFromSave({ roster: [] })).toEqual({});
+  });
+
   it('reads the favourite units of the save', () => {
     const save = { roster: [{ master_id: '100000107', level: 1, favourite: 1 }] };
     expect(unitsFromSave(save)[0].favourite).toBe(true);
@@ -104,7 +118,10 @@ describe('detectImportKind', () => {
   it('gives the entries of a save the ids of the site, and leaves out the ids the table does not list', () => {
     const table = { same: ['100000102'], other: { '800000105': '100000105' } };
     const entries = [{ id: '100000102' }, { id: '800000105' }, { id: '401008507' }];
-    expect(toSiteIds(entries, table)).toEqual({ known: [{ id: '100000102' }, { id: '100000105' }], unknown: ['401008507'] });
+    expect(toSiteIds(entries, table)).toEqual({
+      known: [{ id: '100000102' }, { id: '100000105' }],
+      unknown: ['401008507'],
+    });
   });
 
   it('takes a list with every Esper', () => {

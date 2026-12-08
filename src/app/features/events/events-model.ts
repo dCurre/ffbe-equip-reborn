@@ -4,6 +4,8 @@ export interface Mission {
   id: number;
   /** null where the game data has no name */
   name: string | null;
+  /** what the Colosseum wiki says of a round */
+  info?: { reward: string; repeat: string };
 }
 
 /** A dungeon of an event; in a chamber (`Chamber of Arms`...) it is the section of one boss. */
@@ -13,6 +15,8 @@ export interface Dungeon {
   /** the release of the boss and its wiki page, in a chamber */
   date?: string;
   page?: string;
+  /** the section of the page that is about the dungeon */
+  anchor?: string;
   /** the picture of the boss in `img/events`, in a chamber */
   banner?: string;
   missions: Mission[];
@@ -28,6 +32,8 @@ export interface GameEvent {
   region?: string;
   /** the wiki page when it is not the name; '' when there is none */
   page?: string;
+  /** the section of the page that is about the event */
+  anchor?: string;
   /** the first release of the Global version (`2016-09-30`), when known */
   date?: string;
   /** the later releases of the same dungeons */

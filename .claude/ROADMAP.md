@@ -71,6 +71,8 @@ Open tasks only (delete done items). Facts go in the `ffbe-data-sources` referen
 
 ## Events (pipeline facts: `references/site-data.md`)
 - Event ids matched by name, not checked (`match` in `events.json`).
+- Scores not shown yet: raid points (`exvius_raid_progress.personal_events`, keyed by an event id not matched to the site) and the Colosseum points (`exvius_colosseum.rounds`). Dark Visions scores come from an obfuscated key (`exvius_parade.seasons[*].bests[stage]["7HSK9eBV"]`): stages never played hold the maximum, meaning to verify against the game.
+- Colosseum Advanced: the battle groups in Elvlin `colosseum_encounters.json` are made up locally, so the round shows one list and only the name, races and wiki HP of each monster (no ATK/DEF/MAG/SPR; Tentacles of D-2 has no data). Facts: `references/site-data.md`; data order `colosseum.mjs`, `monsters.mjs`, `icons.mjs`.
 - Missing: monsters for ~2,600 of 12,900 missions; stats for 330 `unknown` monsters; banners for Farplane and ~30 events; events without full boss stats are left out (looser rule could restore); labels for same-name dungeons (difficulty or [1] [2], undecided); ~50 near-duplicate type names; check dungeons shared by two events (Festival of the Autumn Moon / The Misty Bamboo Forest, Holiday Road / Challenge the Great Count).
 - Stats: no published ATK / MAG for Alexander, Anima, Asura, Fenrir, Kokuryu, Phoenix, Delanbo, Bahamut 2★; `table` stats (JP, story too) and Farplane DEF/SPR 25 not compared with Global; sources differ on Dark Siren / Dark Ifrit DEF, Tetra Sylphid 3★. Names English only; 176 stages know only the last battle, 324 only the battle count.
 - Story tab: no dates, banners, wiki links; side stories (world 10) left out; 10 unnamed stages.

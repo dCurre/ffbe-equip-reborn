@@ -516,6 +516,7 @@ export const ICONS = {
   killer: { kind: 'image', src: 'img/icons/killer.png', title: 'Killers' },
   vortex: { kind: 'image', src: 'img/icons/vortex.png', title: 'Vortex' },
   world: { kind: 'image', src: 'img/icons/world.png', title: 'World' },
+  colosseum: { kind: 'image', src: 'img/icons/colosseum.png', title: 'Colosseum' },
   'limit-burst': { kind: 'image', src: 'img/icons/lb.png', title: 'Limit Burst' },
   'lb-shard': { kind: 'image', src: 'img/icons/lbShard.png', title: 'LB cost' },
   gil: { kind: 'image', src: 'img/icons/gil.png', title: 'Gil' },
