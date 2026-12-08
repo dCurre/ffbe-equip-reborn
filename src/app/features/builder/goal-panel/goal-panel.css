@@ -2,9 +2,13 @@
   text-align: left;
 }
 
-/* the additional conditions: indented, with a wide column for the labels (as the old page) */
+/* the additional conditions: a quiet box under the button, with a wide column for the labels */
 .more {
-  padding-left: 10px;
+  margin-left: 100px; /* under the button: the label width + the gap of .line */
+  padding: 10px 12px;
+  background-color: var(--color-panel-heading);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
 }
 
 .more .label {
@@ -44,4 +48,16 @@
 .goal-select {
   flex: 0 1 300px;
   min-width: 240px;
+}
+
+/* the goal is told apart from the unit line above it */
+.goal {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 600px) {
+  .more {
+    margin-left: 0;
+  }
 }

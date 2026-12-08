@@ -9,6 +9,7 @@ import {
   emptyKillerByRace,
   getUsedStatValue,
   addItemKillers,
+  getElementBoostModifier,
   getElementCoef,
   getWeaponImperilCoef,
 } from './damage-helpers.js';
@@ -26,7 +27,7 @@ export function calculateDamage(
   let result: any;
   var applicableKillerType: any = null;
 
-  if (!context.savedValues.hasOwnProperty('resistModifier')) {
+  if (context.savedValues.resistModifier === undefined) {
     var elements: any = context.imbues;
     if (formula.value.elements) {
       for (var elementIndex = formula.value.elements.length; elementIndex--;) {
@@ -52,6 +53,12 @@ export function calculateDamage(
     variance = { min: 2.5, avg: 2.65, max: 2.8 };
   }
 
+  var dualWielding: any =
+    itemAndPassives[0] &&
+    weaponList.includes(itemAndPassives[0].type!) &&
+    itemAndPassives[1] &&
+    weaponList.includes(itemAndPassives[1].type!);
+
   var switchWeapons: any = false;
   if (canSwitchWeapon && goalVariance && dualWielding) {
     var variance1: any;
@@ -75,17 +82,12 @@ export function calculateDamage(
   var statValueToUse: any = 0;
   var defendingStat: any = 1;
 
-  var dualWielding: any =
-    itemAndPassives[0] &&
-    weaponList.includes(itemAndPassives[0].type!) &&
-    itemAndPassives[1] &&
-    weaponList.includes(itemAndPassives[1].type!);
   var coef: any = formula.value.coef;
 
   if (formula.value.mechanism == 'physical' || formula.value.mechanism == 'hybrid') {
     applicableKillerType = 'physical';
 
-    if (!context.savedValues.hasOwnProperty('resistModifier')) {
+    if (context.savedValues.resistModifier === undefined) {
       // Takes elements from weapons into account
       if (!formula.value.fixedAttack && itemAndPassives[0] && itemAndPassives[0].element) {
         for (var elementIndex = itemAndPassives[0].element.length; elementIndex--;) {
@@ -225,7 +227,7 @@ export function calculateDamage(
 
   // Element weakness/resistance
   var resistModifier: any;
-  if (context.savedValues.hasOwnProperty('resistModifier')) {
+  if (context.savedValues.resistModifier !== undefined) {
     resistModifier = context.savedValues.resistModifier;
   } else {
     resistModifier = Math.max(1 - getElementCoef(elements, enemyStats), 0);
@@ -233,7 +235,7 @@ export function calculateDamage(
   }
 
   let weaponImperilCoef;
-  if (context.savedValues.hasOwnProperty('weaponImperilCoef')) {
+  if (context.savedValues.weaponImperilCoef !== undefined) {
     weaponImperilCoef = context.savedValues.weaponImperilCoef;
   } else {
     weaponImperilCoef = getWeaponImperilCoef(itemAndPassives[0], itemAndPassives[1], enemyStats);
@@ -241,20 +243,10 @@ export function calculateDamage(
   }
 
   let elementBoostModifier;
-  if (context.savedValues.hasOwnProperty('elementBoostModifier')) {
+  if (context.savedValues.elementBoostModifier !== undefined) {
     elementBoostModifier = context.savedValues.elementBoostModifier;
   } else {
-    if (elements.length) {
-      elementBoostModifier =
-        1 +
-        elements
-          .map((e: string) => unitBuild.baseValues.elementBuffs![e] || 0)
-          .reduce((acc: number, value: number) => acc + value, 0) /
-          100 /
-          elements.length;
-    } else {
-      elementBoostModifier = 1;
-    }
+    elementBoostModifier = getElementBoostModifier(elements, unitBuild.baseValues.elementBuffs!);
     context.savedValues.elementBoostModifier = elementBoostModifier;
   }
 

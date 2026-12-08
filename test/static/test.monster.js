@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { loadBuilderEnv, makeUnitBuild, makeEnemy } from './helpers/builderEnv.js';
+import { loadBuilderEnv, makeUnitBuild, makeEnemy, NO_ITEMS } from './helpers/builderEnv.js';
 
 const ctx = loadBuilderEnv();
-const NO_ITEMS = () => new Array(12).fill(null);
 const skill = (formulaName) => ({ type: 'skill', formulaName });
 
 // unit: DEF 500, SPR 200; enemy: ATK 1000, MAG 400

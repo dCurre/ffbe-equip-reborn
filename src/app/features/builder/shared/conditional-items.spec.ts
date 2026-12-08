@@ -17,7 +17,7 @@ function versionFor(itemId: string, weapons: (string | null)[]): any {
     allBuilds: () => ({ builds: [build], index: 0 }),
   } as any);
   storage.setData(data);
-  const equipped: any[] = Array(12).fill(null);
+  const equipped: any[] = Array(13).fill(null);
   weapons.forEach((type, index) => {
     if (type) equipped[index] = { id: `weapon-${index}`, type };
   });

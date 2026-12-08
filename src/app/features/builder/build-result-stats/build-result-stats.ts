@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { killerList } from '../../../../core/constants/base-lists';
 import { IconTile } from '../../../shared/components/icon-tile/icon-tile';
-import type { ExtraStat, ResultStats, StatTotal, Variation } from '../shared/result-stats';
+import type { ExtraStat, ResultStats, StatTotal } from '../shared/result-stats';
 import { STRINGS } from '../../../strings/en';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
@@ -31,7 +31,7 @@ export class BuildResultStats {
 
   /** the base stats in two groups of three: HP ATK MAG, then MP DEF SPR */
   protected readonly totals = computed<StatTotal[]>(() =>
-    ['hp', 'atk', 'mag', 'mp', 'def', 'spr'].flatMap((stat) => this.result().totals.find((t) => t.stat === stat) ?? []),
+    ['hp', 'mp', 'atk', 'def', 'mag', 'spr'].flatMap((stat) => this.result().totals.find((t) => t.stat === stat) ?? []),
   );
 
   /** every value that is not a base stat, in order: defense, per turn, attack (the extras show only when the build has them) */
@@ -54,7 +54,6 @@ export class BuildResultStats {
       row('pEhp', this.t.pEhp, this.t.physicalEhpHpX, result.physicalEhp, result.ehpGoal === 'physical'),
       row('mEhp', this.t.mEhp, this.t.magicalEhpHpX, result.magicalEhp, result.ehpGoal === 'magical'),
       ...pick(defenseKeys),
-      row('damageTaken', this.t.damageTaken, this.t.damageTakenFrom, result.damageTaken),
       ...pick(turnKeys),
       ...result.extras.filter((extra) => ![...defenseKeys, ...turnKeys].includes(extra.key)),
     ];
@@ -72,11 +71,6 @@ export class BuildResultStats {
       }),
     })),
   );
-
-  /** the value of the variance the goal asks for (min, avg or max) */
-  protected chosen(value: Variation): string {
-    return this.whole(value[this.goal() as keyof Variation]);
-  }
 
   protected whole(n: number): string {
     return Math.floor(n).toLocaleString();

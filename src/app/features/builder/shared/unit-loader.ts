@@ -1,3 +1,4 @@
+import { MATERIA_SLOTS, VISION_CARD_SLOT } from '../../../../core/builder/slots';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { is7StarOrNV, maxLevelByRarity, type Rarity } from '../../../../core/constants/unit-restrictions';
 import type { DataStorage } from '../../../../core/builder/data-storage';
@@ -14,9 +15,12 @@ import { STRINGS } from '../../../strings/en';
 
 export const MAX_POTS = 1.5;
 
-/** The level a unit starts from: the top of its rarity up to 6★, 120 for 7★ and NV (NV+ can go to 130). */
-export const topLevel = (unit: { max_rarity: Rarity }): number =>
-  Number(unit.max_rarity) <= 6 ? maxLevelByRarity[unit.max_rarity] : 120;
+/** The level a unit starts from, its top: of its rarity up to 6★, 120 for 7★ and NV, 130 for NV+ (always awakened). */
+export const topLevel = (unit: { max_rarity: Rarity; nvPlus?: boolean }): number =>
+  unit.nvPlus ? 130 : Number(unit.max_rarity) <= 6 ? maxLevelByRarity[unit.max_rarity] : 120;
+
+/** The over level a unit starts from, its top: 10 for the 7★ and NV units (they have none under them). */
+export const highestOverLevel = (unit: { max_rarity: Rarity }): number => (is7StarOrNV(unit) ? 10 : 0);
 
 /** The EX awakening a unit starts from: its highest level (the old page always started from the top). */
 export const highestEx = (build: UnitBuild): number => build.unit?.exAwakening?.length ?? 3;
@@ -38,12 +42,15 @@ export class UnitLoader {
     if (!id) return;
     const units = this.s.units();
     // `<unit>-<rarity>`: the unit at a lower rarity
+    // `<unit>-NV`: an NV+ unit as plain NV
+    const plainNv = id.endsWith('-NV');
     const form = /-(\d)$/.exec(id)?.[1];
-    const skillsId = form ? id.slice(0, -2) : id;
-    let data = form ? units[skillsId]?.[`${Number(form)}_form`] : units[id];
+    const skillsId = form ? id.slice(0, -2) : plainNv ? id.slice(0, -3) : id;
+    let data = form ? units[skillsId]?.[`${Number(form)}_form`] : units[skillsId];
     if (!data) return;
+    if (plainNv) data = { ...data, nvPlus: false };
     // the Global data gives many forms the max rarity of the whole unit: a form has the rarity it was chosen by
-    if (skillsId !== id) data = { ...data, max_rarity: id.slice(-1) as Rarity };
+    else if (skillsId !== id) data = { ...data, max_rarity: id.slice(-1) as Rarity };
     // a unit the list hides (from a challenge or a link): the list shows it again, not "Custom"
     if (this.s.onlyNvUnits() && data.max_rarity !== 'NV') this.s.onlyNvUnits.set(false);
     try {
@@ -56,6 +63,7 @@ export class UnitLoader {
     const same = previous.unit && previous.unit.id === data.id && previous.unit.max_rarity === data.max_rarity;
     const oldValues = previous.baseValues;
     const oldLevel = previous.level;
+    const oldOverLevel = previous.overLevel;
     const build = new UnitBuild();
     build.monsterAttackFormula = this.s.monsterAttackFormula();
     let unitData = data;
@@ -71,6 +79,7 @@ export class UnitLoader {
     if (same) {
       build.baseValues = oldValues;
       build.level = oldLevel;
+      build.overLevel = oldOverLevel;
     }
     let shifted = unitData.braveShift
       ? units[unitData.braveShift]
@@ -88,12 +97,13 @@ export class UnitLoader {
       build.setBraveShift(null);
     }
     if (unitData.materiaSlots || unitData.materiaSlots === 0) {
-      for (let i = 4 - unitData.materiaSlots; i--;)
-        build.fixItem({ name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true }, 9 - i);
+      // the last materia slots are the closed ones
+      for (const slot of MATERIA_SLOTS.slice(unitData.materiaSlots))
+        build.fixItem({ name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true }, slot);
     }
     if (!unitData.equip.includes('visionCard')) {
       if (unitData['6_form']) unitData.equip.push('visionCard');
-      else build.fixItem({ name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true }, 10);
+      else build.fixItem({ name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true }, VISION_CARD_SLOT);
     }
     this.s.build.set(build);
     // the reduction of the overcap and the forced TMR are for the 7★ and NV units
@@ -102,8 +112,12 @@ export class UnitLoader {
       this.s.forceTmrAbility.set(false); // its checkbox is hidden: left on, it would still force the TMR
     }
     this.dataStorage.setUnitBuild(build);
-    if (!build.level) build.level = topLevel(unitData);
+    if (!build.level) {
+      build.level = topLevel(unitData);
+      build.overLevel = highestOverLevel(unitData);
+    }
     this.s.level.set(String(build.level));
+    this.s.overLevel.set(String(build.overLevel));
     this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     this.resetStats(build, !!same);
@@ -136,10 +150,14 @@ export class UnitLoader {
     this.s.unitId.set(`${unit.id}${unit.sixStarForm ? '-6' : ''}${unit.sevenStarForm ? '-7' : ''}`);
     this.s.tick.update((n) => n + 1); // the form is another unit: what depends on it must see it from here on
     // the other form starts without a level: the stats need the default of the page (as `updateUnitLevelDisplay`)
-    if (!build.level) build.level = topLevel(unit as BuilderUnit);
+    if (!build.level) {
+      build.level = topLevel(unit as BuilderUnit);
+      build.overLevel = highestOverLevel(unit as BuilderUnit);
+    }
     if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     build.updateStats(); // the EX awakening may have changed while the other form was shown
     this.s.level.set(String(build.level));
+    this.s.overLevel.set(String(build.overLevel));
     this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     this.resetStats(build, true);
     this.s.customFormula.set(null);

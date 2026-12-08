@@ -13,6 +13,8 @@ export interface BuildItem {
   /** types, elements and item ids; a list of ids stands for any one of them */
   equipedConditions?: (string | string[])[];
   placeHolder?: boolean;
+  /** a materia that goes only in the EX ability slot of NV+ units */
+  exAbility?: boolean;
   [field: string]: any;
 }
 
@@ -23,7 +25,8 @@ export interface CoreUnit {
   id: string;
   equip: string[];
   skills: BuildItem[];
-  stats: { maxStats: StatValues; minStats?: StatValues; pots: StatValues };
+  /** `plus`: the minimum and maximum stats of the NV+ form (`nvPlus` units, shown awakened) */
+  stats: { maxStats: StatValues; minStats?: StatValues; pots: StatValues; plus?: { maxStats: StatValues; minStats: StatValues } };
   /** the stats each EX awakening level adds */
   exAwakening?: StatValues[];
   [field: string]: any;
@@ -108,7 +111,7 @@ export interface ItemEntry {
   [field: string]: any;
 }
 
-/** The types of the slots 0 to 10 of a build to try, with the items that are in them. */
+/** The types of the slots 0 to 10 of a build to try, with the items that are in them (the EX ability slot is tried apart, `BuildOptimizer.exAbilitiesToTry`). */
 export interface TypeCombination {
   combination: (string | null)[];
   fixedItems: Slot[];

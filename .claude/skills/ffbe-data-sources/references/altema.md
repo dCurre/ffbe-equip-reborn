@@ -5,3 +5,5 @@ Japanese FFBE wiki by Altema (`https://altema.jp/ffbe/`, confirmed 2026-11; Espe
   3. Without the URL, search `https://html.duckduckgo.com/html/?q=site:altema.jp/ffbe+<name>` the same way (Google search fails) and read the `/url:` lines.
   4. Stop the server when done (`$C stop`, then check that nothing listens on 9377; `taskkill` the PID if it does): no servers left running.
   Alternative, not re-checked after the camofox run: Chrome DevTools browser (`new_page`, then `evaluate_script` on `document.body.innerText`); it fails if another Chrome already holds its profile. Pages are Japanese text: translate by hand and say that the English name is a translation, not an official one.
+
+EX abilities: list page `/ffbe/exability` (read 2026-12-03 with camofox), frozen around 2025-09: it misses the newer ones (25 of the 78 EX+3 rewards, ids from ~504245847 on), so a materia not listed there is unknown, not "not EX". Skill pages (`/ffbe/skill/<n>`) and event pages never label a reward "EX"; event rows link to the event page (event list `/ffbe/eventlist-48657`). Searching: DuckDuckGo gives a captcha after ~15 quick searches, Bing returned nothing.

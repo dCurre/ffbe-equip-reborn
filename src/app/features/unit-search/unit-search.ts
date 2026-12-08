@@ -64,6 +64,7 @@ import {
   UnitSearchState,
 } from './unit-search-model';
 import { SearchBar } from '../../shared/components/search-bar/search-bar';
+import { runLoad } from '../../shared/helpers/load';
 import { Folds } from '../../shared/helpers/folds';
 import { SplitView } from '../../shared/components/split-view/split-view';
 import { STRINGS } from '../../strings/en';
@@ -519,11 +520,7 @@ export class UnitSearch {
 
   /** at start, and again after a failed download */
   protected load(): void {
-    this.failed.set(false);
-    this.start().catch((error) => {
-      console.error(error);
-      this.failed.set(true);
-    });
+    runLoad(this.failed, () => this.start());
   }
 
   private async start(): Promise<void> {

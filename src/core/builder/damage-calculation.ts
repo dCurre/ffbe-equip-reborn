@@ -52,6 +52,25 @@ export function calculateBuildValueWithFormula(
   return result;
 }
 
+const enhancementKeysByFormula = new WeakMap<Formula, string[]>();
+
+/** The skill enhancement keys the damage of a formula reads: the generic ones and the id of every skill node in it. */
+export function enhancementKeys(formula: Formula): string[] {
+  let keys = enhancementKeysByFormula.get(formula);
+  if (!keys) {
+    const found = new Set(['allPhysicalAttacks', 'allMagicalAttacks', 'jumpDamage']);
+    // the whole tree: a skill can hold another one (`cooldownSkill`), and the multicast skills are in `skills`
+    const visit = (node: any) => {
+      if (node.type === 'skill' && node.id != null) found.add(String(node.id));
+      for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value);
+    };
+    visit(formula);
+    keys = [...found];
+    enhancementKeysByFormula.set(formula, keys);
+  }
+  return keys;
+}
+
 export function innerCalculateBuildValueWithFormula(
   itemAndPassives: Slot[],
   unitBuild: UnitBuild,
@@ -77,14 +96,17 @@ export function innerCalculateBuildValueWithFormula(
       },
       killerBuff: {},
     } as unknown as DamageContext;
+    // only the enhancements the damage reads (`calculateDamage`): summing every key of every item was a tenth of a build
+    const keys = enhancementKeys(formula);
     for (var i = 0; i < itemAndPassives.length; i++) {
-      if (itemAndPassives[i] && itemAndPassives[i]!.skillEnhancement) {
-        var skills: any = Object.keys(itemAndPassives[i]!.skillEnhancement);
-        for (var j = skills.length; j--;) {
-          if (!context.skillEnhancement[skills[j]]) {
-            context.skillEnhancement[skills[j]] = itemAndPassives[i]!.skillEnhancement[skills[j]];
+      const enhancement = itemAndPassives[i]?.skillEnhancement;
+      if (enhancement) {
+        for (const key of keys) {
+          if (!Object.prototype.hasOwnProperty.call(enhancement, key)) continue;
+          if (!context.skillEnhancement[key]) {
+            context.skillEnhancement[key] = enhancement[key];
           } else {
-            context.skillEnhancement[skills[j]] += itemAndPassives[i]!.skillEnhancement[skills[j]];
+            context.skillEnhancement[key] += enhancement[key];
           }
         }
       }

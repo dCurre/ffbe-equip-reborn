@@ -1,8 +1,13 @@
 @for (row of rows(); track row.item) {
   <button type="button" class="line row" [attr.aria-pressed]="selected() === row.item" (click)="picked.emit(row.item)">
     <span class="entry">
-      @if (row.item.icon) {
-        <img [src]="'img/items/' + row.item.icon" loading="lazy" alt="" />
+      @if (row.item.icon && !brokenIcons().has(row.item.icon)) {
+        <img
+          [src]="'img/items/' + row.item.icon"
+          loading="lazy"
+          alt=""
+          (error)="brokenIcons.set(brokenIcons().add(row.item.icon))"
+        />
       } @else {
         <app-icon class="picture" [name]="'equipment-' + row.item.type" size="40" />
       }
@@ -15,6 +20,9 @@
           <app-icon [name]="'equipment-' + row.item.type" size="20" />
           @if (row.item.rarity) {
             <span>{{ row.item.rarity }}★</span>
+          }
+          @if (row.item.exAbility) {
+            <span class="exAbility" [title]="t.exAbilityTitle">{{ t.exAbility }}</span>
           }
           @if (row.bonusFor) {
             <span class="exclusiveBonus" [title]="row.bonusFor">{{ t.exclusiveBonus }}</span>

@@ -23,8 +23,29 @@ button {
 .recap li {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 3px 0;
+}
+
+/* the ids left out, under the line they belong to */
+.recap .ignored-list {
+  flex-basis: 100%;
+  padding-left: 23px;
+  font-size: 0.9em;
+}
+
+.recap .ignored-list ul {
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  overflow-y: auto;
+  list-style: disc;
+}
+
+.recap .ignored-list li {
+  display: list-item;
+  padding: 0;
 }
 
 .recap app-icon {

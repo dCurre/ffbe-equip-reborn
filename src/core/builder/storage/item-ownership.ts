@@ -1,3 +1,4 @@
+import { ESPER_SLOT, ITEM_AND_VISION_CARD_SLOTS, ITEM_SLOTS } from '../slots.js';
 import type { UnitBuild } from '../unit-build.js';
 import type { DataStorage } from '../data-storage.js';
 import { isStackable } from '../item-values.js';
@@ -216,11 +217,11 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuil
         );
       });
 
-      if (builds[i].build[11]) {
-        storage.alreadyUsedEspers.push(builds[i].build[11]!.id);
+      if (builds[i].build[ESPER_SLOT]) {
+        storage.alreadyUsedEspers.push(builds[i].build[ESPER_SLOT]!.id);
       }
     } else {
-      for (var index: any = 0; index < 10; index++) {
+      for (const index of ITEM_SLOTS) {
         if (builds[i].fixedItems[index]) {
           var item: any = builds[i].fixedItems[index];
           if (item) {
@@ -241,8 +242,8 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuil
           }
         }
       }
-      if (builds[i].fixedItems[11]) {
-        storage.alreadyUsedEspers.push(builds[i].build[11]!.id);
+      if (builds[i].fixedItems[ESPER_SLOT]) {
+        storage.alreadyUsedEspers.push(builds[i].build[ESPER_SLOT]!.id);
       }
     }
   }
@@ -250,7 +251,7 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuil
 
 function getUnitItems(unitBuild: UnitBuild) {
   let usedItems: any = { enhancements: {} };
-  for (let i = 0; i <= 10; i++) {
+  for (const i of ITEM_AND_VISION_CARD_SLOTS) {
     if (unitBuild.build[i]) {
       let item = unitBuild.build[i];
       if (usedItems[item!.id!]) {
@@ -270,7 +271,7 @@ function getUnitItems(unitBuild: UnitBuild) {
     let build = unitBuild.getBraveshift()!.build;
     let braveShiftUsedItems: Record<string, any> = {};
     let braveShiftUsedItemsEnhancements: Record<string, any> = {};
-    for (let i = 0; i <= 10; i++) {
+    for (const i of ITEM_AND_VISION_CARD_SLOTS) {
       if (build[i]) {
         let item = build[i];
 

@@ -35,7 +35,8 @@ export class UnitEditModal {
   readonly tmr = input.required<Record<string, { id: string }>>();
   /** the STMR of each unit */
   readonly stmr = input.required<Record<string, { id: string }>>();
-  readonly saved = output<void>();
+  /** the unit changed */
+  readonly saved = output<GameUnit>();
 
   protected readonly unit = signal<GameUnit | null>(null);
   protected readonly open = signal(false);
@@ -106,7 +107,7 @@ export class UnitEditModal {
     removeLostTrust(items, before, this.inventory.units()[unit.id], trust, change);
     if (unit.max_rarity === 'NV' && unit.fragmentId) this.inventory.consumables()[unit.fragmentId] = values.fragments;
     this.open.set(false);
-    this.saved.emit();
+    this.saved.emit(unit);
   }
 
   /** The most TMR / STMR the unit can have with the copies typed so far. */

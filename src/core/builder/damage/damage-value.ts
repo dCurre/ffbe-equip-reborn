@@ -12,6 +12,7 @@ import {
   addItemKillers,
   addWeaponElements,
   getDamageMultiplier,
+  getElementBoostModifier,
   getElementCoef,
 } from './damage-helpers.js';
 import { monsterDamage, calculateMonsterDamage } from './damage-monster.js';
@@ -53,17 +54,7 @@ export function calculateValue(
     }
     var resistModifier: any = getElementCoef(elements, enemyStats);
 
-    let elementBoostModifier;
-    if (elements.length) {
-      elementBoostModifier =
-        1 +
-        elements
-          .map((e: string) => unitBuild.baseValues.elementBuffs![e] || 0)
-          .reduce((acc: number, value: number) => acc + value, 0) /
-          elements.length;
-    } else {
-      elementBoostModifier = 1;
-    }
+    const elementBoostModifier = getElementBoostModifier(elements, unitBuild.baseValues.elementBuffs!);
 
     // Killers
     var killerMultiplicator: any = 1;
@@ -169,6 +160,7 @@ export function calculateValue(
           let base =
             ((calculatedValue.right * calculatedValue.right + calculatedValue.left * calculatedValue.left) *
               (1 - resistModifier) *
+              elementBoostModifier *
               killerMultiplicator *
               jumpMultiplier *
               lbMultiplier) /

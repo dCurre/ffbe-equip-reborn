@@ -1,6 +1,10 @@
 import { core } from './core.js';
 
 // The calculation core is TypeScript (src/core, compiled by npm test): a plain copy of its exports, so a test can add what it needs.
+// A build has 13 slots: `withItems({ 0: weapon })` fills the ones given by index.
+export const NO_ITEMS = () => new Array(13).fill(null);
+export const withItems = (items) => Object.assign(NO_ITEMS(), items);
+
 export function loadBuilderEnv() {
     return { ...core };
 }

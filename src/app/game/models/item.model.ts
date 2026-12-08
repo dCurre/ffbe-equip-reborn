@@ -9,6 +9,8 @@ export interface Item {
   access: string[];
   searchString?: string;
   calculatedValue?: number;
+  /** a materia that goes only in the EX ability slot of NV+ units */
+  exAbility?: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [field: string]: any;
 }

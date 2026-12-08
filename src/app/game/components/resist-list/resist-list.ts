@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { ailmentList, elementList } from '../../../../core/constants/base-lists';
 import { ValueGroup } from '../value-group/value-group';
@@ -18,7 +19,7 @@ interface Group {
 /** Resistances grouped by value, elements first and then ailments (the old `getResistHtml`). Draws nothing without resistances. */
 @Component({
   selector: 'app-resist-list',
-  imports: [ValueGroup, Icon],
+  imports: [NgTemplateOutlet, ValueGroup, Icon],
   templateUrl: './resist-list.html',
   styleUrl: './resist-list.css',
 })

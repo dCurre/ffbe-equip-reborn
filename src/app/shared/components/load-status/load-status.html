@@ -1,5 +1,5 @@
 @if (!ready()) {
-  <app-alert><app-icon name="info" /> {{ t.pleaseWaitFor }} {{ subject() }} {{ t.toLoad }}</app-alert>
+  <app-busy-overlay [message]="t.pleaseWaitFor + ' ' + subject() + ' ' + t.toLoad" />
 } @else if (loginNeeded()) {
   <app-alert kind="danger">
     <app-icon name="alert" /> {{ t.youNeedToBe }} {{ subject() }}

@@ -82,18 +82,18 @@ export function prepareItem(
         }
       } else {
         if (!alreadyAddedIds.includes(item.id!)) {
-          if (!storage.dataByType[item.type!]) {
-            storage.dataByType[item.type!] = [];
+          // the EX abilities have a pool of their own: they never go in the materia slots
+          const pool = item.exAbility ? 'exAbility' : item.type!;
+          if (!storage.dataByType[pool]) {
+            storage.dataByType[pool] = [];
           }
           if (ownedAvailableNumber < availableNumber) {
             if (ownedAvailableNumber > 0) {
-              storage.dataByType[item.type!].push(storage.getItemEntry(item, ownedAvailableNumber, true));
+              storage.dataByType[pool].push(storage.getItemEntry(item, ownedAvailableNumber, true));
             }
-            storage.dataByType[item.type!].push(
-              storage.getItemEntry(item, availableNumber - ownedAvailableNumber, false),
-            );
+            storage.dataByType[pool].push(storage.getItemEntry(item, availableNumber - ownedAvailableNumber, false));
           } else {
-            storage.dataByType[item.type!].push(storage.getItemEntry(item, availableNumber, true));
+            storage.dataByType[pool].push(storage.getItemEntry(item, availableNumber, true));
           }
           if (!tmrAbilityEnhancedItem) {
             alreadyAddedIds.push(item.id!);

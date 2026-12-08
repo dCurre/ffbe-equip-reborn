@@ -74,11 +74,11 @@ export interface OwnedEsper extends Effects {
   [stat: string]: unknown;
 }
 
-/** The levels of each rarity: an Esper reaches a rarity at the maximum level of the previous one. */
+/** The levels of each rarity: any rarity can go down to level 1. */
 export const LEVEL_RANGE: Record<number, { min: number; max: number }> = {
   1: { min: 1, max: 30 },
-  2: { min: 30, max: 40 },
-  3: { min: 40, max: 60 },
+  2: { min: 1, max: 40 },
+  3: { min: 1, max: 60 },
 };
 
 export function clampLevel(level: number, rarity: number): number {

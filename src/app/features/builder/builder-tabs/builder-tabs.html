@@ -14,7 +14,12 @@
         @if (icons()[i]) {
           <img class="unit-icon" [src]="icons()[i]" alt="" />
         }
-        <span class="name">{{ name }}</span>
+        <span class="label">
+          <span class="name">{{ name }}</span>
+          @if (i === leader()) {
+            <span class="leader">{{ t.leader }}</span>
+          }
+        </span>
       </button>
       @if (names().length > 1) {
         <button

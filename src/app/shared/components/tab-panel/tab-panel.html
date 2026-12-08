@@ -1,5 +1,5 @@
 <div class="bar">
-  <app-tab-bar [tabs]="tabs()" [active]="active()" (selected)="selected.emit($event)" />
+  <app-tab-bar scrollable [tabs]="tabs()" [active]="active()" (selected)="selected.emit($event)" />
   <div class="corner"><ng-content select="[corner]" /></div>
 </div>
 <div class="pane">

@@ -1,3 +1,4 @@
+import { ESPER_SLOT, EX_ABILITY_SLOT, VISION_CARD_SLOT } from './slots.js';
 import type { BuildItem, Slot, DamageContext } from './build-types.js';
 import type { UnitBuild } from './unit-build.js';
 import { getValue, isTwoHanded } from './item-values.js';
@@ -6,6 +7,57 @@ import { percentValues } from '../constants/stat-values.js';
 import { shieldList, weaponList } from '../constants/item-types.js';
 
 export const valuesToNotRoundDown = ['lbPerTurn', 'chainMastery', 'evoMag', 'lbDamage'];
+
+/** What an item (or a passive, an esper) brings to one stat, read from its fields. */
+interface StatPart {
+  /** `getValue(item, stat)`, 0 for the chain mastery of a not stackable skill */
+  value: number;
+  /** `item[stat%]` is set (truthy), and its value */
+  hasPercent: boolean;
+  percent: number;
+  /** `staticStats[stat]`, 0 when a not stackable skill has it */
+  staticValue: number;
+  singleWielding: number;
+  oneWeaponMastery: number;
+  singleWieldingOneHanded: number;
+  dualWielding: number;
+  /** each not stackable skill, in `Object.keys` order: its static stat and chain mastery */
+  notStackable: { staticStat: number; chainMastery: number }[] | null;
+}
+
+// The stat calculation runs millions of times on the same items, whose fields never change after they are made (a
+// changed item is a new object): each item is read once per stat, the calculation keeps its order of operations.
+const statParts = new WeakMap<object, Record<string, StatPart>>();
+
+function statPart(item: BuildItem, stat: string): StatPart {
+  let parts = statParts.get(item);
+  if (!parts) statParts.set(item, (parts = {}));
+  let part = parts[stat];
+  if (part) return part;
+  const notStackable = item.notStackableSkills
+    ? (Object.keys(item.notStackableSkills) as string[]).map((key) => {
+        const skill = item.notStackableSkills[key];
+        return { staticStat: skill.staticStats?.[stat], chainMastery: skill.chainMastery };
+      })
+    : null;
+  let value = getValue(item, stat);
+  if (stat === 'chainMastery' && notStackable?.some((skill) => skill.chainMastery)) value = 0;
+  const percentKey = percentValues[stat];
+  const hasPercent = !!item[percentKey];
+  part = {
+    value,
+    hasPercent,
+    percent: hasPercent ? getValue(item, percentKey) : 0,
+    staticValue: notStackable?.some((skill) => skill.staticStat) ? 0 : item.staticStats?.[stat] || 0,
+    singleWielding: item.singleWielding?.[stat],
+    oneWeaponMastery: item.oneWeaponMastery?.[stat],
+    singleWieldingOneHanded: item.singleWieldingOneHanded?.[stat],
+    dualWielding: item.dualWielding?.[stat],
+    notStackable,
+  };
+  parts[stat] = part;
+  return part;
+}
 
 export function getStatCalculatedValue(
   context: DamageContext,
@@ -32,29 +84,25 @@ export function getEquipmentStatBonus(itemAndPassives: Slot[], stat: string, doC
     let twoHanded = isTwoHanded(itemAndPassives[0]);
     let dualWield = itemAndPassives[1] && weaponList.includes(itemAndPassives[1].type!);
     let oneWeapon = !itemAndPassives[1] || shieldList.includes(itemAndPassives[1].type!);
+    const singleWielding = !itemAndPassives[1];
     for (var index = itemAndPassives.length; index--;) {
       var item: any = itemAndPassives[index];
       if (item) {
-        if (item.singleWielding && item.singleWielding[stat] && itemAndPassives[0] && !itemAndPassives[1]) {
-          normalStack += item.singleWielding[stat] / 100;
+        const part = statPart(item, stat);
+        if (part.singleWielding && singleWielding) {
+          normalStack += part.singleWielding / 100;
         }
-        if (oneWeapon && item.oneWeaponMastery && item.oneWeaponMastery[stat]) {
-          normalStack += item.oneWeaponMastery[stat] / 100;
+        if (oneWeapon && part.oneWeaponMastery) {
+          normalStack += part.oneWeaponMastery / 100;
         }
-        if (
-          !twoHanded &&
-          item.singleWieldingOneHanded &&
-          item.singleWieldingOneHanded[stat] &&
-          itemAndPassives[0] &&
-          !itemAndPassives[1]
-        ) {
-          normalStack += item.singleWieldingOneHanded[stat] / 100;
+        if (!twoHanded && part.singleWieldingOneHanded && singleWielding) {
+          normalStack += part.singleWieldingOneHanded / 100;
         }
-        if (dualWield && item.dualWielding && item.dualWielding[stat]) {
+        if (dualWield && part.dualWielding) {
           if (doCap) {
-            normalStack = Math.min(normalStack + item.dualWielding[stat] / 100, getStatBonusCap('tdw') / 100);
+            normalStack = Math.min(normalStack + part.dualWielding / 100, getStatBonusCap('tdw') / 100);
           } else {
-            normalStack += item.dualWielding[stat] / 100;
+            normalStack += part.dualWielding / 100;
           }
         }
       }
@@ -96,8 +144,8 @@ export function calculateStatValue(
 ) {
   var equipmentStatBonus: any = getEquipmentStatBonus(itemAndPassives, stat, true);
   var esperStatBonus: any = 1;
-  if (itemAndPassives[11]) {
-    esperStatBonus = getEsperStatBonus(itemAndPassives, stat, itemAndPassives[11]);
+  if (itemAndPassives[ESPER_SLOT]) {
+    esperStatBonus = getEsperStatBonus(itemAndPassives, stat, itemAndPassives[ESPER_SLOT]);
   }
   var calculatedValue: any = 0;
   var currentPercentIncrease: any = { value: 0 };
@@ -105,9 +153,8 @@ export function calculateStatValue(
   var buffValue: any = 0;
   if (baseStats.includes(stat)) {
     baseValue = unitBuild.baseValues[stat].total;
-    // itemAndPassives[10] is the VC
-    if (itemAndPassives[10] && itemAndPassives[10][stat]) {
-      baseValue += itemAndPassives[10][stat];
+    if (itemAndPassives[VISION_CARD_SLOT] && itemAndPassives[VISION_CARD_SLOT][stat]) {
+      baseValue += itemAndPassives[VISION_CARD_SLOT][stat];
     }
     if (!ignoreBuffs) {
       if (stat === 'hp') {
@@ -123,7 +170,7 @@ export function calculateStatValue(
     buffValue = (unitBuild.baseValues['lbFillRate']!.buff * baseValue) / 100;
   }
 
-  var calculatedValue: any = baseValue + buffValue;
+  var calculatedValue: any = baseValue + buffValue + (baseValue * (unitBuild.leaderBoost[stat] ?? 0)) / 100;
 
   if (stat == 'accuracy') {
     calculatedValue += (equipmentStatBonus - 1) * 100;
@@ -133,10 +180,10 @@ export function calculateStatValue(
   for (var equipedIndex = itemAndPassives.length; equipedIndex--;) {
     if (itemAndPassives[equipedIndex]) {
       var equipmentStatBonusToApply: any = 1;
-      if (equipedIndex < 11) {
+      if (equipedIndex < ESPER_SLOT || equipedIndex === EX_ABILITY_SLOT) {
         equipmentStatBonusToApply = equipmentStatBonus;
       }
-      if (equipedIndex == 11) {
+      if (equipedIndex == ESPER_SLOT) {
         equipmentStatBonusToApply = esperStatBonus;
       }
       if ('evade.magical' == stat) {
@@ -177,10 +224,12 @@ export function calculateStatValue(
 
   if (stat == 'chainMastery') {
     calculatedValue = calculatedValue / 100 + 4;
-    const build = unitBuild.build;
+    // the build being valued, not the one kept in the unit build (the best found so far in the optimizer)
+    const build = itemAndPassives;
     // two weapons: a shield in the left hand is not dual wielding
     if (build[0] && build[1] && weaponList.includes(build[1].type!)) {
-      if (hasShiftItemWith(unitBuild, 'improvedDW')) {
+      // the passives of the unit carry the flag too (Flaring Aether Rain), as the game shows: 700% with two weapons, 500% with one
+      if (hasShiftItemWith(build, 'improvedDW')) {
         calculatedValue = calculatedValue + 2;
       }
       // the passives of the unit count too (Protruding Horns of Ibara), not only the items (a Vision Card)
@@ -242,9 +291,9 @@ export function calculateStatValue(
   return result;
 }
 
-// Whether any item of the unit shift build has the given flag (improvedDW / improvedTDW)
-function hasShiftItemWith(unitBuild: any, flag: 'improvedDW' | 'improvedTDW'): boolean {
-  return Object.values(unitBuild.build).some((item: any) => item?.[flag]);
+// Whether any of the equipped items has the given flag (improvedDW / improvedTDW)
+function hasShiftItemWith(items: Slot[], flag: 'improvedDW' | 'improvedTDW'): boolean {
+  return items.some((item: any) => item?.[flag]);
 }
 
 // How many copies of the item are equipped
@@ -262,53 +311,42 @@ export function checkForNotStackableSkills(
   for (var equipedIndex = itemsAndPassives.length; equipedIndex--;) {
     if (itemsAndPassives[equipedIndex]) {
       var item: any = itemsAndPassives[equipedIndex];
-      if (item.notStackableSkills) {
-        var skill: any = item.notStackableSkills;
-        if (skill) {
-          // forEach not stackable skill in the skill object
-          Object.keys(skill).forEach(function (key) {
-            var skillId: any = key;
-            var skillValue: any = skill[key];
-            if (skillValue.staticStats) {
-              var skillStaticStats: any = skillValue.staticStats;
-              if (skillStaticStats[stat]) {
-                var skillStatValue: any = skillStaticStats[stat];
-                if (skillStatValue) {
-                  var count: any = countEquipped(itemsAndPassives, item);
-                  // and then add the value to the calculatedValue
-                  if (count == 1 && stat != 'atk') {
-                    calculatedValue += skillStatValue;
-                    // But if more than one of the item is equipped, then only add half of the value
-                  } else if (count > 1 && stat != 'atk') {
-                    calculatedValue += skillStatValue / 2;
-                  } else if (count > 1 && stat == 'atk') {
-                    calculatedValue -= skillStatValue / 2;
-                  }
-
-                  if (stat == 'atk') {
-                    if (equipedIndex >= 2) {
-                      calculatedValue += skillStatValue;
-                    }
-                  }
-                }
-              }
+      // each not stackable skill of the item, read once per stat (`statPart`)
+      const notStackable = item.notStackableSkills && statPart(item, stat).notStackable;
+      if (notStackable) {
+        for (const skillValue of notStackable) {
+          var skillStatValue: any = skillValue.staticStat;
+          if (skillStatValue) {
+            var count: any = countEquipped(itemsAndPassives, item);
+            // and then add the value to the calculatedValue
+            if (count == 1 && stat != 'atk') {
+              calculatedValue += skillStatValue;
+              // But if more than one of the item is equipped, then only add half of the value
+            } else if (count > 1 && stat != 'atk') {
+              calculatedValue += skillStatValue / 2;
+            } else if (count > 1 && stat == 'atk') {
+              calculatedValue -= skillStatValue / 2;
             }
 
-            if (stat === 'chainMastery' && skillValue.chainMastery) {
-              var chainMastery: any = skillValue.chainMastery;
-              if (chainMastery) {
-                var count: any = countEquipped(itemsAndPassives, item);
-
-                // and then add the value to the calculatedValue
-                if (count == 1) {
-                  calculatedValue += chainMastery / 100;
-                  // But if more than one of the item is equipped, then only add half of the value
-                } else if (count > 1) {
-                  calculatedValue += chainMastery / 100 / 2;
-                }
+            if (stat == 'atk') {
+              if (equipedIndex >= 2) {
+                calculatedValue += skillStatValue;
               }
             }
-          });
+          }
+
+          if (stat === 'chainMastery' && skillValue.chainMastery) {
+            var chainMastery: any = skillValue.chainMastery;
+            var count: any = countEquipped(itemsAndPassives, item);
+
+            // and then add the value to the calculatedValue
+            if (count == 1) {
+              calculatedValue += chainMastery / 100;
+              // But if more than one of the item is equipped, then only add half of the value
+            } else if (count > 1) {
+              calculatedValue += chainMastery / 100 / 2;
+            }
+          }
         }
       }
     }
@@ -339,42 +377,19 @@ export function calculateStateValueForIndex(
       }
       return value;
     } else {
-      let value;
-      let staticValue = item.staticStats?.[stat] || 0;
-
-      // if item has notStackableSkills, and notStackableSkills contains a skill with that stat check if it has staticStats for the stat && item.staticStats contains the stat
-      if (item.notStackableSkills) {
-        (Object.values(item.notStackableSkills) as any[]).forEach((skill) => {
-          if (skill.staticStats && skill.staticStats[stat]) {
-            staticValue = 0;
-          }
-        });
-      }
-
-      //
-      if (index === 10 && baseStats.includes(stat)) {
-        value = 0; // Vision Card flat stats are added to the base value directly earlier in the calculation
-      } else {
-        value = getValue(item, stat);
-
-        if (stat === 'chainMastery' && item.notStackableSkills) {
-          (Object.values(item.notStackableSkills) as any[]).forEach((skill) => {
-            if (skill.chainMastery) {
-              value = 0;
-            }
-          });
-        }
-      }
-      if (item[percentValues[stat]]) {
-        var itemPercentValue: any = getValue(item, percentValues[stat]);
+      const part = statPart(item, stat);
+      // the static value is 0 when a not stackable skill of the item has the stat (`checkForNotStackableSkills` adds it)
+      // Vision Card flat stats are added to the base value directly earlier in the calculation
+      const value = index === VISION_CARD_SLOT && baseStats.includes(stat) ? 0 : part.value;
+      if (part.hasPercent) {
         var percentTakenIntoAccount: any = Math.min(
-          itemPercentValue,
+          part.percent,
           Math.max(getStatBonusCap(stat, unitBuild) - currentPercentIncrease.value, 0),
         );
-        currentPercentIncrease.value += itemPercentValue;
-        return value * equipmentStatBonus + (percentTakenIntoAccount * baseValue) / 100 + staticValue;
+        currentPercentIncrease.value += part.percent;
+        return value * equipmentStatBonus + (percentTakenIntoAccount * baseValue) / 100 + part.staticValue;
       } else {
-        return value * equipmentStatBonus + staticValue;
+        return value * equipmentStatBonus + part.staticValue;
       }
     }
   }
@@ -403,7 +418,7 @@ export function getStatBonusCap(stat: string, unitBuild?: UnitBuild) {
       if (unitBuild) {
         // the cap grows to 8 with improved dual wield, and only with two weapons equipped
         const build = unitBuild.build;
-        if (build[0] && build[1] && hasShiftItemWith(unitBuild, 'improvedDW')) {
+        if (build[0] && build[1] && hasShiftItemWith(build, 'improvedDW')) {
           return 8;
         }
       }
@@ -415,8 +430,8 @@ export function getStatBonusCap(stat: string, unitBuild?: UnitBuild) {
     case 'evade.physical':
       return 100;
     default:
-      // an NV unit enhanced to NV+ (level above 120) can take 600% of the base stats from its equipment
-      return unitBuild?.unit?.nvPlus && unitBuild.level > 120 && baseStats.includes(stat) ? 600 : 400;
+      // the Builder always shows an NV+ unit awakened with Azure Pearls: 600% of the base stats from its equipment, at any level
+      return unitBuild?.unit?.nvPlus && baseStats.includes(stat) ? 600 : 400;
   }
 }
 
@@ -426,7 +441,7 @@ export function calculateFlatStateValueForIndex(
   equipmentStatBonus: number,
   stat: string,
 ) {
-  if (index === 10) {
+  if (index === VISION_CARD_SLOT) {
     return 0; // Vision Card flat stats are added to the base value directly earlier in the calculation
   }
   if (items[index] && items[index][stat]) {

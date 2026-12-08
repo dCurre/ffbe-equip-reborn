@@ -58,6 +58,11 @@ export const ICONS = {
     kind: 'svg',
     path: 'M9 16h6v-6h4l-7-7-7 7h4zM5 18v2h14v-2H5z',
   },
+  external: {
+    kind: 'svg',
+    title: 'Open the wiki page',
+    path: 'M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+  },
   link: {
     kind: 'svg',
     path: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
@@ -515,6 +520,8 @@ export const ICONS = {
   'lb-shard': { kind: 'image', src: 'img/icons/lbShard.png', title: 'LB cost' },
   gil: { kind: 'image', src: 'img/icons/gil.png', title: 'Gil' },
   'not-stackable': { kind: 'image', src: 'img/icons/notStackable.png', title: 'Not stackable' },
+  // drawn for the site (placeholder): the asset dump has no EX ability icon; named like a type for the type filters
+  'equipment-exAbility': { kind: 'image', src: 'img/icons/exAbility.svg', title: 'EX ability' },
   'two-handed': { kind: 'image', src: 'img/icons/twoHanded.png', title: 'Two-handed' },
   fragment: { kind: 'image', src: 'img/icons/fragment.png', title: 'Fragment' },
   'tmr-moogle': { kind: 'image', src: 'img/units/unit_ills_904000103.png', title: 'TMR Moogle' },

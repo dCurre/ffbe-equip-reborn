@@ -500,6 +500,18 @@ export function removeLostTrust(
 }
 
 /**
+ * Gives the EX+3 rewards of a unit with a copy at EX+3 (`ids`: the materia and vision cards whose `vc` lists it): one of
+ * each the inventory lacks, never one more (a save import already counts them). Lowering the EX level takes none away.
+ * Changes `items` in place; tells whether one was added.
+ */
+export function addEx3Rewards(items: ItemInventory, mine: OwnedUnit | undefined, ids: readonly string[]): boolean {
+  if (!exCounts(mine)[3]) return false;
+  const missing = ids.filter((id) => !(typeof items[id] === 'number' && items[id] > 0));
+  for (const id of missing) items[id] = 1;
+  return missing.length > 0;
+}
+
+/**
  * Applies the edit dialog to the unit; the unit is removed from `owned` when nothing is left. The copies added are to farm
  * and the ones removed are taken from those first; `unlocked` is how many more TMR / STMR the user says were farmed.
  */

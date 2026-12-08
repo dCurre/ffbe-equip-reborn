@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { loadBuilderEnv, makeUnitBuild, makeEnemy } from './helpers/builderEnv.js';
+import { loadBuilderEnv, makeUnitBuild, makeEnemy, NO_ITEMS, withItems } from './helpers/builderEnv.js';
 
 const ctx = loadBuilderEnv();
-const NO_ITEMS = () => new Array(12).fill(null);
-const withItems = (items) => Object.assign(NO_ITEMS(), items);
 
 // The formula types that are not a damage: values, constants, chain multiplier, heal, element condition and the effects.
 function calculate(formula, { items = NO_ITEMS(), stats = { atk: 1000, hp: 5000, mp: 200, mag: 400, spr: 300 }, buffs = { atk: 50 } } = {}) {
@@ -67,5 +65,28 @@ describe('calculateBuildValueWithFormula: element condition', () => {
     it('"none" is true only when no weapon has an element', () => {
         assert.equal(calculate(condition('none')), true);
         assert.equal(calculate(condition('none'), { items: fireWeapon }), false);
+    });
+});
+
+// The element buff of a damage value goal is a percent, as in a damage skill: +50% fire is x1.5 (it was x51).
+describe('calculateBuildValueWithFormula: element buff of a damage goal', () => {
+    const damage = (fireBuff, name = 'magicalDamage') => {
+        const unitBuild = makeUnitBuild(ctx, { stats: { atk: 1000, hp: 5000, mp: 200, mag: 400, spr: 300 } });
+        unitBuild.innateElements = ['fire'];
+        unitBuild.baseValues.elementBuffs = { fire: fireBuff };
+        const items = withItems({ 0: { id: 'sword', type: 'sword', atk: 100 } });
+        return ctx.calculateBuildValueWithFormula(items, unitBuild, makeEnemy(ctx), { type: 'value', name }, 'avg').avg;
+    };
+
+    it('multiplies the damage by 1 + buff / 100', () => {
+        const plain = damage(0);
+        assert.ok(plain > 0);
+        assert.ok(Math.abs(damage(50) / plain - 1.5) < 1e-9);
+    });
+
+    it('applies the buff to an ATK goal too', () => {
+        const plain = damage(0, 'physicalDamage');
+        assert.ok(plain > 0);
+        assert.ok(Math.abs(damage(50, 'physicalDamage') / plain - 1.5) < 1e-9);
     });
 });

@@ -4,8 +4,8 @@
   color-scheme: dark;
   --color-background: #222222;
   --color-text: #dddddd;
-  --color-link: #35a7dd;
-  --color-link-hover: #35a7dd;
+  --color-link: #4db5e6;
+  --color-link-hover: #4db5e6;
   --color-border: #464545;
   --color-panel: #303030;
   --color-panel-heading: #464545;
@@ -26,6 +26,8 @@
   --color-tab-text-hover: #dddddd;
   --color-tab-active-border: #999999;
   --color-tab-active-text: #dddddd;
+  --color-leader-text: #5eead4;
+  --color-leader-background: #0f3d3a;
   --color-button-background: rgba(0, 0, 0, 0.25);
   --color-button-border: rgba(0, 0, 0, 0.5);
   --color-button-text: #dddddd;
@@ -63,6 +65,8 @@
 
   /* the colours of the single parts of the site */
   --color-pinned: limegreen;
+  /* an item of the Builder result under the pointer */
+  --color-slot-hover-background: rgba(255, 255, 255, 0.05);
   --color-enhanced-slot-text: #e8836b;
   --color-running-glow: #fff;
   --color-danger-solid-background: #c9302c;
@@ -146,6 +150,8 @@
   --color-tag-stat: #2d89a0;
   --color-tag-damage: #b38900;
   --color-select-mark: darkorange;
+  /* the orange of the EX ability icon */
+  --color-ex-ability: #f57c00;
   --color-scroll-top-arrow: #ffffff;
   --color-scroll-top-background: #2a9fd6;
   --color-toast-error: #d9534f;

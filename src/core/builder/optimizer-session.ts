@@ -11,6 +11,8 @@ export type OptimizerRequest =
       fixedItems: any;
       baseValues: any;
       level: number;
+      overLevel?: number;
+      leaderBoost?: Record<string, number>;
       exAwakeningLevel: number;
       innateElements: string[];
       monsterAttackFormula: any;
@@ -26,13 +28,20 @@ export type OptimizerRequest =
       desirableElements: string[];
       server?: string;
     }
-  | { type: 'optimize'; typeCombinations: any[] };
+  /**
+   * `part` of `parts` (default 0 of 1: the whole combinations): see `BuildOptimizer.findSplitSlot`. `valueToBeat`: the
+   * best value found so far by any worker (`BuildOptimizer.upperBound` skips the branches below it).
+   */
+  | { type: 'optimize'; typeCombinations: any[]; part?: number; parts?: number; valueToBeat?: number }
+  /** The best value each combination can reach (`BuildOptimizer.optimizeFor` with `bounds`), to start with the best ones. */
+  | { type: 'bounds'; typeCombinations: any[] };
 
 /** What a worker answers. */
 export type OptimizerResponse =
   | { type: 'buildCounterUpdate'; counter: number }
   | { type: 'betterBuildFound'; build: any; value: any; freeSlots: number }
-  | { type: 'finished'; number: number };
+  | { type: 'finished'; number: number }
+  | { type: 'bounds'; number: number; bounds: number[] };
 
 /**
  * The conversation of one optimizer worker, without the Worker API (so it can be tested): `init`, then `setData`, then
@@ -61,6 +70,8 @@ export class OptimizerSession {
         const optimizer = this.initialized();
         const unitBuild = new UnitBuild(message.unit, message.fixedItems, message.baseValues);
         unitBuild.level = message.level;
+        unitBuild.overLevel = message.overLevel ?? 0;
+        unitBuild.leaderBoost = message.leaderBoost ?? {};
         unitBuild.setExAwakeningLevel(message.exAwakeningLevel);
         unitBuild.innateElements = message.innateElements;
         unitBuild.monsterAttackFormula = message.monsterAttackFormula;
@@ -82,9 +93,18 @@ export class OptimizerSession {
           (build: Slot[], value: BuildValue, freeSlots: number) => {
             this.post({ type: 'betterBuildFound', build, value, freeSlots });
           },
+          message.part,
+          message.parts,
+          message.valueToBeat,
         );
         this.post({ type: 'finished', number: this.number });
         break;
+      case 'bounds': {
+        const bounds: number[] = [];
+        this.initialized().optimizeFor(message.typeCombinations, () => {}, 0, 1, -Infinity, bounds);
+        this.post({ type: 'bounds', number: this.number, bounds });
+        break;
+      }
     }
   }
 

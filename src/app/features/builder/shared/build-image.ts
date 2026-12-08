@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the unit data of a link is open */
+import { EX_ABILITY_SLOT, ITEM_AND_VISION_CARD_SLOTS, ITEM_SLOTS } from '../../../../core/builder/slots';
 import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { esperPicture } from '../../../game/helpers/esper-icon';
 import { STRINGS } from '../../../strings/en';
@@ -6,6 +7,15 @@ import { STRINGS } from '../../../strings/en';
 /** The picture of a team (the old `exportBuildAsImage.js`): one card per unit, a second one for its Brave Shifted form. */
 
 const CARD_HEIGHT = 267;
+/** NV+ units have one more row, for the EX ability slot after the materia: the rows after it go down. */
+const extraHeight = (unit: any): number => (unit.nvPlus ? 30 : 0);
+
+/** The row and column of a slot in the 2-column grid of the items. */
+function slotCell(slot: number, unit: any): { row: number; column: number } {
+  if (slot === EX_ABILITY_SLOT) return { row: 5, column: 0 };
+  const row = Math.floor(slot / 2);
+  return { row: row >= 5 && unit.nvPlus ? row + 1 : row, column: slot % 2 };
+}
 export const CARD_WIDTH = 730;
 const RACES = [
   'aquatic',
@@ -241,12 +251,13 @@ async function drawItems(ctx: CanvasRenderingContext2D, unit: any, top: number):
   const y = 5 + top;
   for (const item of unit.items) {
     if (!item || item.id === 'unavailable') continue;
-    const column = item.slot % 2;
+    const { row, column } = slotCell(item.slot, unit);
     const textX = x + 40 + column * 180;
-    const textY = y + Math.floor(item.slot / 2) * 30 + 20;
+    const textY = y + row * 30 + 20;
     if (item.name) {
-      const picture = await loadWithFallback(`img/items/${item.icon}`, 'img/items/icon_unknown.png');
-      drawPicture(ctx, picture, x + column * 180, y + Math.floor(item.slot / 2) * 30, 40, 40);
+      const unknown = 'img/items/icon_unknown.png';
+      const picture = await loadWithFallback(item.icon ? `img/items/${item.icon}` : unknown, unknown);
+      drawPicture(ctx, picture, x + column * 180, y + row * 30, 40, 40);
       const enhanced = unit.itemEnchantments?.[unit.items.indexOf(item)];
       drawText(ctx, item.name, textX, textY, {
         style: 'bold',
@@ -269,9 +280,11 @@ async function drawItems(ctx: CanvasRenderingContext2D, unit: any, top: number):
     }
   }
   // the slots with nothing at all (unavailable slots, as the left hand with a two-handed weapon, stay blank)
-  for (let slot = 0; slot < 11; slot++) {
+  for (const slot of ITEM_AND_VISION_CARD_SLOTS) {
     if (unit.items.some((item: any) => item && item.slot === slot)) continue;
-    drawText(ctx, STRINGS.buildImage.empty, x + 40 + (slot % 2) * 180, y + Math.floor(slot / 2) * 30 + 20, {
+    if (slot === EX_ABILITY_SLOT && !unit.nvPlus) continue;
+    const { row, column } = slotCell(slot, unit);
+    drawText(ctx, STRINGS.buildImage.empty, x + 40 + column * 180, y + row * 30 + 20, {
       style: 'italic',
       size: 12,
       align: 'start',
@@ -283,8 +296,9 @@ async function drawItems(ctx: CanvasRenderingContext2D, unit: any, top: number):
   const picture = await loadImage(
     unit.esperId ? `img/espers/${esperPicture(unit.esperId, unit.esper?.rarity ?? 3)}.jpg` : 'img/espers/ALL.png',
   );
-  drawPicture(ctx, picture, x + 185, y + 155, 30, 30, 1, true);
-  drawText(ctx, unit.esperId ? unit.esperId.replace('_', ' ') : STRINGS.buildImage.noEsper, x + 220, y + 170, {
+  const esperY = y + 155 + extraHeight(unit);
+  drawPicture(ctx, picture, x + 185, esperY, 30, 30, 1, true);
+  drawText(ctx, unit.esperId ? unit.esperId.replace('_', ' ') : STRINGS.buildImage.noEsper, x + 220, esperY + 15, {
     style: 'bold',
     size: 12,
     align: 'start',
@@ -323,14 +337,14 @@ async function drawIconRow(
   }
 }
 
-async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, braveShifted: boolean): Promise<void> {
-  const top = line * CARD_HEIGHT;
+async function drawCard(ctx: CanvasRenderingContext2D, unit: any, top: number, braveShifted: boolean): Promise<void> {
+  const extra = extraHeight(unit);
   const gradient = ctx.createLinearGradient(0, 0, 900, CARD_HEIGHT);
   gradient.addColorStop(0, color['background-start']);
   gradient.addColorStop(1, color['background-end']);
   ctx.fillStyle = gradient;
-  ctx.fillRect(4, 4 + top, 726, 258);
-  drawPicture(ctx, await loadImage('img/box.png'), 0, top, CARD_WIDTH, CARD_HEIGHT);
+  ctx.fillRect(4, 4 + top, 726, 258 + extra);
+  drawPicture(ctx, await loadImage('img/box.png'), 0, top, CARD_WIDTH, CARD_HEIGHT + extra);
   if (braveShifted) drawPicture(ctx, await loadImage('img/icons/braveShift_small.png'), 5, -6 + top, 66, 12);
 
   const portrait = await loadWithFallback(
@@ -350,7 +364,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
   await drawIconRow(
     ctx,
     10,
-    196 + top,
+    196 + extra + top,
     ELEMENTS,
     (n) => `img/icons/elements/${n}.png`,
     (n) => values.elementResists[n],
@@ -359,7 +373,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
   await drawIconRow(
     ctx,
     10,
-    228 + top,
+    228 + extra + top,
     AILMENTS,
     (n) => `img/icons/ailments/${n}.png`,
     (n) => Math.min(100, values.ailmentResists[n]),
@@ -368,7 +382,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
   await drawIconRow(
     ctx,
     355,
-    196 + top,
+    196 + extra + top,
     RACES,
     (n) => `img/icons/killers/physical-${n}.png`,
     (n) => values.killers[n].physical,
@@ -377,7 +391,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
   await drawIconRow(
     ctx,
     355,
-    228 + top,
+    228 + extra + top,
     RACES,
     (n) => `img/icons/killers/magical-${n}.png`,
     (n) => values.killers[n].magical,
@@ -386,19 +400,20 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, line: number, 
 }
 
 const showsBraveShift = (unit: any): boolean =>
-  !!unit.braveShiftedUnit?.items.filter((item: any) => item.slot < 10).length;
+  !!unit.braveShiftedUnit?.items.filter((item: any) => ITEM_SLOTS.includes(item.slot)).length;
 
 /** Draws the units (the `units` of a link) on the canvas, which is resized to fit them. */
 export async function drawTeam(canvas: HTMLCanvasElement, units: any[]): Promise<void> {
-  const cards = units.reduce((total, unit) => total + (showsBraveShift(unit) ? 2 : 1), 0);
+  const cards = units.flatMap((unit) => (showsBraveShift(unit) ? [unit, unit.braveShiftedUnit] : [unit]));
   canvas.width = CARD_WIDTH;
-  canvas.height = CARD_HEIGHT * cards;
+  canvas.height = cards.reduce((total, unit) => total + CARD_HEIGHT + extraHeight(unit), 0);
   const ctx = canvas.getContext('2d')!;
   const style = getComputedStyle(canvas);
   for (const name of COLORS) color[name] = style.getPropertyValue(`--color-image-${name}`).trim();
-  let line = 0;
-  for (const unit of units) {
-    await drawCard(ctx, unit, line++, false);
-    if (showsBraveShift(unit)) await drawCard(ctx, unit.braveShiftedUnit, line++, true);
+  let top = 0;
+  for (const unit of cards) {
+    // a card that is not a unit of the link is a Brave Shifted form
+    await drawCard(ctx, unit, top, !units.includes(unit));
+    top += CARD_HEIGHT + extraHeight(unit);
   }
 }

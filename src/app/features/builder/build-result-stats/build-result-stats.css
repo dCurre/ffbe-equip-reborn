@@ -6,14 +6,20 @@
   padding-top: 5px;
 }
 
-/* the value of the goal: its name and the chosen variance big on the left, min / avg / max on the right */
+/* the value of the goal: its name, and under it min / avg / max with the chosen variance big */
 .goal-line {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 4px;
   padding: 0 14px;
+}
+
+/* the values in one row: min / avg / max on the left, the damage taken on the right behind a line */
+.goal-values {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  justify-content: space-between;
 }
 
 .goal-label {
@@ -28,23 +34,62 @@
 
 .variance {
   display: flex;
-  gap: 16px;
+  gap: 24px;
   font-variant-numeric: tabular-nums;
   color: var(--color-soft-text);
 }
 
+/* the labels are on one line at the top, the numbers under them */
+.variance span,
+.taken {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 3px;
+  border-bottom: 2px solid transparent;
+}
+
 .variance span {
+  min-width: 70px;
   text-align: center;
 }
 
-.variance small {
+.variance small,
+.taken small {
   display: block;
-  font-size: 0.72em;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
+/* the three numbers are the same size: the chosen one is bold, in the text color and underlined */
+.variance span,
+.taken strong {
+  font-size: 1.3em;
+}
+
+.variance span small {
+  font-size: 0.55em; /* of the number: the same 0.72em of the page as the label of the damage taken */
+}
+
+.taken small {
+  font-size: 0.72em;
+}
+
 .variance .chosen {
+  font-weight: bold;
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+}
+
+.taken {
+  align-items: flex-end;
+  padding-left: 16px;
+  color: var(--color-soft-text);
+  border-left: 1px solid var(--color-border);
+}
+
+.taken strong {
+  font-weight: normal;
   color: var(--color-text);
 }
 
@@ -160,6 +205,29 @@
 .tiles {
   display: flex;
   flex-wrap: wrap;
+}
+
+/* a narrow card: the tiles break in even rows (12 killers 6 + 6, 8 elements 4 + 4), not 11 and a stray one */
+/* (the host is a block: a container needs a width of its own) */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+@container (width < 600px) {
+  .tiles {
+    max-width: 240px;
+  }
+
+  .tiles.few {
+    max-width: 160px;
+  }
+}
+
+@container (width < 330px) {
+  .tiles {
+    max-width: 160px;
+  }
 }
 
 .group-label {

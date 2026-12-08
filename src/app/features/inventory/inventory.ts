@@ -142,6 +142,7 @@ export class InventoryPage {
   /** on the equipment and materia tabs: only what the user owns */
   protected readonly onlyOwned = signal(this.saved.onlyOwned);
   protected readonly onlyEnhanced = signal(this.saved.onlyEnhanced);
+  protected readonly onlyExAbilities = signal(this.saved.onlyExAbilities);
   protected readonly stmrMoogle = signal(this.saved.stmrMoogle);
   protected readonly onlyTimeLimited = signal(this.saved.onlyTimeLimited);
   /** on a phone the filters are closed until asked for */
@@ -243,6 +244,7 @@ export class InventoryPage {
       .filter((line) => !text || containsText(text, line.item))
       .filter((line) => !this.ownedFilter() || line.ownedNumber)
       .filter((line) => !this.enhancedFilter() || line.enhanced)
+      .filter((line) => !this.exAbilityFilter() || line.item.exAbility)
       .filter((line) => !restrictions.length || restrictions.some((value) => isLimitedTo(line.item, value)));
     const types = this.shownTypes();
     const hidden = this.shownExcluded();
@@ -303,12 +305,15 @@ export class InventoryPage {
       (this.sort() ? 1 : 0) +
       (this.ownedFilter() ? 1 : 0) +
       (this.enhancedFilter() ? 1 : 0) +
+      (this.exAbilityFilter() ? 1 : 0) +
       (this.timeLimitedFilter() ? 1 : 0),
   );
   /** the "only owned" filter is on, on a tab it applies to */
   protected readonly ownedFilter = computed(() => this.onlyOwned() && ['equipment', 'materia'].includes(this.tab()));
   /** the "has enhancement" filter is on: only equipment can be enhanced */
   protected readonly enhancedFilter = computed(() => this.onlyEnhanced() && this.tab() === 'equipment');
+  /** the "EX ability" filter is on: they are materia */
+  private readonly exAbilityFilter = computed(() => this.onlyExAbilities() && this.tab() === 'materia');
   /** the "time limited" filter is on: only the STMR tab has it */
   private readonly timeLimitedFilter = computed(() => this.onlyTimeLimited() && this.tab() === 'farmableStmr');
   protected readonly showSort = computed(() => !['history', 'settings'].includes(this.tab()));
@@ -423,6 +428,7 @@ export class InventoryPage {
         tab: this.tab(),
         onlyOwned: this.onlyOwned(),
         onlyEnhanced: this.onlyEnhanced(),
+        onlyExAbilities: this.onlyExAbilities(),
         onlyTimeLimited: this.onlyTimeLimited(),
         stmrMoogle: this.stmrMoogle(),
         types: [...this.selectedTypes()],
@@ -496,6 +502,7 @@ export class InventoryPage {
     this.selectedRestrictions.set([]);
     this.onlyOwned.set(false);
     this.onlyEnhanced.set(false);
+    this.onlyExAbilities.set(false);
     this.onlyTimeLimited.set(false);
     this.setSort(null);
   }

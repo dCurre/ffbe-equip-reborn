@@ -66,15 +66,15 @@ input::-webkit-outer-spin-button {
   pointer-events: none;
   background: var(--color-tooltip-background);
   border-radius: 4px;
-  opacity: 0;
   transform: translateX(-50%);
+  display: none; /* hidden by opacity it still widened the page on a phone */
 }
 :host(:hover) .tip,
 :host(:focus-within) .tip {
-  opacity: 1;
+  display: block;
 }
 .leading:hover ~ .tip {
-  opacity: 0;
+  display: none;
 }
 :host(.buff) input:not(:placeholder-shown) {
   color: var(--color-field-buff);

@@ -45,7 +45,7 @@ export class UnitPanel extends StatePanel {
   protected levels(): string[] {
     const unit = this.s.unit();
     if (!unit) return [];
-    const top = unit.nvPlus ? 130 : topLevel(unit);
+    const top = topLevel(unit);
     const lowest = top > 100 ? 101 : 1;
     return Array.from({ length: top - lowest + 1 }, (_, i) => String(top - i));
   }
@@ -55,9 +55,9 @@ export class UnitPanel extends StatePanel {
     return unit ? wikiUrl(unit.wikiEntry ?? unit.name) : '';
   }
 
-  /** From EX+0 to the highest level of the unit. */
+  /** From the highest EX level of the unit down to EX+0, as the unit levels. */
   protected readonly exLevels = computed(() =>
-    Array.from({ length: (this.s.unit()?.exAwakening?.length ?? 3) + 1 }, (_, i) => String(i)),
+    Array.from({ length: (this.s.unit()?.exAwakening?.length ?? 3) + 1 }, (_, i) => String(i)).reverse(),
   );
 
   protected stars(rarity: Rarity): string {
@@ -82,21 +82,24 @@ export class UnitPanel extends StatePanel {
     const enhancement = this.s.unit()?.enhancements?.[index];
     if (!enhancement) return [];
     const levels = enhancement.levels;
-    return levels.map((_, j) => {
-      let label: string;
-      if (levels.length === 2 && levels[0].length === 0)
-        label =
-          j === 0 ? STRINGS.unitPanel.notUnlocked(enhancement.name) : STRINGS.unitPanel.unlocked(enhancement.name);
-      else if (levels.length === 4 && levels[0].length === 0)
-        label =
-          j === 0
-            ? STRINGS.unitPanel.notUnlocked(enhancement.name)
-            : j === 1
-              ? enhancement.name
-              : `${enhancement.name} +${j - 1}`;
-      else label = `${enhancement.name} +${j}`;
-      return { value: j, label };
-    });
+    // the highest level first, as the unit levels
+    return levels
+      .map((_, j) => {
+        let label: string;
+        if (levels.length === 2 && levels[0].length === 0)
+          label =
+            j === 0 ? STRINGS.unitPanel.notUnlocked(enhancement.name) : STRINGS.unitPanel.unlocked(enhancement.name);
+        else if (levels.length === 4 && levels[0].length === 0)
+          label =
+            j === 0
+              ? STRINGS.unitPanel.notUnlocked(enhancement.name)
+              : j === 1
+                ? enhancement.name
+                : `${enhancement.name} +${j - 1}`;
+        else label = `${enhancement.name} +${j}`;
+        return { value: j, label };
+      })
+      .reverse();
   }
 
   protected async changeEnhancement(index: number, event: Event): Promise<void> {
@@ -120,7 +123,17 @@ export class UnitPanel extends StatePanel {
 
   protected setLevel(value: string): void {
     this.s.level.set(value);
-    this.s.build().level = parseInt(value, 10);
+    const build = this.s.build();
+    build.level = parseInt(value, 10);
+    this.afterUnitChange();
+  }
+
+  /** From 10 over levels down to 0, at any level (the game has an NV+ at level 127 with 3). */
+  protected readonly overLevels = Array.from({ length: 11 }, (_, i) => String(10 - i));
+
+  protected setOverLevel(value: string): void {
+    this.s.overLevel.set(value);
+    this.s.build().overLevel = parseInt(value, 10);
     this.afterUnitChange();
   }
 

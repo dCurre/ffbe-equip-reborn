@@ -1,12 +1,13 @@
 import { Component, input } from '@angular/core';
 import { Alert } from '../alert/alert';
+import { BusyOverlay } from '../busy-overlay/busy-overlay';
 import { Icon } from '../icon/icon';
 import { STRINGS } from '../../../strings/en';
 
 /** The messages of a page that needs the user's data: it is loading, or the login is needed. Empty when all is fine. */
 @Component({
   selector: 'app-load-status',
-  imports: [Alert, Icon],
+  imports: [Alert, BusyOverlay, Icon],
   templateUrl: './load-status.html',
   styleUrl: './load-status.css',
 })

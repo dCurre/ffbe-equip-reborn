@@ -12,6 +12,7 @@ Counts are from 2026-11. Raw files: `https://raw.githubusercontent.com/<owner>/<
   - `data-001`: `static/mst_decoded/*.ndjson` (219 client master tables: `F_ABILITY_MST`, `F_AI_MST`, `F_MONSTER_DICTIONARY_MST`, `F_DUNGEON_MST`, `F_EFFECT_GROUP_MST`...) and `static/text_decoded/*.ndjson` (texts: `F_TEXT_MONSTER_NAME`, `F_TEXT_MONSTER_SKILL_NAME`...). The monster battle tables are not in the client: the server sends them at the start of each battle.
   - `content-003` and `kira-event` (a few MB): the newest `F_TEXT_MONSTER_NAME`, the official English names (30115 ids, key `MST_MONSTER_NAME_<part id>`).
   - `.cpk` archives (12.9 GB): art and effects only, no tables.
+  - `quest-raid-event-data-r36`: `static/mst_decoded/F_MATERIA_MST.ndjson` (1719 rows, Global only: JP-only materia are missing): id `H5jBL0Vf`, JP name `G4L0YIB2`, **EX ability flag `g5bs7Y4j` = 1** (98 rows, Dark Visions rewards included). `F_UNIT_MST` of the same pack: id `3HriTp6B`, materia slots `19ykfMgL` (5 on the NV+ masters `...27` / `...37`).
 
 ## TBMonkey/ffbe-gl-server (83 files)
 - The same `server/content/battle/*.tsv` tables as Elvlin (Elvlin's `cow` files name `exvius-offline` as their source, so the data looks shared).

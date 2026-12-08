@@ -1,3 +1,11 @@
+import {
+  ESPER_SLOT,
+  EX_ABILITY_SLOT,
+  ITEM_AND_VISION_CARD_SLOTS,
+  ITEM_SLOTS,
+  MATERIA_SLOTS,
+  VISION_CARD_SLOT,
+} from '../../../../core/builder/slots';
 import { computed, signal } from '@angular/core';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { bodyList, headList, shieldList, typeList, weaponList } from '../../../../core/constants/item-types';
@@ -22,7 +30,8 @@ export class ItemActions {
 
   readonly pickerBehavior = signal<PickerBehavior>('equip');
   readonly pickerTypes = signal<readonly string[]>([]);
-  private pickerSlot = -1;
+  /** the slot the item picker chooses for (-1: none, or the first free one) */
+  readonly pickerSlot = signal(-1);
 
   readonly pickerContext = computed<PickerContext>(() => {
     this.s.tick();
@@ -77,14 +86,14 @@ export class ItemActions {
     const build = this.s.build();
     const item = build.fixedItems[slot] ?? build.build[slot];
     if (!item) return;
-    this.pickerSlot = slot;
+    this.pickerSlot.set(slot);
     this.openEnhancements(item as Item);
   }
 
   /** Why an item of an owned-items build is worth a look: a TMR to farm, an STMR to get or a trial reward (the old marker). */
   farmHint(slot: number, item: any): string | null {
     const build = this.s.build();
-    if (!item || item.placeHolder || slot >= 10 || !this.dataStorage.onlyUseOwnedItems) return null;
+    if (!item || item.placeHolder || !ITEM_SLOTS.includes(slot) || !this.dataStorage.onlyUseOwnedItems) return null;
     let used = this.dataStorage.alreadyUsedItems?.[item.id] ?? 0;
     for (let i = 0; i < slot; i++) {
       const other = build.build[i];
@@ -107,14 +116,14 @@ export class ItemActions {
       return;
     }
     build.prepareEquipable();
-    const types = kind === 'include' ? typeList : [...new Set(build.equipable.slice(0, 10).flat() as string[])];
+    const types = kind === 'include' ? typeList : [...new Set(ITEM_SLOTS.flatMap((slot) => build.equipable[slot]))];
     this.openPicker(kind, types, -1);
   }
 
   private openPicker(behavior: PickerBehavior, types: readonly string[], slot: number): void {
     this.pickerBehavior.set(behavior);
     this.pickerTypes.set(types);
-    this.pickerSlot = slot;
+    this.pickerSlot.set(slot);
     readItemOptions(this.s, this.dataStorage, this.inventory);
     this.dataStorage.calculateAlreadyUsedItems([this.s.build()], 0);
     this.picker()?.show();
@@ -141,7 +150,7 @@ export class ItemActions {
         );
       }
     }
-    this.fixItem(resolved, this.pickerSlot);
+    this.fixItem(resolved, this.pickerSlot());
   }
 
   /** Which slot an item goes to, among the free ones (the old `getFixedItemItemSlot`); -1: none. */
@@ -156,9 +165,12 @@ export class ItemActions {
     if (headList.includes(type)) return fixed[2] ? -1 : 2;
     if (bodyList.includes(type)) return fixed[3] ? -1 : 3;
     if (type === 'accessory') return fixed[4] && fixed[5] ? -1 : fixed[4] ? 5 : 4;
-    if (type === 'materia') return [6, 7, 8, 9].find((i) => !fixed[i]) ?? -1;
-    if (type === 'visionCard') return 10;
-    if (type === 'esper') return 11;
+    if (type === 'materia' && item.exAbility) {
+      return equipable[EX_ABILITY_SLOT]?.length && !fixed[EX_ABILITY_SLOT] ? EX_ABILITY_SLOT : -1;
+    }
+    if (type === 'materia') return MATERIA_SLOTS.find((i) => !fixed[i]) ?? -1;
+    if (type === 'visionCard') return VISION_CARD_SLOT;
+    if (type === 'esper') return ESPER_SLOT;
     return -1;
   }
 
@@ -186,16 +198,16 @@ export class ItemActions {
       this.toast.show(STRINGS.itemActions.tryingToEquipA, 'error');
       return;
     }
-    if (!isStackable(item) && [6, 7, 8, 9].some((i) => i !== slot && build.build[i]?.id === item.id)) {
+    if (!isStackable(item) && MATERIA_SLOTS.some((i) => i !== slot && build.build[i]?.id === item.id)) {
       this.toast.show(STRINGS.itemActions.thisMateriaIsNot, 'error');
       return;
     }
     if (build.build[slot] && build.build[slot]!.id !== item.id) this.removeItemAt(slot);
     build.fixItem(pin ? item : null, slot);
     build.setItem(item, slot);
-    if (slot < 11) {
+    if (ITEM_AND_VISION_CARD_SLOTS.includes(slot)) {
       // the other items take their best version with the new one
-      for (let index = 0; index < 11; index++) {
+      for (const index of ITEM_AND_VISION_CARD_SLOTS) {
         const other = build.build[index];
         if (index === slot || !other || other.placeHolder) continue;
         const best = findBestItemVersion(
@@ -219,8 +231,8 @@ export class ItemActions {
   /** The Esper takes the bonus of the types of equipment of the build (the old `adaptEsperMasteryToBuild`). */
   private adaptEsperMastery(): void {
     const build = this.s.build();
-    if (!build.build[11]) return;
-    let esper: any = getEsperItem(build.build[11].originalEsper);
+    if (!build.build[ESPER_SLOT]) return;
+    let esper: any = getEsperItem(build.build[ESPER_SLOT].originalEsper);
     const types = new Set<string>(build.build.filter((i: any) => i?.type).map((i: any) => i.type));
     if (esper.conditional?.some((c: any) => types.has(c.equipedCondition))) {
       esper = JSON.parse(JSON.stringify(esper));
@@ -228,7 +240,7 @@ export class ItemActions {
         for (const stat of baseStats) if (c[`${stat}%`]) addToStat(esper, `${stat}%`, c[`${stat}%`]);
       }
     }
-    build.build[11] = esper;
+    build.build[ESPER_SLOT] = esper;
   }
 
   /** Removes the item of a slot, and the items that were allowed only by it (the old `removeItemAt`). */
@@ -242,7 +254,7 @@ export class ItemActions {
     build.fixedItems[slot] = null;
     build.build[slot] = null;
     build.prepareEquipable();
-    for (let index = 0; index < 11; index++) {
+    for (const index of ITEM_AND_VISION_CARD_SLOTS) {
       const item = build.build[index];
       if (!item || item.placeHolder) continue;
       if (!build.equipable[index].includes(item.type!)) {
@@ -277,7 +289,7 @@ export class ItemActions {
       this.s.excluded.update((list) => list.filter((i) => i !== id));
       return;
     }
-    for (let index = 0; index < 11; index++) {
+    for (const index of ITEM_AND_VISION_CARD_SLOTS) {
       if (build.build[index]?.id === id && build.fixedItems[index] == null) this.removeItemAt(index);
     }
     this.s.excluded.update((list) => [...list, id]);
@@ -354,6 +366,6 @@ export class ItemActions {
       build.unit!,
       this.game.enchantments,
     );
-    this.fixItem(applyEnhancements(best, this.enhancementValues(), this.game.enchantments), this.pickerSlot);
+    this.fixItem(applyEnhancements(best, this.enhancementValues(), this.game.enchantments), this.pickerSlot());
   }
 }

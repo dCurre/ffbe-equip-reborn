@@ -35,10 +35,22 @@
                 @if (line.source) {
                   <span class="source">{{ t.from }} {{ line.source }}</span>
                 }
-                @if (line.ignored) {
-                  <span class="ignored" [title]="t.notKnownByThe">{{ line.ignored }} {{ t.notKnownIgnored }}</span>
+                @if (line.ignored.length) {
+                  <span class="ignored" [title]="t.notKnownByThe"
+                    >{{ line.ignored.length }} {{ line.ignoredText ?? t.notKnownIgnored }}</span
+                  >
                 }
               </span>
+              @if (line.ignored.length) {
+                <details class="ignored-list">
+                  <summary>{{ t.showList }}</summary>
+                  <ul>
+                    @for (text of line.ignored; track $index) {
+                      <li>{{ text }}</li>
+                    }
+                  </ul>
+                </details>
+              }
             </li>
           }
         </ul>

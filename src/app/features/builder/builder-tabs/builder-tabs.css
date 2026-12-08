@@ -6,13 +6,13 @@
   gap: 4px;
   padding: 10px 15px 0;
   background-color: var(--color-panel-heading);
-  border-bottom: 1px solid var(--color-border);
+  /* the line under the tabs is drawn inside the strip: the active tab covers it and joins the card below */
+  box-shadow: inset 0 -1px 0 var(--color-border);
 }
 
 .tab {
   display: flex;
   min-width: 0;
-  margin-bottom: -1px;
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: 4px 4px 0 0;
@@ -71,4 +71,26 @@
 .tabs .add {
   justify-self: start;
   color: var(--color-accent);
+}
+
+/* the leader of the team: a label, as the game writes it */
+/* the name, and under it the label of the leader */
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.leader {
+  padding: 1px 6px;
+  color: var(--color-leader-text);
+  background: var(--color-leader-background);
+  border-radius: 3px;
+  font-size: 0.75em;
+  font-style: italic;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
