@@ -16,7 +16,7 @@ Run `node tools/events/fetch.mjs`, then `events.mjs`, `monsters.mjs`, `icons.mjs
 ## Game art copied into `public/` (owner's OK; not ours)
 - Event banners `img/events`: English pictures of the Elvlin release packs, 480 px webp.
 - Monster portraits `img/monsters`: `monster_icon` of the asset dump (`icons.mjs`); the id comes from the monster's source or from one with the same name (maybe another variant).
-- Tab icons `img/icons/vortex.png`, `world.png`: frames `sp_dungeon_icon1` and `worldmap_icon1` of `quest_ext3.plist` / `.png` in `native/en/sd/resources/Ver162_resources_tutorial.cpk` of Elvlin pack `data-010` (CRI CPK: TOC as `@UTF` tables, files CRILAYLA-compressed; read with a one-off script). The screen layouts (`layout/*.csv` of `data-006` `Ver273_resources_common.cpk`) name the picture of each button.
+- Tab icons `img/icons/colosseum.png` (frame `rb_colosseum_icon1` of `rankingbattle.plist`, same pack, same cpk) and `vortex.png`, `world.png`: frames `sp_dungeon_icon1` and `worldmap_icon1` of `quest_ext3.plist` / `.png` in `native/en/sd/resources/Ver162_resources_tutorial.cpk` of Elvlin pack `data-010` (CRI CPK: TOC as `@UTF` tables, files CRILAYLA-compressed; read with a one-off script). The screen layouts (`layout/*.csv` of `data-006` `Ver273_resources_common.cpk`) name the picture of each button.
 - 201 icons, 94 illustrations and `ability_6000500.png`: `DaddyRaegen/ffbe_asset_dump` (no license file; credited in the README). `img/icons/NVPlus.png`: the wiki.
 - Rarity stars `img/icons/stars`: wiki `Rarity-1/3/4/5.png` (one file for 1★/2★ and for 5★/6★); `Rarity-SLB` not copied.
 - `img/banner/Sol.png`: cut out and resized from a picture of the owner.

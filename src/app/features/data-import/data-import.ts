@@ -28,11 +28,13 @@ import { detectImportKind, ImportKind } from './import-kind';
 import {
   challengesFromSave,
   clearedFromSave,
+  colosseumFromSave,
   consumablesFromSaveFile,
   espersFromSave,
   GameSave,
   GameIds,
   itemsFromSave,
+  scoresFromSave,
   saveSource,
   toSiteIds,
   unitsFromSave,
@@ -138,6 +140,7 @@ export class DataImport {
   private pendingEspers: ImportedEsper[] | null = null;
   private pendingCleared: number[] | null = null;
   private pendingChallenges: Record<string, number[]> | null = null;
+  private pendingScores: Record<string, number> | null = null;
 
   private async loadGameData(kind: ImportKind): Promise<void> {
     if ((kind === 'units' || kind === 'save') && !this.units) {
@@ -193,7 +196,11 @@ export class DataImport {
     );
     this.pendingInventory = inventory;
     const found = file.length - messages.length;
-    return { label: STRINGS.dataImport.inventory, found, ignored: [...unknown.map(STRINGS.inventory.unknownItem), ...messages] };
+    return {
+      label: STRINGS.dataImport.inventory,
+      found,
+      ignored: [...unknown.map(STRINGS.inventory.unknownItem), ...messages],
+    };
   }
 
   /** Forgets the file: nothing is imported. */
@@ -203,6 +210,7 @@ export class DataImport {
     this.pendingUnits = this.pendingConsumables = this.pendingInventory = this.pendingEspers = null;
     this.pendingCleared = null;
     this.pendingChallenges = null;
+    this.pendingScores = null;
     this.recap.set([]);
     this.done.set(false);
   }
@@ -253,6 +261,8 @@ export class DataImport {
         });
         this.pendingCleared = clearedFromSave(save);
         const unknownStages = this.pendingCleared.filter((id) => !this.knownStages!.has(id));
+        // the Colosseum rounds are stages of the Colosseum tab of the Events page
+        this.pendingCleared.push(...colosseumFromSave(save));
         recap.push({
           label: STRINGS.dataImport.completedStages,
           found: this.pendingCleared.length,
@@ -270,6 +280,7 @@ export class DataImport {
           ignoredText: STRINGS.dataImport.notOnEventsKept,
           source: 'progress',
         });
+        this.pendingScores = scoresFromSave(save);
         break;
       }
       case 'consumables':
@@ -302,7 +313,11 @@ export class DataImport {
     });
     this.pendingUnits = owned;
     const found = Object.values(owned).reduce((sum, u) => sum + totalCopies(u), 0);
-    return { label: STRINGS.dataImport.units, found, ignored: [...unknown.map(STRINGS.units.unknownUnit), ...messages] };
+    return {
+      label: STRINGS.dataImport.units,
+      found,
+      ignored: [...unknown.map(STRINGS.units.unknownUnit), ...messages],
+    };
   }
 
   private espersLine(file: ImportedEsper[]): RecapLine {
@@ -351,6 +366,13 @@ export class DataImport {
       steps.push({
         text: STRINGS.dataImport.savingYourCompletedMissions,
         work: () => this.userData.write('clearedChallenges', challenges),
+      });
+    }
+    const scores = this.pendingScores;
+    if (all && scores) {
+      steps.push({
+        text: STRINGS.dataImport.savingYourCompletedMissions,
+        work: () => this.userData.write('stageScores', scores),
       });
     }
     return steps;

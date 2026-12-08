@@ -11,13 +11,13 @@
             <span>{{ current.date }}</span>
           }
           @if (current.page) {
-            <app-wiki-link [name]="t.openWiki" [page]="current.page" />
+            <app-wiki-link [name]="t.openWiki" [page]="current.page" [anchor]="current.anchor" />
           }
         </span>
       }
     }
     @if (dungeonTabs().length <= 1 && event().page !== '') {
-      <app-wiki-link [name]="t.openWiki" [page]="event().page ?? event().name" />
+      <app-wiki-link [name]="t.openWiki" [page]="event().page ?? event().name" [anchor]="event().anchor" />
     }
     @if (event().reruns; as dates) {
       <span class="facts">{{ t.reruns }}: {{ dates.join(', ') }}</span>
@@ -46,6 +46,12 @@
   </div>
 
   @if (mission(); as stage) {
+    @if (stage.info; as info) {
+      <p class="score">{{ t.reward }}: {{ info.reward }} &middot; {{ t.repeatReward }}: {{ info.repeat }}</p>
+    }
+    @if (scores()[stage.id]; as score) {
+      <p class="score">{{ t.bestScore }}: {{ score.toLocaleString('en') }}</p>
+    }
     @if (objectives().length) {
       <ul class="objectives" [attr.aria-label]="t.stageMissions">
         @for (objective of objectives(); track $index) {
@@ -65,7 +71,11 @@
     @if (monsters.error()) {
       <p class="message">{{ t.errorWhileLoadingMonsters }}</p>
     } @else if (monsters.hasValue()) {
-      <app-mission-monsters [data]="monsters.value()" [mission]="stage.id" />
+      <app-mission-monsters
+        [data]="monsters.value()"
+        [mission]="stage.id"
+        [alternatives]="event().kind === 'Colosseum'"
+      />
     } @else {
       <p class="message">{{ t.loadingMonsters }}</p>
     }

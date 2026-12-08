@@ -18,6 +18,12 @@ export interface GameSave {
   /** the project that wrote the file (none: FFBE Offline) */
   source?: { name?: unknown; version?: unknown };
   roster: SaveUnit[];
+  /** the Clash of Wills seasons: the stage played and the best score */
+  exvius_tfa?: { seasons?: Record<string, { mission?: unknown; best_score?: unknown }> };
+  /** the Dark Visions seasons: the best of each stage (its score is under an obfuscated key) */
+  exvius_parade?: { seasons?: Record<string, { bests?: Record<string, Record<string, unknown>> }> };
+  /** the Colosseum rounds played: `boss_wins` is the times the boss was beaten */
+  exvius_colosseum?: { rounds?: Record<string, { boss_wins?: unknown }> };
   progress?: { cleared_missions?: unknown; cleared_challenges?: Record<string, unknown> };
   beasts?: { esper_id: string; rarity: number; level: number; board: string }[];
   vision_cards?: { vc_id: string; level: number }[];
@@ -111,6 +117,25 @@ export const clearedFromSave = (save: GameSave): number[] => {
   const cleared = save.progress?.cleared_missions;
   return (Array.isArray(cleared) ? cleared : []).map(Number).filter((id) => Number.isInteger(id) && id > 0);
 };
+
+/** The ids of the Colosseum rounds whose boss the save has beaten (they open the next round). */
+export const colosseumFromSave = (save: GameSave): number[] =>
+  Object.entries(save.exvius_colosseum?.rounds ?? {})
+    .filter(([, round]) => Number(round.boss_wins) > 0)
+    .map(([id]) => Number(id));
+
+/** The best score of the stages that have one (Clash of Wills, Dark Visions), by stage. */
+export const scoresFromSave = (save: GameSave): Record<string, number> =>
+  Object.fromEntries([
+    ...Object.values(save.exvius_parade?.seasons ?? {}).flatMap(({ bests }) =>
+      Object.entries(bests ?? {}).flatMap(([stage, best]) =>
+        Number(best['7HSK9eBV']) > 0 ? [[stage, Number(best['7HSK9eBV'])]] : [],
+      ),
+    ),
+    ...Object.values(save.exvius_tfa?.seasons ?? {}).flatMap(({ mission, best_score }) =>
+      Number(mission) > 0 && Number(best_score) > 0 ? [[String(mission), Number(best_score)]] : [],
+    ),
+  ]);
 
 /**
  * The bonus objectives completed in each stage, as their positions in the stage (0: the first). The save has their ids,

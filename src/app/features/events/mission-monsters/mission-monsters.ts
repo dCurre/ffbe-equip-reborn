@@ -25,6 +25,8 @@ export class MissionMonsters {
   protected readonly emptyColumns = [1, 2, 3, 4, 5, 6, 7];
   readonly data = input.required<DungeonMonsters>();
   readonly mission = input.required<number>();
+  /** the lists of the stage are the boss and the groups one of which is drawn by a battle (the Colosseum) */
+  readonly alternatives = input(false);
 
   /** the lists of monsters of the stage, each with its heading */
   protected readonly battles = computed(() =>
@@ -47,6 +49,14 @@ export class MissionMonsters {
     const { missions, battles } = this.data();
     const known = battles?.[stage];
     const { battle, of } = this.t;
+    if (this.alternatives() && Array.isArray(known)) {
+      // the boss, then the groups a battle draws from
+      const groups = known.length - 1;
+      return known.map((list, i) => [
+        i === 0 ? this.t.boss : groups > 1 ? `${this.t.group} ${i}` : this.t.monsters,
+        list,
+      ]);
+    }
     if (Array.isArray(known)) {
       return known.map((list, i) => [known.length > 1 ? `${battle} ${i + 1} ${of} ${known.length}` : '', list]);
     }

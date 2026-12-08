@@ -54,6 +54,7 @@ const ELVLIN = 'Elvlin/exvius-offline';
 for (const file of [
   'event_archive.json',
   'event_encounters.json',
+  'colosseum_encounters.json',
   'event_battles.json',
   'battle_names.json',
   'content/omitted_global_event_sources.json',

@@ -34,6 +34,13 @@ describe('MissionMonsters', () => {
       );
     expect(lines()).toEqual(['Battle 1 of 2', 'Wolf', 'Battle 2 of 2', 'Knight', 'Wolf']);
 
+    // the Colosseum: the boss, then the groups a battle draws from (one group has no number)
+    fixture.componentRef.setInput('alternatives', true);
+    await fixture.whenStable();
+    expect(lines()).toEqual(['Boss', 'Wolf', 'Monsters', 'Knight', 'Wolf']);
+    fixture.componentRef.setInput('alternatives', false);
+    await fixture.whenStable();
+
     fixture.componentRef.setInput('mission', 2);
     await fixture.whenStable();
     expect(lines()).toEqual(['Knight']);

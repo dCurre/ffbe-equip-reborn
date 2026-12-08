@@ -10,4 +10,8 @@ describe('wikiUrl', () => {
     expect(wikiUrl('Rain [JP]')).toBe('https://exvius.fandom.com/wiki/Rain/JP');
     expect(wikiUrl('Rain BS [JP]')).toBe('https://exvius.fandom.com/wiki/Rain/JP#Brave_Shift');
   });
+
+  it('links a section of the page by its anchor', () => {
+    expect(wikiUrl('Colosseum', 'D_Rank_2')).toBe('https://exvius.fandom.com/wiki/Colosseum#D_Rank_2');
+  });
 });

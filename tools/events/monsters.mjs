@@ -782,6 +782,62 @@ const storyStages = story.flatMap((a) => a.dungeons.flatMap((d) => d.missions));
 const storyFound = storyStages.filter((m) => missions[m.id]).length;
 console.log(`story stages with monsters: ${storyFound} of ${storyStages.length}`);
 assert(storyFound > storyStages.length * 0.9, 'the monsters of the story');
+// --- the Colosseum (`colosseum.json` first): the rounds are stages 10101-30505, with the monsters the wiki lists ---
+// Elvlin's rebuilt rounds say how each monster is made: a row of the Japan tables (`table`), or a local copy of another
+// monster whose stats are not the game's (Advanced): only the name, the races and the HP the wiki publishes are kept.
+// `battles` of a round: the groups a battle draws from, the boss (a fight of its own) is the first list.
+{
+  const colosseum = json('elvlin/colosseum_encounters.json');
+  const wikiHp = new Map(
+    Object.values(colosseum.reconstructed_rounds).flatMap(({ enemies }) =>
+      enemies.map((e) => [e.local_id, e.wiki_stats?.[0]?.hp ?? null]),
+    ),
+  );
+  const unknown = { atk: null, def: null, mag: null, spr: null, traits: {}, source: 'unknown' };
+  for (const { dungeons } of readPublished('colosseum'))
+    for (const { missions: rounds } of dungeons)
+      for (const { id, monsters, boss } of rounds) {
+        const { normal, boss: bosses } = colosseum.rounds[id];
+        const rows = new Map();
+        for (const { bundle } of [...normal, ...bosses])
+          for (const object of bundle.bV34YIJQ ?? []) {
+            const row = encounterFields.map((field) => object[field] ?? '');
+            const name = colosseum.local_monster_names[row[0]] ?? partName(row);
+            if (name) rows.set(slug(name), row);
+          }
+        const listed = (full) => {
+          const name = full.replace(/ x \d+$/, '');
+          const row = rows.get(slug(name));
+          if (!row) return indexOf({ name, hp: null, races: [], ...unknown });
+          const real = parts.get(String(row[0]));
+          if (real) return indexOf(fromRow(real, name, 'table'));
+          const { races, ids } = fromRow(row, name);
+          return indexOf({ name, ids, hp: wikiHp.get(String(row[0])) ?? null, races, ...unknown });
+        };
+        const found = [...new Set(monsters.map(listed))];
+        const last = [...new Set(boss.map(listed))];
+        missions[id] = [...found, ...last];
+        // the groups of Beginner and Intermediate come from the Japan tables; the Advanced ones are made up locally
+        let groups = [found];
+        if (id < 30000) {
+          const byName = new Map(monsters.map((name, i) => [slug(name.replace(/ x \d+$/, '')), listed(name)]));
+          const drawn = normal.map(({ bundle }) => [
+            ...new Set(
+              (bundle.bV34YIJQ ?? [])
+                .map((object) => {
+                  const row = encounterFields.map((field) => object[field] ?? '');
+                  return byName.get(slug(colosseum.local_monster_names[row[0]] ?? partName(row)));
+                })
+                .filter((i) => i !== undefined),
+            ),
+          ]);
+          // the same group may be listed twice
+          const distinct = new Map(drawn.filter((g) => g.length).map((g) => [g.toSorted((a, b) => a - b).join(), g]));
+          if (distinct.size > 1) groups = [...distinct.values()];
+        }
+        stageList[id] = [last, ...groups];
+      }
+}
 fs.writeFileSync(published('dungeonMonsters'), JSON.stringify({ monsters: list, missions, battles: stageList }));
 const values = Object.values(stageList);
 console.log({

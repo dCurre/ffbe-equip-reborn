@@ -11,7 +11,7 @@ import { STRINGS } from '../../strings/en';
 import { GameEvent } from './events-model';
 import { EventTable } from './event-table/event-table';
 
-type View = 'events' | 'story';
+type View = 'events' | 'story' | 'colosseum';
 
 /**
  * The events and the story of the game; the `view`, `event` and `stage` parameters of the link say which tab is shown
@@ -34,15 +34,25 @@ export class Events {
     // the "Vortex" and "World" buttons of the world map of the game, which have their name on them: the title is the tooltip
     { key: 'events', title: this.t.eventsTab, image: ICONS.vortex.src, kind: 'picture' },
     { key: 'story', title: this.t.storyTab, image: ICONS.world.src, kind: 'picture' },
+    { key: 'colosseum', title: this.t.colosseumTab, image: ICONS.colosseum.src, kind: 'picture' },
   ];
-  protected readonly view = computed<View>(() => (this.params()?.get('view') === 'story' ? 'story' : 'events'));
+  protected readonly view = computed<View>(() => {
+    const view = this.params()?.get('view');
+    return view === 'story' || view === 'colosseum' ? view : 'events';
+  });
   private readonly eventList = resource({ loader: () => this.staticData.get<GameEvent[]>('events') });
   /** downloaded the first time its tab is shown */
   private readonly story = resource({
     params: () => (this.view() === 'story' ? true : undefined),
     loader: () => this.staticData.get<GameEvent[]>('storyChapters'),
   });
-  private readonly data = computed(() => (this.view() === 'story' ? this.story : this.eventList));
+  private readonly colosseum = resource({
+    params: () => (this.view() === 'colosseum' ? true : undefined),
+    loader: () => this.staticData.get<GameEvent[]>('colosseum'),
+  });
+  private readonly data = computed(
+    () => ({ events: this.eventList, story: this.story, colosseum: this.colosseum })[this.view()],
+  );
   protected readonly failed = computed(() => !!this.data().error());
   protected readonly loading = computed(() => this.data().isLoading());
   protected readonly events = computed(() => {
@@ -57,7 +67,7 @@ export class Events {
   protected showView(view: View): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { view: view === 'story' ? view : null, event: null, stage: null },
+      queryParams: { view: view === 'events' ? null : view, event: null, stage: null },
       queryParamsHandling: 'merge',
     });
   }

@@ -74,6 +74,8 @@ export class EventTable {
   readonly loading = input(false);
   /** the events are the areas of the story */
   readonly story = input(false);
+  /** the Colosseum levels: one column, the order of the list (no date), no type or series to filter by */
+  readonly ordered = input(false);
   private readonly searchBox = viewChild.required(SearchBox);
   /** the key of the event opened, and the stage shown in it */
   readonly opened = input<string | null>(null);
@@ -105,6 +107,11 @@ export class EventTable {
     params: () => (this.userData.loggedIn() ? this.serverContext.server() : undefined),
     loader: () => this.userData.read<Record<string, number[]>>('clearedChallenges', {}),
   });
+  /** the best score of each stage that has one */
+  protected readonly scores = resource({
+    params: () => (this.userData.loggedIn() ? this.serverContext.server() : undefined),
+    loader: () => this.userData.read<Record<string, number>>('stageScores', {}),
+  });
   /** the monsters (over 2 MB) are downloaded at the first search */
   protected readonly monsters = resource({
     params: () => (this.query().trim() ? true : undefined),
@@ -118,8 +125,9 @@ export class EventTable {
     const text = this.query().trim().toLowerCase();
     const story = this.story();
     // the story has no filters: what was chosen for the events waits for them
-    const type = story ? '' : this.type();
-    const series = story ? '' : this.series();
+    const filtered = !story && !this.ordered();
+    const type = filtered ? this.type() : '';
+    const series = filtered ? this.series() : '';
     const names = this.monsterNames();
     // the monsters of an event with the text in their name
     const monstersOf = (event: GameEvent): Hit[] =>
@@ -143,7 +151,7 @@ export class EventTable {
           ),
       );
     const matched = new Map(found.map((hit) => [hit.event, hit]));
-    const shown = story ? [...matched.keys()] : sortEvents([...matched.keys()], this.sort());
+    const shown = story || this.ordered() ? [...matched.keys()] : sortEvents([...matched.keys()], this.sort());
     return shown.map((event, index) => {
       const hit = matched.get(event);
       const quests = questCount(event);

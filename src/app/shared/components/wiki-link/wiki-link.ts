@@ -15,8 +15,10 @@ export class WikiLink {
   readonly name = input.required<string>();
   /** The wiki page when it is not the name. */
   readonly page = input<string>();
+  /** The section of the page. */
+  readonly anchor = input<string>();
 
   protected url(): string {
-    return wikiUrl(this.page() ?? this.name());
+    return wikiUrl(this.page() ?? this.name(), this.anchor());
   }
 }

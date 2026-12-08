@@ -29,6 +29,8 @@ export class EventDetail {
   readonly cleared = input<ReadonlySet<number>>(new Set());
   /** the positions of the bonus objectives the user completed, by stage */
   readonly challenges = input<Readonly<Record<string, readonly number[]>>>({});
+  /** the best score of the user, by stage */
+  readonly scores = input<Readonly<Record<string, number>>>({});
   readonly stageSelected = output<number>();
   readonly closed = output<void>();
 
