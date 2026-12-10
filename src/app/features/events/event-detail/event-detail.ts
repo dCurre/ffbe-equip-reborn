@@ -5,11 +5,11 @@ import { TabBar, TabItem } from '../../../shared/components/tab-bar/tab-bar';
 import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
 import { StaticData } from '../../../shared/services/static-data';
 import { STRINGS } from '../../../strings/en';
-import { DungeonMonsters, GameEvent, MissionChallenges, stageLabel } from '../events-model';
+import { Dungeon, DungeonMonsters, GameEvent, MissionChallenges, dungeonGroups, stageLabel } from '../events-model';
 import { MissionMonsters } from '../mission-monsters/mission-monsters';
 
 /**
- * An event opened under its row: a tab for each dungeon, a tab for each stage of the dungeon, the monsters of the stage.
+ * An event opened under its row: a tab for each dungeon (with its EXT one), a tab for each stage of the dungeon, the monsters of the stage.
  * `stage` says what is open; Esc closes.
  */
 @Component({
@@ -40,10 +40,14 @@ export class EventDetail {
   private readonly allObjectives = resource({
     loader: () => this.staticData.get<MissionChallenges>('missionChallenges'),
   });
-  private readonly dungeons = computed(() => (this.event().dungeons ?? []).filter((d) => d.missions.length));
-  protected readonly dungeon = computed(
-    () => this.dungeons().find((d) => d.missions.some((m) => m.id === this.stage())) ?? this.dungeons()[0],
+  private readonly groups = computed(() =>
+    dungeonGroups((this.event().dungeons ?? []).filter((d) => d.missions.length)),
   );
+  private readonly hasStage = (d: Dungeon): boolean => d.missions.some((m) => m.id === this.stage());
+  /** the dungeons of the tab open: a dungeon and its EXT one */
+  protected readonly group = computed(() => this.groups().find((g) => g.some(this.hasStage)) ?? this.groups()[0]);
+  /** the dungeon of the stage shown, for its date and wiki page */
+  protected readonly dungeon = computed(() => this.group()?.find(this.hasStage) ?? this.group()?.[0]);
   protected readonly mission = computed(
     () => this.dungeon()?.missions.find((m) => m.id === this.stage()) ?? this.dungeon()?.missions[0],
   );
@@ -57,21 +61,24 @@ export class EventDetail {
   });
   /** the tabs are keyed by the first stage of the dungeon: choosing one opens that stage */
   protected readonly dungeonTabs = computed<TabItem<string>[]>(() =>
-    this.dungeons().map((d) => ({
+    this.groups().map(([d, ...ext]) => ({
       key: String(d.missions[0].id),
       title: d.name ?? `${this.t.dungeon} ${d.id}`,
-      done: this.done(d.missions.every(({ id }) => this.cleared().has(id))),
+      done: this.done([d, ...ext].every((g) => g.missions.every(({ id }) => this.cleared().has(id)))),
     })),
   );
   /** each stage with how many monsters it has, once they are downloaded */
   protected readonly stageTabs = computed<TabItem<string>[]>(() => {
     const data = this.monsters.hasValue() ? this.monsters.value() : undefined;
-    return (this.dungeon()?.missions ?? []).map(({ id, name }) => ({
-      key: String(id),
-      title: name ? stageLabel(name, this.dungeon().name, this.event().name) : `${this.t.mission} ${id}`,
-      count: data?.missions[id]?.length ?? (data ? 0 : undefined),
-      done: this.done(this.cleared().has(id)),
-    }));
+    const group = this.group() ?? [];
+    return group
+      .flatMap((d) => d.missions)
+      .map(({ id, name }) => ({
+        key: String(id),
+        title: name ? stageLabel(name, group[0].name, this.event().name) : `${this.t.mission} ${id}`,
+        count: data?.missions[id]?.length ?? (data ? 0 : undefined),
+        done: this.done(this.cleared().has(id)),
+      }));
   });
 
   private done(completed: boolean): string | undefined {

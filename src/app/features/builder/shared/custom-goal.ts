@@ -29,7 +29,7 @@ export class CustomGoal {
   apply(): void {
     const { formula, condition } = this.text();
     try {
-      const parsed = parseFormula(condition ? `${formula};${condition}` : formula, this.s.unitWithSkills() ?? null);
+      const parsed = parseFormula(condition ? `${formula};${condition}` : formula, this.s.goalUnit() ?? null);
       if (!parsed) throw new Error('empty');
       this.applyFormula(parsed);
       this.open.set(false);
@@ -55,7 +55,7 @@ export class CustomGoal {
       return;
     }
     this.s.customFormula.set(null);
-    const goal = choiceFromFormula('custom', formula, this.s.unitWithSkills()!, { atk: 0, mag: 0 });
+    const goal = choiceFromFormula('custom', formula, this.s.goalUnit()!, { atk: 0, mag: 0 });
     this.s.goalChoice.set(goal.choice);
     this.s.multicastSelection.set((goal.multicastSkills ?? []).map((skill) => `SKILL_${skill.id}`));
     const conditions = getSimpleConditions(formula);

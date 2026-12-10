@@ -35,6 +35,8 @@ export class UnitList {
         id: unit.id,
         name: unit.name,
         image: unitPicture(unit, 'icon'),
+        /** the base rarity, when the unit can be awakened beyond it */
+        minRarity: unit.min_rarity !== unit.max_rarity ? unit.min_rarity : undefined,
         rarity: searchData.nvPlus ? 'NV+' : unit.max_rarity,
         roles: unitRoles(unit, this.state().roles),
         cells: this.columns().map((column) => {

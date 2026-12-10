@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { learnedSkills } from './builder-state';
-import type { OwnSkill } from '../../../../core/skill-data';
+import type { OwnSkill } from '../../../core/skill-data';
+import { learnedSkills, SkillUnit, unitAtForm, unitForms } from './unit-search-model';
 
-const skill = (id: string, fields: Partial<OwnSkill>): OwnSkill => ({ id, name: id, effects: [], ...fields }) as OwnSkill;
+const skill = (id: string, fields: Partial<OwnSkill>): OwnSkill =>
+  ({ id, name: id, effects: [], ...fields }) as OwnSkill;
 
 describe('learnedSkills', () => {
   // Lightning: Double Gestalt comes from Lightning Fast (6★ level 1), Triple Gestalt from a 7★ level 120 passive
@@ -32,5 +33,28 @@ describe('learnedSkills', () => {
     const a = skill('a', { unlockedBy: ['b'] });
     const b = skill('b', { unlockedBy: ['a'] });
     expect(learnedSkills({ actives: [a, b], magics: [], passives: [] }, 6, 100).actives).toEqual([]);
+  });
+});
+
+describe('unit forms', () => {
+  const unit = {
+    id: '1',
+    name: 'Lightning',
+    min_rarity: '5',
+    max_rarity: 'NV',
+    actives: [skill('a5', { rarity: 5, level: 1 }), skill('a7', { rarity: 7, level: 120 })],
+    passives: [skill('pNV', { rarity: 'NV', level: 1 })],
+    magics: [],
+  } as unknown as SkillUnit;
+
+  it('goes from the base rarity to the max one', () => {
+    expect(unitForms(unit)).toEqual(['5', '6', '7', 'NV']);
+  });
+
+  it('keeps the skills learned at the rarity', () => {
+    expect(unitAtForm(unit, 'NV')).toBe(unit);
+    const at7 = unitAtForm(unit, '7');
+    expect([at7.max_rarity, ...at7.actives.map((s) => s.name), ...at7.passives]).toEqual(['7', 'a5', 'a7']);
+    expect(unitAtForm(unit, '5').actives.map((s) => s.name)).toEqual(['a5']);
   });
 });

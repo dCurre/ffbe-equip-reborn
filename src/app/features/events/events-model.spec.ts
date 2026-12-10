@@ -13,6 +13,7 @@ import {
   savedSort,
   saveSort,
   sortEvents,
+  dungeonGroups,
   stageLabel,
 } from './events-model';
 
@@ -120,6 +121,18 @@ describe('events model', () => {
       { id: 3, name: null, missions: [] },
     ];
     expect(questCount({ name: 'a', dungeons })).toBe(2);
+  });
+});
+
+describe('dungeonGroups', () => {
+  const dungeon = (id: number, name: string) => ({ id, name, missions: [] });
+  it('puts an EXT dungeon after its base', () => {
+    const base = dungeon(1, 'Scorn of the Intangir');
+    const armor = dungeon(2, 'Scorn of the Armor of Oppression');
+    const ext = dungeon(1, 'Scorn of the Intangir - EXT');
+    const armorExt = dungeon(3, 'Armor of Oppression - EXT');
+    const alone = dungeon(4, 'Rufus Shinra - EXT');
+    expect(dungeonGroups([base, armor, ext, armorExt, alone])).toEqual([[base, ext], [armor, armorExt], [alone]]);
   });
 });
 

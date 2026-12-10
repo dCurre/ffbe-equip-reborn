@@ -1,4 +1,5 @@
-import type { Rarity } from '../../../core/constants/unit-restrictions';
+import { maxLevelByRarity, type Rarity } from '../../../core/constants/unit-restrictions';
+import { multicastsMagic } from '../../../core/formula/formula-queries';
 import { containsText, searchTokens, tokenRegExp } from '../../game/helpers/item';
 import type { UnitData } from '../../game/models/unit.model';
 import type { RarityPair } from '../../shared/components/rarity-filter/rarity-filter';
@@ -43,7 +44,8 @@ export type CriteriaKey =
   | 'imbues'
   | 'tankAbilities'
   | 'mitigation'
-  | 'racialMitigations';
+  | 'racialMitigations'
+  | 'morale';
 
 export type AllCriteria = Record<CriteriaKey, Criteria>;
 
@@ -101,6 +103,7 @@ export const defaultCriteria = (): AllCriteria => ({
   tankAbilities: criteria(['actives', 'passives', 'lb']),
   mitigation: criteria(['actives', 'passives', 'lb']),
   racialMitigations: criteria(['actives', 'lb']),
+  morale: criteria(['actives', 'passives', 'lb']),
 });
 
 export const defaultState = (): UnitSearchState => ({
@@ -132,6 +135,7 @@ export const UNIT_PROPERTY: Record<CriteriaKey, string | null> = {
   tankAbilities: null,
   mitigation: null,
   racialMitigations: null,
+  morale: null,
 };
 
 /** A filter that also accepts a value of 0 (a cover, a mitigation...). */
@@ -152,6 +156,7 @@ const SORT_ORDER: CriteriaKey[] = [
   'tankAbilities',
   'mitigation',
   'racialMitigations',
+  'morale',
 ];
 
 /** The order the filters are checked. */
@@ -170,6 +175,7 @@ const FILTER_ORDER: CriteriaKey[] = [
   'breaks',
   'imbues',
   'tankAbilities',
+  'morale',
 ];
 
 /** A unit of `unitSearch.json`: what the filters look into, not a `UnitData`. */
@@ -322,6 +328,55 @@ export function sortResults(results: Result[], state: UnitSearchState): Result[]
   });
 }
 
+/**
+ * The skills of a unit learned at a rarity (a number) and a level. A skill another one gives (`unlockedBy`, no rarity of its
+ * own, e.g. Double Gestalt of Lightning from Lightning Fast) is learned when a skill of the unit that gives it is.
+ */
+export function learnedSkills(
+  skills: Pick<SkillUnit, 'actives' | 'magics' | 'passives'>,
+  rarity: number,
+  level: number,
+): Pick<SkillUnit, 'actives' | 'magics' | 'passives'> {
+  const byId = new Map<string, OwnSkill>();
+  for (const skill of [...skills.actives, ...skills.magics, ...skills.passives]) byId.set(String(skill.id), skill);
+  const learned = (skill: OwnSkill, seen: Set<OwnSkill> = new Set()): boolean => {
+    if (skill.rarity === undefined && skill.unlockedBy) {
+      seen.add(skill);
+      return skill.unlockedBy.some((id) => {
+        const giver = byId.get(String(id));
+        return !!giver && !seen.has(giver) && learned(giver, seen);
+      });
+    }
+    // the rarity is a number here ('NV' is left out first), compared as the data gives it
+    return (
+      skill.rarity !== 'NV' &&
+      (skill.rarity as number) <= rarity &&
+      skill.level! <= maxLevelByRarity[skill.rarity!] &&
+      ((skill.rarity as number) < rarity || rarity > 6 || skill.level! <= level)
+    );
+  };
+  return {
+    actives: skills.actives.filter((s) => learned(s)),
+    magics: skills.magics.filter((s) => learned(s)),
+    passives: skills.passives.filter((s) => learned(s)),
+  };
+}
+
+const RARITIES: Rarity[] = ['1', '2', '3', '4', '5', '6', '7', 'NV'];
+
+/** The rarities a unit can be seen at, from its base one to its max one (Lightning: 5★, 6★, 7★, NV). */
+export const unitForms = (unit: UnitData): Rarity[] =>
+  RARITIES.slice(RARITIES.indexOf(unit.min_rarity), RARITIES.indexOf(unit.max_rarity) + 1);
+
+/**
+ * The unit at a lower rarity: the skills learned up to its max level, its picture. The LB stays the one of the max rarity:
+ * the data has no other.
+ */
+export function unitAtForm(unit: SkillUnit, form: Rarity): SkillUnit {
+  if (form === unit.max_rarity) return unit;
+  return { ...unit, max_rarity: form, ...learnedSkills(unit, Number(form), maxLevelByRarity[form]) };
+}
+
 /** The user owns the unit, or the unit it was brave shifted from. */
 export function isOwnedUnit(unit: SearchUnit, context: SearchContext): boolean {
   // a [JP] version is owned when the unit it is a version of is
@@ -359,16 +414,10 @@ function matchesMulticast(unit: SkillUnit, filter: SkillFilter): boolean {
     for (const entry of active.effects) {
       const multicast = entry.effect?.multicast;
       if (!multicast || multicast.time !== filter.multicastCount) continue;
-      let skills: OwnSkill[] = [];
-      if (multicast.type.includes('whiteMagic') || multicast.type.includes('blackMagic')) {
-        skills = skills.concat(chainingMagics.filter((m) => m.magic === 'black'));
-      }
-      if (multicast.type.includes('greenMagic'))
-        skills = skills.concat(chainingMagics.filter((m) => m.magic === 'green'));
+      // a multicast casts the magics of its colours only, `magic` being every colour but blue (Livid Shantotto's Chainspell)
+      let skills: OwnSkill[] = chainingMagics.filter((m) => multicastsMagic(multicast.type, m.magic));
       if (multicast.type.includes('allSkills')) {
-        skills = skills.concat(
-          chainingActives.filter((s) => !multicast.excludedSkills?.some((x) => x.id === s.id)),
-        );
+        skills = skills.concat(chainingActives.filter((s) => !multicast.excludedSkills?.some((x) => x.id === s.id)));
       } else if (multicast.type.includes('skills')) {
         skills = skills.concat(chainingActives.filter((s) => multicast.skills!.some((x) => x.id === s.id)));
       }
@@ -408,7 +457,8 @@ export function filterUnits(state: UnitSearchState, context: SearchContext): Res
   const text = state.searchText;
   for (const unit of context.searchUnits) {
     if (!context.released[unit.id]) continue;
-    if (state.onlyOwned && !isOwnedUnit(unit, context)) continue;
+    // logged out: no units to keep, the saved choice waits for the login
+    if (state.onlyOwned && context.owned && !isOwnedUnit(unit, context)) continue;
     if (state.baseRarity.length && !basesOf(unit).some((base) => state.baseRarity.includes(base))) continue;
     if (state.maxRarity.length && !state.maxRarity.includes(maxOf(unit))) continue;
     const full = context.units[unit.id];
@@ -473,8 +523,7 @@ const matchesKillers = (e: FilledEntry, f: Criteria, kind: 'physical' | 'magical
     f.values,
     e.effect.killers.map((k) => k.name),
   ) &&
-  (!f.threshold ||
-    e.effect.killers.every((k) => !f.values.includes(k.name) || (!!k[kind] && k[kind] >= f.threshold!)));
+  (!f.threshold || e.effect.killers.every((k) => !f.values.includes(k.name) || (!!k[kind] && k[kind] >= f.threshold!)));
 
 /** Does an effect match the filter of the given key? */
 const EFFECT_MATCHERS: Record<CriteriaKey, (entry: FilledEntry, filter: Criteria) => boolean> = {
@@ -512,6 +561,8 @@ const EFFECT_MATCHERS: Record<CriteriaKey, (entry: FilledEntry, filter: Criteria
     !!e.effect.racialMitigations &&
     matches(f.values, e.effect.racialMitigations.race) &&
     (!f.threshold || e.effect.racialMitigations.mitigation.every((v) => v >= f.threshold!)),
+  morale: (e, f) =>
+    typeof e.effect['moraleFill'] === 'number' && (!f.threshold || e.effect['moraleFill'] >= f.threshold),
   tankAbilities: (e, f) =>
     matches(f.values, Object.keys(e.effect)) ||
     (f.values.includes('physicalAoeCover') && e.effect.aoeCover?.type === 'physical') ||
@@ -603,7 +654,7 @@ export function skillsToDisplay(unit: SkillUnit, state: UnitSearchState): string
           })
           .map((s) => s.id);
         multicastMagic[skill.id] = ['white', 'green', 'black'].filter((color) =>
-          multicast.type.includes(`${color}Magic`),
+          multicastsMagic(multicast.type, color),
         );
       }
     }

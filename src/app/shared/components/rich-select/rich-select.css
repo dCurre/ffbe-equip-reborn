@@ -136,6 +136,18 @@ li a.disabled {
   background-color: var(--color-tag-skill);
 }
 
+.tag[data-kind='equip'] {
+  background-color: var(--color-tag-equip);
+}
+
+.tag[data-kind='materia'] {
+  background-color: var(--color-tag-materia);
+}
+
+.tag[data-kind='esper'] {
+  background-color: var(--color-tag-esper);
+}
+
 .tag[data-kind='magic'] {
   background-color: var(--color-tag-magic);
 }

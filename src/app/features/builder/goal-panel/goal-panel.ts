@@ -17,6 +17,9 @@ const TAGS: Record<string, string | undefined> = {
   stat: 'stat',
   lb: STRINGS.goalPanel.limitBurst,
   skill: 'skill',
+  equip: 'equip',
+  materia: 'materia',
+  esper: 'esper',
   magic: 'magic',
   multicast: 'multicast',
 };
@@ -45,8 +48,8 @@ export class GoalPanel extends StatePanel {
         label,
         disabled: option.disabled,
         icon: option.icon,
-        tag: unsupported ? STRINGS.goalPanel.notYet : TAGS[option.kind],
-        tagKind: unsupported ? 'unsupported' : option.kind,
+        tag: unsupported ? STRINGS.goalPanel.notYet : (option.note ?? TAGS[option.kind]),
+        tagKind: unsupported || option.note ? 'unsupported' : option.kind,
         mark: option.upgraded ? '☆' : undefined,
         markTitle: option.upgraded,
       };

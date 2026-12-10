@@ -153,6 +153,8 @@ export function hasStat(stat: string, item: Item): boolean {
     (stat === 'resist' && item['resist']) ||
     // many items give accuracy only with one weapon
     (stat === 'accuracy' && (item['singleWielding']?.accuracy || item['singleWieldingOneHanded']?.accuracy)) ||
+    // the skills of the item say it only in their text (Clash of Wills items)
+    (stat === 'morale' && JSON.stringify(item).includes('Increase morale by')) ||
     (stat === 'twoHanded' && isTwoHanded(item)) ||
     (stat === 'oneHanded' && weaponList.includes(item.type) && !isTwoHanded(item))
   );

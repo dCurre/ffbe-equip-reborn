@@ -86,7 +86,14 @@ describe('unit search', () => {
   });
 
   it('filters by role, any of the roles chosen', () => {
-    const ctx = { ...context(), units: { ...units, '1': skillUnit('1', 'Rain', { roles: ['physicalTank', 'support'] }), '2': skillUnit('2', 'Fina', { roles: ['healer'] }) } };
+    const ctx = {
+      ...context(),
+      units: {
+        ...units,
+        '1': skillUnit('1', 'Rain', { roles: ['physicalTank', 'support'] }),
+        '2': skillUnit('2', 'Fina', { roles: ['healer'] }),
+      },
+    };
     const state = defaultState();
     state.roles = ['physicalTank'];
     expect(hasSearch(state)).toBe(true);
@@ -98,13 +105,22 @@ describe('unit search', () => {
   it('keeps the NV+ units apart from the NV ones', () => {
     const nv = searchUnit('4', { maxRarity: 'NV' });
     const nvPlus = searchUnit('5', { maxRarity: 'NV', nvPlus: true });
-    const ctx = { ...context(), searchUnits: [rain, nv, nvPlus], units: { ...units, '4': skillUnit('4', 'Nv'), '5': skillUnit('5', 'NvPlus') }, released: { '1': {}, '4': {}, '5': {} } };
+    const ctx = {
+      ...context(),
+      searchUnits: [rain, nv, nvPlus],
+      units: { ...units, '4': skillUnit('4', 'Nv'), '5': skillUnit('5', 'NvPlus') },
+      released: { '1': {}, '4': {}, '5': {} },
+    };
     const state = defaultState();
     state.maxRarity = ['NV+'];
     expect(ids(state, ctx)).toEqual(['5']);
     state.maxRarity = ['NV'];
     expect(ids(state, ctx)).toEqual(['4']);
-    expect(rarityPairs(ctx.searchUnits, ctx.released)).toEqual([['3', '5'], ['3', 'NV'], ['3', 'NV+']]);
+    expect(rarityPairs(ctx.searchUnits, ctx.released)).toEqual([
+      ['3', '5'],
+      ['3', 'NV'],
+      ['3', 'NV+'],
+    ]);
   });
 
   it('filters by killer and sorts the best first', () => {
@@ -139,6 +155,8 @@ describe('unit search', () => {
     state.types = ['sword'];
     state.onlyOwned = true;
     expect(ids(state, context({ '2': { number: 1 } }))).toEqual(['2']);
+    // logged out: the saved choice keeps every unit
+    expect(ids(state, context()).length).toBeGreaterThan(1);
   });
 
   it('keeps the units of the chosen series', () => {
@@ -158,6 +176,45 @@ describe('unit search', () => {
     const state = defaultState();
     state.skillFilter.chainFamily = 'BS';
     expect(ids(state, ctx)).toEqual(['4']);
+  });
+
+  it('keeps a unit whose multicast of any magic casts its chaining magics (Livid Shantotto: Chainspell)', () => {
+    const chaining = searchUnit('4', { actives: { ...emptyAreas(), ST: { chain: ['CW'] } } });
+    const shantotto = skillUnit('4', 'Livid Shantotto', {
+      passives: [
+        { id: 'p1', name: 'Chainspell', effects: [{ desc: '', effect: { multicast: { time: 3, type: ['magic'] } } }] },
+      ],
+      magics: [{ id: 'm1', name: 'Flare II', magic: 'black', chainFamily: 'CW', effects: [] }],
+    });
+    const ctx = {
+      ...context(),
+      searchUnits: [rain, chaining],
+      units: { ...units, '4': shantotto },
+      released: { '1': {}, '4': {} },
+    };
+    const state = defaultState();
+    state.skillFilter.chainFamily = 'CW';
+    state.skillFilter.multicastCount = 3;
+    expect(ids(state, ctx)).toEqual(['4']);
+  });
+
+  it('does not cast black magics with a multicast of white magic (Folka)', () => {
+    const chaining = searchUnit('4', { actives: { ...emptyAreas(), ST: { chain: ['BS'] } } });
+    const folka = skillUnit('4', 'Folka', {
+      passives: [
+        {
+          id: 'p1',
+          name: 'Dual White Magic',
+          effects: [{ desc: '', effect: { multicast: { time: 2, type: ['whiteMagic'] } } }],
+        },
+      ],
+      magics: [{ id: 'm1', name: 'Fira', magic: 'black', chainFamily: 'BS', effects: [] }],
+    });
+    const ctx = { ...context(), searchUnits: [chaining], units: { ...units, '4': folka }, released: { '4': {} } };
+    const state = defaultState();
+    state.skillFilter.chainFamily = 'BS';
+    state.skillFilter.multicastCount = 2;
+    expect(ids(state, ctx)).toEqual([]);
   });
 
   it('searches the text of the skills of the unit', () => {
@@ -215,7 +272,13 @@ describe('unit search', () => {
     state.roles = ['physicalTank'];
     const back = stateFromHash(stateToHash(state));
     expect(back.criteria.elements).toEqual(state.criteria.elements);
-    expect(back).toMatchObject({ searchText: 'rain', types: ['sword'], baseRarity: ['5'], series: ['10001'], roles: ['physicalTank'] });
+    expect(back).toMatchObject({
+      searchText: 'rain',
+      types: ['sword'],
+      baseRarity: ['5'],
+      series: ['10001'],
+      roles: ['physicalTank'],
+    });
     expect(stateFromHash('not base 64').criteria.elements.values).toEqual([]);
   });
 
@@ -227,7 +290,13 @@ describe('unit search', () => {
   });
 
   it('leaves out the values of another kind of a link edited by hand', () => {
-    const link = { baseRarity: '5', maxRarity: [7, 'NV', null], roles: ['physicalTank', 1], elements: { values: 'fire', threshold: 'x' }, skillFilter: 3 };
+    const link = {
+      baseRarity: '5',
+      maxRarity: [7, 'NV', null],
+      roles: ['physicalTank', 1],
+      elements: { values: 'fire', threshold: 'x' },
+      skillFilter: 3,
+    };
     const state = stateFromHash(window.btoa(JSON.stringify(link)));
     expect(state.baseRarity).toEqual([]);
     expect(state.maxRarity).toEqual(['7', 'NV']);

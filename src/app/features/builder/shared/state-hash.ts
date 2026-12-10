@@ -204,11 +204,12 @@ function esperPageLink(esper: EsperLinkFields): string {
  */
 export function sharedEsper(original: CoreEsper | undefined): CoreEsper | undefined {
   if (original?.selectedSkills) {
-    const { buildLink: _link, selectedSkills: _skills, maxLevel: _max, ...esper } = structuredClone(original);
+    const { buildLink: _link, selectedSkills: _nodes, maxLevel: _max, skills: _skills, ...esper } = structuredClone(original);
     return { ...esper, resist: esper.resist ?? [], buildLink: esperPageLink(original as EsperLinkFields) };
   }
   if (original?.level) {
-    const { maxLevel: _max, ...esper } = structuredClone(original);
+    // the abilities come back from the board link
+    const { maxLevel: _max, skills: _skills, ...esper } = structuredClone(original);
     return { ...esper, resist: esper.resist ?? [] };
   }
   return undefined;

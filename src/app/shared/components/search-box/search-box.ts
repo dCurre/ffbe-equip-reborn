@@ -3,8 +3,9 @@ import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 import { STRINGS } from '../../../strings/en';
 
-/** Esc empties the search of a page, unless it was pressed in another field (where it closes a list of choices). */
+/** Esc empties the search of a page, unless it closes a dialog (still open on keydown) or was pressed in another field (where it closes a list of choices). */
 export const escapeClearsSearch = (event: Event): boolean => {
+  if (document.querySelector('dialog[open]')) return false;
   const target = event.target as HTMLElement;
   return !target.matches?.('input, textarea, select') || !!target.closest('app-search-box');
 };

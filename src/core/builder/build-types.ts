@@ -1,5 +1,5 @@
 import type { EnemyStats } from './enemy-stats.js';
-import type { LimitBurst, SkillEntry } from '../skill-data.js';
+import type { LimitBurst, Skill, SkillEntry } from '../skill-data.js';
 import type { Rarity } from '../constants/unit-restrictions.js';
 /* eslint-disable @typescript-eslint/no-explicit-any -- `Formula.value` and the values a calculation keeps take many shapes */
 
@@ -17,6 +17,8 @@ export interface BuildItem {
   /** the listed weapons must all be equipped (a list of weapons alone means any one of them) */
   equipedAll?: boolean;
   placeHolder?: boolean;
+  /** an item: the abilities it gives to use in battle */
+  skills?: Skill[];
   /** a materia that goes only in the EX ability slot of NV+ units */
   exAbility?: boolean;
   exLevelCondition?: number;
@@ -110,6 +112,8 @@ export interface CoreEsper {
   level?: number;
   rarity?: number;
   selectedSkills?: string[];
+  /** the damage abilities of its learned nodes (`esperSkills`): set by the Builder, never in a link */
+  skills?: Skill[];
   killers?: { name: string; physical?: number; magical?: number }[];
   /** the killers of the Galvanite nodes, capped apart */
   limitKillers?: { name: string; physical?: number; magical?: number }[];

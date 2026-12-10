@@ -209,6 +209,24 @@ export function stageLabel(stage: string, ...containers: (string | null)[]): str
   return stage;
 }
 
+/**
+ * The dungeons of an event on their tabs: an `X - EXT` dungeon goes after its base (`X`, or a name ending with it, as
+ * `Scorn of the Armor of Oppression`), the others alone.
+ */
+export function dungeonGroups(dungeons: readonly Dungeon[]): Dungeon[][] {
+  const groups = new Map<Dungeon, Dungeon[]>();
+  const baseOf = (dungeon: Dungeon): Dungeon | undefined => {
+    const base = dungeon.name?.match(/^(.+) - EXT$/)?.[1];
+    return base ? dungeons.find((d) => d.name === base || d.name?.endsWith(' ' + base)) : undefined;
+  };
+  for (const dungeon of dungeons) if (!baseOf(dungeon)) groups.set(dungeon, [dungeon]);
+  for (const dungeon of dungeons) {
+    const group = groups.get(baseOf(dungeon) ?? dungeon);
+    if (group && group[0] !== dungeon) group.push(dungeon);
+  }
+  return [...groups.values()];
+}
+
 /** The quests of an event: its dungeons with something to play (in a chamber, one for each boss). */
 export const questCount = (event: GameEvent): number =>
   (event.dungeons ?? []).filter((dungeon) => dungeon.missions.length).length;

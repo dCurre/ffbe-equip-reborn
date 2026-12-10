@@ -1,43 +1,54 @@
 <article class="card">
-  <header class="head">
-    <div class="about">
-      <div class="title">
-        <span class="unitName"><app-wiki-link [name]="unit().name" [page]="unit().wikiEntry" /></span>
-        <app-rarity-stars [rarity]="rarity()" />
-        <span>
-          @for (role of roles(); track role.name) {
-            <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="22" />
+  <div class="top">
+    <header class="head">
+      <div class="about">
+        <div class="title">
+          <span class="unitName"><app-wiki-link [name]="unit().name" [page]="unit().wikiEntry" /></span>
+          <app-rarity-stars [rarity]="rarity()" />
+          @if (forms().length > 1) {
+            <select [attr.aria-label]="t.form" [title]="t.form" (change)="form.set($any($event.target).value)">
+              @for (rarity of forms(); track rarity) {
+                <option [value]="rarity" [selected]="rarity === form()">
+                  {{ rarity === 'NV' ? (nvPlus() ? 'NV+' : 'NV') : rarity + '★' }}
+                </option>
+              }
+            </select>
           }
-        </span>
-        <a
-          app-button
-          small
-          class="to-builder"
-          routerLink="/builder"
-          [queryParams]="builderParams()"
-          [title]="t.buildInBuilder"
-          [attr.aria-label]="t.buildInBuilder + ': ' + unit().name"
-        >
-          <app-icon name="build" size="18" /> {{ t.builder }}
-        </a>
+          <span>
+            @for (role of roles(); track role.name) {
+              <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="22" />
+            }
+          </span>
+          <a
+            app-button
+            small
+            class="to-builder"
+            routerLink="/builder"
+            [queryParams]="builderParams()"
+            [title]="t.buildInBuilder"
+            [attr.aria-label]="t.buildInBuilder + ': ' + unit().name"
+          >
+            <app-icon name="build" size="18" /> {{ t.builder }}
+          </a>
+        </div>
+        @if (values().length) {
+          <ul class="values">
+            @for (match of values(); track match.id) {
+              <li>
+                <app-icon [name]="match.icon" size="28" />
+                <strong>{{ match.amount }}%</strong>
+                <small>{{ match.title }}<br />{{ match.where }}</small>
+              </li>
+            }
+          </ul>
+        }
       </div>
-      @if (values().length) {
-        <ul class="values">
-          @for (match of values(); track match.id) {
-            <li>
-              <app-icon [name]="match.icon" size="28" />
-              <strong>{{ match.amount }}%</strong>
-              <small>{{ match.title }}<br />{{ match.where }}</small>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-    <img class="figure" [src]="figure()" alt="" (error)="showPlaceholder($event)" />
-  </header>
+      <img class="figure" [src]="figure()" alt="" (error)="showPlaceholder($event)" />
+    </header>
 
-  <div class="tabs">
-    <app-tab-bar [tabs]="tabs()" [active]="tab()" (selected)="tab.set($event)" />
+    <div class="tabs">
+      <app-tab-bar [tabs]="tabs()" [active]="tab()" (selected)="tab.set($event)" />
+    </div>
   </div>
 
   <div class="content">

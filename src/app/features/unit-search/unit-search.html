@@ -14,7 +14,7 @@
       />
     }
     @if (loggedIn()) {
-      <app-checkbox [checked]="state().onlyOwned" (checkedChange)="patch({ onlyOwned: $event })">
+      <app-checkbox [checked]="state().onlyOwned" (checkedChange)="setOnlyOwned($event)">
         {{ t.onlyShowOwnedUnits }}
       </app-checkbox>
     }

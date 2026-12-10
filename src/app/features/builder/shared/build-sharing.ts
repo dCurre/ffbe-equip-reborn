@@ -11,7 +11,7 @@ import { itemEnhancementLabels } from '../../../../core/constants/item-enhanceme
 import { typeList, weaponList } from '../../../../core/constants/item-types';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import type { BuildItem, ItemStats } from '../../../../core/builder/build-types';
-import { findBestItemVersion, getEsperItem } from '../../../../core/builder/item-conditions';
+import { findBestItemVersion } from '../../../../core/builder/item-conditions';
 import { applyEnhancements } from '../../../../core/builder/item-combination';
 import { getPlaceHolder } from '../../../../core/builder/item-entry';
 import { calculateStatValue } from '../../../../core/builder/stat-calculation';
@@ -343,14 +343,13 @@ export class BuildSharing {
       this.applyUnitState(state.braveShiftedUnit, version);
       this.loader.braveShift();
       // the page has one goal for both forms: the form shown gets its own back (a BS goal never chosen reads as P_DAMAGE)
-      this.customGoal.applyFormula(parseFormula(state.goal, this.s.unitWithSkills() ?? null));
+      this.customGoal.applyFormula(parseFormula(state.goal, this.s.goalUnit() ?? null));
       this.s.refresh();
     }
   }
 
   private applyUnitState(state: LinkUnit, version: number): void {
     const build = this.s.build();
-    this.customGoal.applyFormula(parseFormula(state.goal, this.s.unitWithSkills() ?? null));
     if (state.level) {
       build.level = state.level;
       this.s.level.set(String(state.level));
@@ -381,9 +380,11 @@ export class BuildSharing {
     });
     if (state.esperId) {
       const pinned = version >= 2 ? state.esperPinned : true;
-      const esper = state.esper ? getEsperItem(state.esper) : this.game.espers.find((e) => e.id === state.esperId);
+      const esper = state.esper ? this.game.esperItem(state.esper) : this.game.espers.find((e) => e.id === state.esperId);
       if (esper) this.items.fixItem(esper, ESPER_SLOT, pinned);
     }
+    // after the items: the goal can be the ability of one of them
+    this.customGoal.applyFormula(parseFormula(state.goal, this.s.goalUnit() ?? null));
     const pots: Record<string, string> = { ...this.s.pots() };
     const buffs: Record<string, string> = { ...this.s.buffs() };
     for (const stat of baseStats) {

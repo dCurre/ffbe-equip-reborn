@@ -230,6 +230,7 @@ export class Encyclopedia {
     { value: 'evoMag', tooltip: STRINGS.encyclopedia.increaseEvoMag },
     { value: 'evokeDamageBoost', tooltip: STRINGS.encyclopedia.increaseEvokeDamage },
     { value: 'accuracy', tooltip: STRINGS.encyclopedia.increaseAccuracy },
+    { value: 'morale', tooltip: STRINGS.unitSearch.increaseMorale },
   ];
   protected pickAdditionalStats(selected: readonly string[]): void {
     this.additionalStat.set(exclusiveHands(this.additionalStat(), selected));

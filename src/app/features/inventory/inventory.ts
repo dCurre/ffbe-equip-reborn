@@ -20,7 +20,7 @@ import type { GameUnit } from '../units/unit-model';
 import { PageContent } from '../../layout/page-content/page-content';
 import { downloadBlob } from '../../shared/helpers/export';
 import { Inventory as UserInventory } from '../../shared/services/inventory';
-import { SearchBox } from '../../shared/components/search-box/search-box';
+import { escapeClearsSearch, SearchBox } from '../../shared/components/search-box/search-box';
 import { StaticData } from '../../shared/services/static-data';
 import { Toast } from '../../shared/services/toast';
 import { Button } from '../../shared/components/button/button';
@@ -444,10 +444,12 @@ export class InventoryPage {
     return (STRINGS.itemTypeNames as Record<string, string>)[type] ?? STRINGS.inventory.visionCards;
   }
 
-  @HostListener('window:keydown.escape')
+  @HostListener('window:keydown.escape', ['$event'])
+  protected escape(event: Event): void {
+    if (escapeClearsSearch(event)) this.clearSearch();
+  }
+
   protected clearSearch(): void {
-    // that Esc closes the dialog (still open on keydown)
-    if (document.querySelector('dialog[open]')) return;
     this.search.set('');
     this.searchBox()?.clear();
   }

@@ -1,10 +1,10 @@
 import { EQUIPPED_SLOT_COUNT } from '../../../../core/builder/slots';
-import { computed, signal, type WritableSignal } from '@angular/core';
+import { computed, linkedSignal, signal, type WritableSignal } from '@angular/core';
 import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import type { BuildItem, Formula, StatValues } from '../../../../core/builder/build-types';
 import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
-import type { SkillUnit } from '../../unit-search/unit-search-model';
+import { learnedSkills, type SkillUnit } from '../../unit-search/unit-search-model';
 import type { LeaderSkill } from '../../../../core/builder/leader-skill';
 import { typeList } from '../../../../core/constants/item-types';
 import { is7StarOrNV, maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
@@ -13,8 +13,16 @@ import { copiesByRarity } from '../../units/unit-model';
 import { hasStack } from '../../../../core/formula/formula-queries';
 import type { OwnedUnit } from '../../../shared/services/inventory';
 import { ServerContext } from '../../../shared/services/server-context';
-import { readGoal, syncBaseValues } from './build-inputs';
-import { defaultMonsterAttackFormula, GoalOption, goalOptions, multicastChoices, multicastEffect } from './goal';
+import { readGoal, syncBaseValues, updateGoal } from './build-inputs';
+import {
+  defaultMonsterAttackFormula,
+  GoalOption,
+  goalOptions,
+  type ItemSkill,
+  multicastChoices,
+  multicastEffect,
+  withItemSkills,
+} from './goal';
 import { OptimizerRunner } from './optimizer-runner';
 import { savedUnitFilters } from './unit-list-filters';
 
@@ -44,40 +52,6 @@ export interface BuilderUnit extends UnitData {
  * Everything the page shows about ONE unit being built: the build, the inputs of the unit, the goal, the enemy and the options.
  * The core object `build` changes in place: `tick` tells the signals that it did.
  */
-/**
- * The skills of a unit learned at a rarity (a number) and a level. A skill another one gives (`unlockedBy`, no rarity of its
- * own, e.g. Double Gestalt of Lightning from Lightning Fast) is learned when a skill of the unit that gives it is.
- */
-export function learnedSkills(
-  skills: Pick<SkillUnit, 'actives' | 'magics' | 'passives'>,
-  rarity: number,
-  level: number,
-): Pick<SkillUnit, 'actives' | 'magics' | 'passives'> {
-  const byId = new Map<string, OwnSkill>();
-  for (const skill of [...skills.actives, ...skills.magics, ...skills.passives]) byId.set(String(skill.id), skill);
-  const learned = (skill: OwnSkill, seen: Set<OwnSkill> = new Set()): boolean => {
-    if (skill.rarity === undefined && skill.unlockedBy) {
-      seen.add(skill);
-      return skill.unlockedBy.some((id) => {
-        const giver = byId.get(String(id));
-        return !!giver && !seen.has(giver) && learned(giver, seen);
-      });
-    }
-    // the rarity is a number here ('NV' is left out first), compared as the data gives it
-    return (
-      skill.rarity !== 'NV' &&
-      (skill.rarity as number) <= rarity &&
-      skill.level! <= maxLevelByRarity[skill.rarity!] &&
-      ((skill.rarity as number) < rarity || rarity > 6 || skill.level! <= level)
-    );
-  };
-  return {
-    actives: skills.actives.filter((s) => learned(s)),
-    magics: skills.magics.filter((s) => learned(s)),
-    passives: skills.passives.filter((s) => learned(s)),
-  };
-}
-
 export class BuilderState {
   /** The data of the game: the tabs of the page share it. */
   readonly units: WritableSignal<Record<string, BuilderUnit>>;
@@ -186,15 +160,40 @@ export class BuilderState {
     const level = this.current()?.level || maxLevelByRarity[unit.max_rarity];
     return { ...skills, lb: unit.lb ?? skills.lb, ...learnedSkills(skills, rarity, level) };
   });
+  /**
+   * The abilities the items of the build give, that the unit has not of its own. Read again only when no search runs (the
+   * build of a search changes at each better one).
+   */
+  readonly itemSkills = linkedSignal<{ build: UnitBuild | null; searching: boolean }, ItemSkill[]>({
+    source: () => ({ build: this.current(), searching: this.searching() }),
+    computation: ({ build, searching }, previous) => {
+      if (searching && previous) return previous.value;
+      const unit = this.unitWithSkills();
+      const own = new Set([...(unit?.actives ?? []), ...(unit?.magics ?? [])].map((skill) => skill.id));
+      const found = new Map<string, ItemSkill>();
+      for (const item of build?.build ?? []) {
+        for (const skill of item?.skills ?? []) {
+          const id = String(skill.id);
+          if (!own.has(id)) found.set(id, { skill: { ...skill, id }, kind: item!.type === 'materia' || item!.type === 'esper' ? item!.type : 'equip' } as ItemSkill);
+        }
+      }
+      return [...found.values()];
+    },
+  });
+  /** The unit as the goal reads it: its skills and those of its items (a Dualcast casts their magics). */
+  readonly goalUnit = computed(() => {
+    const unit = this.unitWithSkills();
+    return unit && withItemSkills(unit, this.itemSkills());
+  });
   readonly goalOptions = computed<GoalOption[]>(() => {
     this.tick();
     const unit = this.unitWithSkills();
     // the level says which LB the unit has (a passive learned at a level replaces it)
-    return unit ? goalOptions(unit, this.current()?.level || Infinity) : [];
+    return unit ? goalOptions(unit, this.current()?.level || Infinity, this.itemSkills()) : [];
   });
   readonly multicastTimes = computed(() => {
     const choice = this.goalChoice();
-    const unit = this.unitWithSkills();
+    const unit = this.goalUnit();
     if (!unit || !choice.startsWith('MULTICAST_')) return [];
     const times =
       multicastEffect(unit.actives.concat(unit.passives).find((s) => s.id === choice.substring(10))!)?.time ?? 0;
@@ -202,7 +201,7 @@ export class BuilderState {
   });
   readonly multicastOptions = computed(() => {
     const choice = this.goalChoice();
-    const unit = this.unitWithSkills();
+    const unit = this.goalUnit();
     if (!unit || !choice.startsWith('MULTICAST_')) return [];
     return multicastChoices(unit, choice.substring(10)).map((skill) => ({ id: `SKILL_${skill.id}`, name: skill.name }));
   });
@@ -246,6 +245,8 @@ export class BuilderState {
     serverContext: ServerContext,
     sharedWith?: BuilderState,
     private readonly ownedUnits: () => Record<string, OwnedUnit> | null = () => null,
+    /** the optimizer is looking for a build of this tab */
+    private readonly searching: () => boolean = () => false,
   ) {
     this.units = sharedWith?.units ?? signal({});
     this.races = sharedWith?.races ?? signal([]);
@@ -317,6 +318,10 @@ export class BuilderState {
       // the attack of the enemy may have been changed in another tab
       this.build().monsterAttackFormula = this.monsterAttackFormula();
       syncBaseValues(this);
+      // the ability of an item taken out of the build is no longer a goal (the build changed in place: the options must
+      // see it before they are read)
+      this.tick.update((n) => n + 1);
+      updateGoal(this);
       readGoal(this);
     }
     this.tick.update((n) => n + 1);

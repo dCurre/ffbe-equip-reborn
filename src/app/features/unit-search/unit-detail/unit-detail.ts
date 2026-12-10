@@ -5,8 +5,10 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   model,
   output,
+  resource,
   signal,
   viewChild,
 } from '@angular/core';
@@ -23,15 +25,24 @@ import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
 import { highlightText } from '../../../shared/helpers/highlight';
 import { pictureId } from '../../../shared/helpers/unit-picture';
 import { ServerContext } from '../../../shared/services/server-context';
+import { StaticData } from '../../../shared/services/static-data';
 import { STRINGS } from '../../../strings/en';
 import { latestUpgrades } from '../latest-upgrades';
 import { askedValues, effectAmounts, matchedValues, valueId, whereFound } from '../matched-values';
 import { UnitContext } from '../unit-context';
 import { UnitLimitBurst } from '../unit-limit-burst/unit-limit-burst';
 import { showPlaceholder } from '../unit-picture-fallback';
-import { matchesEffect, Result, skillsToDisplay, SkillUnit, UnitSearchState } from '../unit-search-model';
+import {
+  matchesEffect,
+  Result,
+  skillsToDisplay,
+  SkillUnit,
+  unitAtForm,
+  unitForms,
+  UnitSearchState,
+} from '../unit-search-model';
 import { UnitSkill } from '../unit-skill/unit-skill';
-import type { OwnSkill, SkillEntry } from '../../../../core/skill-data';
+import type { LimitBurst, OwnSkill, SkillEntry } from '../../../../core/skill-data';
 import { ItemsById } from '../unit-skill-model';
 
 export type DetailTab = 'skills' | 'traits';
@@ -76,6 +87,7 @@ export class UnitDetail {
   protected readonly showPlaceholder = showPlaceholder;
   private readonly context = inject(UnitContext);
   private readonly serverContext = inject(ServerContext);
+  private readonly staticData = inject(StaticData);
   readonly result = input.required<Result>();
   readonly state = input.required<UnitSearchState>();
   readonly itemsById = input.required<ItemsById>();
@@ -89,12 +101,25 @@ export class UnitDetail {
     magics: STRINGS.unitResult.magics,
   };
 
-  protected readonly unit = computed(() => this.result().unit);
+  protected readonly forms = computed(() => unitForms(this.result().unit));
+  /** the rarity the unit is shown at: its max one until the user picks another */
+  protected readonly form = linkedSignal(() => this.result().unit.max_rarity);
+  /** the LB of a lower rarity is only in the Builder data: loaded once a lower rarity is picked */
+  private readonly formLbs = resource({
+    params: () => (this.form() === this.result().unit.max_rarity ? undefined : true),
+    loader: () => this.staticData.get<Record<string, Record<string, { lb?: LimitBurst }>>>('unitsWithPassives', true),
+  });
+  protected readonly unit = computed(() => {
+    const unit = unitAtForm(this.result().unit, this.form());
+    const lb = this.formLbs.hasValue() ? this.formLbs.value()[unit.id]?.[`${unit.max_rarity}_form`]?.lb : undefined;
+    return lb && unit !== this.result().unit ? { ...unit, lb } : unit;
+  });
+  protected readonly nvPlus = computed(() => !!this.result().searchData.nvPlus);
   // in the link itself, as the monsters of Events: it works in a new tab too
   protected readonly builderParams = computed(() => ({ ...this.serverContext.linkParams(), unit: this.unit().id }));
   protected readonly roles = computed(() => unitRoles(this.unit(), this.state().roles));
   protected readonly figure = computed(() => unitPicture(this.unit(), 'ills'));
-  protected readonly rarity = computed(() => (this.result().searchData.nvPlus ? 'NV+' : this.unit().max_rarity));
+  protected readonly rarity = computed(() => (this.nvPlus() && this.form() === 'NV' ? 'NV+' : this.form()));
   protected readonly values = computed(() => {
     const asked = askedValues(this.state());
     return matchedValues(this.result().searchData, this.state()).map((match) => ({

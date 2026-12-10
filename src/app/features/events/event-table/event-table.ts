@@ -2,6 +2,7 @@ import {
   afterRenderEffect,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -84,6 +85,7 @@ export class EventTable {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly openedRow = viewChild<ElementRef<HTMLElement>>('openedRow');
+  private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
 
   private readonly params = toSignal(this.route.queryParamMap);
   protected readonly query = this.linked('search');
@@ -96,18 +98,18 @@ export class EventTable {
   protected readonly allSeries = computed(() => distinct(this.events().map((event) => event.series)));
   /** the stages of the imported save, in the account of the user */
   protected readonly cleared = resource({
-    params: () => (this.userData.loggedIn() || undefined),
+    params: () => this.userData.loggedIn() || undefined,
     loader: async () => new Set(await this.userData.read<number[]>('clearedMissions', [])),
   });
   protected readonly completed = computed(() => (this.cleared.hasValue() ? this.cleared.value() : new Set<number>()));
   /** the bonus objectives completed in each stage, by their position */
   protected readonly challenges = resource({
-    params: () => (this.userData.loggedIn() || undefined),
+    params: () => this.userData.loggedIn() || undefined,
     loader: () => this.userData.read<Record<string, number[]>>('clearedChallenges', {}),
   });
   /** the best score of each stage that has one */
   protected readonly scores = resource({
-    params: () => (this.userData.loggedIn() || undefined),
+    params: () => this.userData.loggedIn() || undefined,
     loader: () => this.userData.read<Record<string, number>>('stageScores', {}),
   });
   /** the monsters (over 2 MB) are downloaded at the first search */
@@ -190,15 +192,30 @@ export class EventTable {
         replaceUrl: true,
       });
     });
+    // wide screens: the box ends at the bottom of the window (CSS), so it needs where it starts in the page; anything
+    // above it changing height (a banner loading, the filters wrapping) changes the height of the page too
+    const box = () => this.box().nativeElement;
+    const measure = new ResizeObserver(() =>
+      box().style.setProperty('--top', `${box().getBoundingClientRect().top + window.scrollY}px`),
+    );
+    measure.observe(document.body);
+    inject(DestroyRef).onDestroy(() => measure.disconnect());
     // a link to an event, or the one above closing, can leave the opened row out of sight
     afterRenderEffect(() => {
-      const row = this.openedRow()?.nativeElement.previousElementSibling;
+      const row = this.openedRow()?.nativeElement.previousElementSibling as HTMLElement | undefined;
       if (!row) return;
-      // the header stays at the top of the window and would cover the row; on a phone it can take two lines
+      // the header stays at the top of the list and would cover the row; on a phone it can take two lines
       const header = row.closest('table')?.tHead?.offsetHeight ?? 0;
-      const { top } = row.getBoundingClientRect();
-      if (top >= header && top <= window.innerHeight * 0.7) return;
-      (row as HTMLElement).style.scrollMarginTop = `${header}px`;
+      // the rows scroll in the box on a wide screen, in the window otherwise
+      const inside = box().scrollHeight > box().clientHeight;
+      const area = inside ? box().getBoundingClientRect() : { top: 0, height: window.innerHeight };
+      const top = row.getBoundingClientRect().top - area.top;
+      if (top >= header && top <= area.height * 0.7) return;
+      if (inside) {
+        box().scrollTop += top - header;
+        return;
+      }
+      row.style.scrollMarginTop = `${header}px`;
       row.scrollIntoView({ block: 'start' });
     });
   }
