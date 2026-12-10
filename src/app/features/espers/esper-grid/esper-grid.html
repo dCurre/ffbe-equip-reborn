@@ -32,7 +32,14 @@
                 [class]="cell.kinds"
                 [class.selected]="cell.selected"
                 [class.hover]="isHover(cell)"
+                [attr.role]="cell.isCenter ? null : 'button'"
+                [attr.tabindex]="cell.isCenter ? null : 0"
+                [attr.aria-pressed]="cell.isCenter ? null : cell.selected"
                 (click)="selectNode(cell)"
+                (keydown.enter)="selectNode(cell)"
+                (keydown.space)="$event.preventDefault(); selectNode(cell)"
+                (focus)="hoverNode(cell)"
+                (blur)="hoverNode(null)"
                 (mouseenter)="hoverNode(cell)"
                 (mouseleave)="hoverNode(null)"
               >
@@ -51,7 +58,15 @@
                     <span class="text">
                       {{ view.text }}
                       @if (view.wiki) {
-                        <a [href]="view.wiki" target="_blank" rel="noreferrer" (click)="$event.stopPropagation()">
+                        <a
+                          [href]="view.wiki"
+                          target="_blank"
+                          rel="noreferrer"
+                          [attr.aria-label]="t.wikiPage"
+                          (click)="$event.stopPropagation()"
+                          (keydown.enter)="$event.stopPropagation()"
+                          (keydown.space)="$event.stopPropagation()"
+                        >
                           <app-icon name="new-window" />
                         </a>
                       }

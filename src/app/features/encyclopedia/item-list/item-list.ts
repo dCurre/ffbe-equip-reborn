@@ -5,12 +5,13 @@ import { ItemUnits } from '../../../game/models/item-context.model';
 import { itemStats } from '../../../game/helpers/item-stats';
 import { sortedValue } from '../../../game/components/item-line/item-line';
 import { Icon } from '../../../shared/components/icon/icon';
+import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { STRINGS } from '../../../strings/en';
 
 /** The items found, one row each to pick: picture, name, type and rarity, how many are owned, the value of the stat asked. */
 @Component({
   selector: 'app-item-list',
-  imports: [Icon],
+  imports: [Icon, RarityStars],
   templateUrl: './item-list.html',
   styleUrls: ['../../../shared/styles/result-list.css', './item-list.css'],
 })

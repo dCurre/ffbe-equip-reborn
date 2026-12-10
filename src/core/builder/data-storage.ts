@@ -1,4 +1,5 @@
-import type { Formula, BaseValues } from './build-types.js';
+import type { ItemStats, Formula, BaseValues, BuildItem, ItemEntry, ItemEnchantments, UsedItems } from './build-types.js';
+import type { ItemInventory, OwnedUnits } from '../inventory-data.js';
 import type { UnitBuild } from './unit-build.js';
 import type { EnemyStats } from './enemy-stats.js';
 import { computeFarmableStmr, getItemEntry } from './item-entry.js';
@@ -26,11 +27,11 @@ import { prepareData } from './storage/prepare-data.js';
 
 /** What the builder page provides to the data storage. Functions, because these values change while the page lives. */
 export interface DataStorageContext {
-  currentBuild(): any;
-  ownedUnits(): any;
-  itemEnchantments(): any;
+  currentBuild(): UnitBuild | null;
+  ownedUnits(): OwnedUnits | null;
+  itemEnchantments(): ItemEnchantments | null;
   /** Every build of the page and the one being worked on: the items of the others are already used. */
-  allBuilds(): { builds: any[]; index: number } | null;
+  allBuilds(): { builds: UnitBuild[]; index: number } | null;
 }
 
 const defaultContext: DataStorageContext = {
@@ -42,45 +43,46 @@ const defaultContext: DataStorageContext = {
 
 export class DataStorage {
   context: DataStorageContext;
-  onlyUseOwnedItems: any;
-  onlyUseShopRecipeItems: any;
-  exludeEventEquipment: any;
+  onlyUseOwnedItems: boolean;
+  onlyUseShopRecipeItems: boolean;
+  exludeEventEquipment: boolean;
   /** only the equipment of the Global version */
-  excludeJapan: any;
-  excludeTMR5: any;
-  excludePremium: any;
-  excludeSTMR: any;
-  includeTrialRewards: any;
-  includeTMROfOwnedUnits: any;
-  includeTmrMoogles: any;
-  includeEasilyObtainableItems: any;
-  includeChocoboItems: any;
-  includeFarmableStmr: any;
-  alreadyUsedItems: any;
-  unstackablePinnedItems: any;
-  alreadyUsedEspers: any;
-  itemInventory: any;
-  availableTmr: any;
-  availableStmr: any;
-  defaultWeaponEnhancement: any;
-  defaultVisionCardLevel: any;
-  useElementConditionedMateria: any;
-  farmableStmrs: any;
-  data: any;
-  allItemVersions: any;
-  itemWithVariation: any;
-  itemsToExclude: any;
-  unitBuild: any;
-  desirableElements: any;
-  desiredEquipmentType: any;
-  dataByType: any;
-  dataWithCondition: any;
-  dualWieldSources: any;
-  equipSources: any;
-  weaponsByTypeAndHands: any;
-  skillIds: any;
-  addEntriesToResult: any;
-  itemsToInclude: any;
+  excludeJapan: boolean;
+  excludeTMR5: boolean;
+  excludePremium: boolean;
+  excludeSTMR: boolean;
+  includeTrialRewards: boolean;
+  includeTMROfOwnedUnits: boolean;
+  includeTmrMoogles: boolean;
+  includeEasilyObtainableItems: boolean;
+  includeChocoboItems: boolean;
+  includeFarmableStmr: boolean;
+  alreadyUsedItems: UsedItems;
+  unstackablePinnedItems: string[];
+  alreadyUsedEspers: (string | undefined)[];
+  itemInventory: ItemInventory | null;
+  availableTmr: BuildItem | null;
+  availableStmr: BuildItem | null;
+  defaultWeaponEnhancement: (string | number)[] | null;
+  defaultVisionCardLevel: number;
+  useElementConditionedMateria: boolean;
+  farmableStmrs: Record<string, ItemEntry>;
+  data!: BuildItem[];
+  allItemVersions!: Record<string, BuildItem[]>;
+  itemWithVariation!: Record<string, BuildItem[]>;
+  itemsToExclude!: string[];
+  unitBuild!: UnitBuild;
+  desirableElements!: string[];
+  /** the equipment the passives of the unit ask for: types, or lists of item ids */
+  desiredEquipmentType!: (string | string[])[];
+  dataByType!: Record<string, ItemEntry[]>;
+  dataWithCondition!: ItemEntry[];
+  /** the entries found while the items are prepared, then the best items of each type (`prepare-data`) */
+  dualWieldSources!: (ItemEntry | BuildItem)[];
+  equipSources!: BuildItem[];
+  weaponsByTypeAndHands!: Record<string, Record<number, number>>;
+  skillIds!: string[];
+  itemsToInclude?: string[];
 
   constructor(context: DataStorageContext = defaultContext) {
     this.context = context;
@@ -98,7 +100,7 @@ export class DataStorage {
     this.includeEasilyObtainableItems = false;
     this.includeChocoboItems = false;
     this.includeFarmableStmr = false;
-    this.alreadyUsedItems = {};
+    this.alreadyUsedItems = { enhancements: {} };
     this.unstackablePinnedItems = [];
     this.alreadyUsedEspers = [];
     this.itemInventory = null;
@@ -111,8 +113,9 @@ export class DataStorage {
   }
 
   /** The build being edited (builds[currentUnitIndex] on the page): read at every use, it changes. */
-  get currentBuild() {
-    return this.context.currentBuild();
+  get currentBuild(): UnitBuild {
+    // read only while a build is worked on
+    return this.context.currentBuild()!;
   }
 
   get ownedUnits() {
@@ -123,12 +126,12 @@ export class DataStorage {
     return this.context.itemEnchantments();
   }
 
-  setData(data: any[]) {
+  setData(data: BuildItem[]) {
     this.data = data ? data : [];
     this.prepareAllItemsVersion();
   }
 
-  setDefaultWeaponEnhancement(defaultWeaponEnhancement: any) {
+  setDefaultWeaponEnhancement(defaultWeaponEnhancement: (string | number)[] | null) {
     this.defaultWeaponEnhancement = defaultWeaponEnhancement;
   }
 
@@ -136,10 +139,10 @@ export class DataStorage {
     this.allItemVersions = {};
     this.itemWithVariation = {};
     this.farmableStmrs = computeFarmableStmr(this.data, this.ownedUnits, this.itemInventory);
-    var currentId: any = 0;
-    var currentItemVersions: any = [];
-    for (var index: any = 0, len = this.data.length; index < len; index++) {
-      var item: any = this.data[index];
+    var currentId: string | undefined;
+    var currentItemVersions: BuildItem[] = [];
+    for (var index = 0, len = this.data.length; index < len; index++) {
+      var item = this.data[index];
       item.meanDamageVariance = 1;
       if (item.damageVariance) {
         item.damageVariance.avg = (item.damageVariance.min + item.damageVariance.max) / 2;
@@ -150,18 +153,18 @@ export class DataStorage {
           currentItemVersions.length > 1 ||
           (currentItemVersions.length == 1 && currentItemVersions[0].equipedConditions)
         ) {
-          this.itemWithVariation[currentId] = currentItemVersions;
+          this.itemWithVariation[currentId!] = currentItemVersions;
         }
-        this.allItemVersions[currentId] = currentItemVersions;
+        this.allItemVersions[currentId!] = currentItemVersions;
         currentId = item.id;
         currentItemVersions = [];
       }
       currentItemVersions.push(item);
     }
     if (currentItemVersions.length > 1) {
-      this.itemWithVariation[currentId] = currentItemVersions;
+      this.itemWithVariation[currentId!] = currentItemVersions;
     }
-    this.allItemVersions[currentId] = currentItemVersions;
+    this.allItemVersions[currentId!] = currentItemVersions;
   }
 
   setItemsToExclude(itemsToExclude: string[]) {
@@ -172,14 +175,14 @@ export class DataStorage {
     this.unitBuild = unitBuild;
     this.desirableElements = [];
     this.desiredEquipmentType = [];
-    for (var index: any = 0, len = this.unitBuild.unit.skills.length; index < len; index++) {
-      var skill: any = this.unitBuild.unit.skills[index];
+    for (var index = 0, len = this.unitBuild.unit!.skills.length; index < len; index++) {
+      var skill = this.unitBuild.unit!.skills[index];
       if (skill.equipedConditions) {
-        for (var i: any = skill.equipedConditions.length; i--;) {
-          var condition: any = skill.equipedConditions[i];
-          if (elementList.includes(condition)) {
+        for (var i = skill.equipedConditions.length; i--;) {
+          var condition = skill.equipedConditions[i];
+          if (typeof condition === 'string' && elementList.includes(condition)) {
             if (!this.desirableElements.includes(condition)) {
-              this.desirableElements.push(skill.equipedConditions[0]);
+              this.desirableElements.push(skill.equipedConditions[0] as string);
             }
           } else if (!this.desiredEquipmentType.includes(condition)) {
             this.desiredEquipmentType.push(condition);
@@ -187,8 +190,8 @@ export class DataStorage {
         }
       }
     }
-    if (this.unitBuild._formula) {
-      this.addDesirableElementsFromFormula(this.unitBuild._formula);
+    if (this.unitBuild.formula) {
+      this.addDesirableElementsFromFormula(this.unitBuild.formula);
     }
     this.prepareAllItemsVersion();
   }
@@ -226,19 +229,19 @@ export class DataStorage {
                 return entry2.defenseValue - entry1.defenseValue;    
             }
         });
-        for (var index: any = 0, len = tree.equivalents.length; index < len; index++) {
+        for (var index = 0, len = tree.equivalents.length; index < len; index++) {
             if (keepEntry) {
                 result.push(tree.equivalents[index]);
             } else {
                 result.push(tree.equivalents[index].item);
             }
         }
-        for (var index: any = 0, len = tree.children.length; index < len; index++) {
+        for (var index = 0, len = tree.children.length; index < len; index++) {
             this.addEntriesToResult(tree.children[index], result, keptNumber, keepEntry);    
         }
     }*/
 
-  getItemEntry(item: any, availableNumber: any = null, owned = false) {
+  getItemEntry(item: BuildItem, availableNumber: number | null = null, owned = false) {
     let ownedNumber = 0;
     if (owned) {
       ownedNumber = this.getOwnedNumber(item).totalOwnedNumber;
@@ -254,10 +257,10 @@ export class DataStorage {
     };
   }
 
-  getDefenseValue(item: any) {
-    var hpBaseValue: any = this.unitBuild.baseValues.hp.total;
-    var defBaseValue: any = this.unitBuild.baseValues.def.total;
-    var sprBaseValue: any = this.unitBuild.baseValues.spr.total;
+  getDefenseValue(item: BuildItem) {
+    var hpBaseValue = this.unitBuild.baseValues.hp!.total!;
+    var defBaseValue = this.unitBuild.baseValues.def!.total!;
+    var sprBaseValue = this.unitBuild.baseValues.spr!.total!;
     return (
       this.getStatValueIfExists(item, 'hp', hpBaseValue) +
       this.getStatValueIfExists(item, 'def', defBaseValue) +
@@ -265,25 +268,25 @@ export class DataStorage {
     );
   }
 
-  getMpValue(item: any) {
-    return this.getStatValueIfExists(item, 'mp', this.unitBuild.baseValues.mp.total);
+  getMpValue(item: BuildItem) {
+    return this.getStatValueIfExists(item, 'mp', this.unitBuild.baseValues.mp!.total!);
   }
 
-  getStatValueIfExists(item: any, stat: string, baseStat: number) {
-    var result: any = 0;
-    if (item[stat]) result += item[stat];
-    if (item[percentValues[stat]]) result += (item[percentValues[stat]] * baseStat) / 100;
+  getStatValueIfExists(item: BuildItem, stat: string, baseStat: number) {
+    var result = 0;
+    if ((item as ItemStats)[stat]) result += (item as ItemStats)[stat]!;
+    if ((item as ItemStats)[percentValues[stat]]) result += ((item as ItemStats)[percentValues[stat]]! * baseStat) / 100;
     return result;
   }
 
   prepareItem(
-    item: any,
+    item: BuildItem,
     baseValues: BaseValues,
     enemyStats: EnemyStats,
     elementBuffs: Record<string, number>,
     availableNumber: number,
     ownedAvailableNumber: number,
-    adventurersAvailable: Record<string, any>,
+    adventurersAvailable: Record<string, BuildItem>,
     alreadyAddedIds: string[],
     equipable: string[],
     pinnedItemIds: string[],
@@ -305,27 +308,27 @@ export class DataStorage {
     );
   }
 
-  addToWeaponsByTypeAndHands(item: any) {
+  addToWeaponsByTypeAndHands(item: BuildItem) {
     return addToWeaponsByTypeAndHands(this, item);
   }
 
-  itemCanBeOfUseForGoal(item: any, enemyStats: EnemyStats, elementBuffs = {}) {
+  itemCanBeOfUseForGoal(item: BuildItem, enemyStats: EnemyStats, elementBuffs = {}) {
     return itemCanBeOfUseForGoal(this, item, enemyStats, elementBuffs);
   }
 
-  itemWithUnstackableSkillOnlyUsefulInOne(item: any, enemyStats: EnemyStats, elementBuffs: Record<string, number>) {
+  itemWithUnstackableSkillOnlyUsefulInOne(item: BuildItem, enemyStats: EnemyStats, elementBuffs: Record<string, number>) {
     return itemWithUnstackableSkillOnlyUsefulInOne(this, item, enemyStats, elementBuffs);
   }
 
-  removeStat(item: any, stat: string, value: any) {
+  removeStat(item: BuildItem, stat: string, value: unknown) {
     return removeStat(this, item, stat, value);
   }
 
-  getAvailableNumbers(item: any) {
+  getAvailableNumbers(item: BuildItem) {
     return getAvailableNumbers(this, item);
   }
 
-  getOwnedNumber(item: any) {
+  getOwnedNumber(item: BuildItem) {
     return getOwnedNumber(this, item);
   }
 

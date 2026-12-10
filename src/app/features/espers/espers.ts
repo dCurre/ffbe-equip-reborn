@@ -1,17 +1,18 @@
 import { Component, computed, effect, HostListener, inject, signal, untracked, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ShareLinkState } from '../../shared/state/share-link-state';
 import { ActivatedRoute, Router } from '@angular/router';
 import { baseStats } from '../../../core/constants/base-lists';
 import { PageContent } from '../../layout/page-content/page-content';
 import { showLoadError, showSaveError } from '../../shared/helpers/drive-errors';
+import { fields } from '../../shared/helpers/unknown-values';
 import { PageChrome } from '../../shared/services/page-chrome';
-import { ServerContext } from '../../shared/services/server-context';
 import { StaticData } from '../../shared/services/static-data';
 import { Toast } from '../../shared/services/toast';
 import { UserData } from '../../shared/services/user-data';
 import { Button } from '../../shared/components/button/button';
 import { Icon } from '../../shared/components/icon/icon';
+import { Alert } from '../../shared/components/alert/alert';
 import { BusyOverlay } from '../../shared/components/busy-overlay/busy-overlay';
 import { LoadStatus } from '../../shared/components/load-status/load-status';
 import { ShareLinkModal } from '../../shared/components/share-link-modal/share-link-modal';
@@ -25,6 +26,7 @@ import {
   EsperInfo,
   LEVEL_RANGE,
   clampLevel,
+  linkedEsper,
   newEsper,
   OwnedEsper,
   Stat,
@@ -54,6 +56,7 @@ const STATS = baseStats as Stat[];
     PageContent,
     Button,
     Icon,
+    Alert,
     LoadStatus,
     BusyOverlay,
     ShareLinkModal,
@@ -68,7 +71,6 @@ export class Espers {
   private readonly params = toSignal(this.route.queryParamMap);
   private readonly staticData = inject(StaticData);
   private readonly userData = inject(UserData);
-  private readonly serverContext = inject(ServerContext);
   private readonly toast = inject(Toast);
   private readonly chrome = inject(PageChrome);
 
@@ -144,6 +146,10 @@ export class Espers {
 
   constructor() {
     this.start();
+    // a link pasted while the page is open (only the # changes): it opens as at start
+    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
+      if (this.ready() && fragment) void this.reopen();
+    });
     // also when the browser goes back or forward: the new tab starts from the top, out of the full screen board
     effect(() => {
       this.tab();
@@ -167,6 +173,13 @@ export class Espers {
   }
 
   // --- Loading ---
+
+  private async reopen(): Promise<void> {
+    // the edits waiting to be saved go first: the save would otherwise write the Espers of the link to the account
+    if (this.saveNeeded) await this.save();
+    this.ready.set(false);
+    await this.start();
+  }
 
   private async start(): Promise<void> {
     const snapshot = this.route.snapshot;
@@ -216,27 +229,30 @@ export class Espers {
 
   /** `#Name|rarity|level|board`, `#<base64 of the owned Espers>` (older links) or `#Name` (a new Esper). */
   private loadLink(fragment: string): Record<string, OwnedEsper> {
-    let owned: Record<string, OwnedEsper> | null = null;
+    let owned: Record<string, unknown> | null = null;
     if (decodeURI(fragment).includes('|')) {
       const esper = decodeEsperLink(fragment, this.espers());
       if (esper) owned = { [esper.name]: esper };
     } else {
       try {
-        owned = JSON.parse(atob(fragment)) as Record<string, OwnedEsper>;
+        owned = fields(JSON.parse(atob(fragment)));
       } catch {
         const info = this.espers().find((e) => e.id.toUpperCase() === fragment.replace('_', ' ').toUpperCase());
         if (info) owned = { [info.name]: newEsper(info, info.maxLevel, this.boards[info.name]) };
       }
     }
     if (!owned) return {};
-    for (const esper of Object.values(owned)) {
+    const valid: Record<string, OwnedEsper> = {};
+    for (const [key, value] of Object.entries(owned)) {
+      const esper = linkedEsper(value, this.boards);
+      if (!esper) continue;
       const board = this.boards[esper.name];
-      if (!board) continue;
       esper.resist = structuredClone(board.resist[esper.rarity]);
       applySelectedNodes(board, esper);
       updateStats(board, esper);
+      valid[key] = esper;
     }
-    return owned;
+    return valid;
   }
 
   // --- Actions ---
@@ -288,7 +304,7 @@ export class Espers {
   protected openShare(): void {
     const data = encodeEsperLink(this.current());
     const url = new URL('espers', document.baseURI);
-    url.search = `?server=${this.serverContext.server()}&o`;
+    url.search = '?o';
     this.share.show(`${url.href}#${data}`);
   }
 

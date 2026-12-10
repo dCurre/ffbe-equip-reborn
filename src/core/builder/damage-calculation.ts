@@ -1,6 +1,7 @@
 import type { Slot, Formula, BaseValues, GoalVariance, DamageContext } from './build-types.js';
 import type { UnitBuild } from './unit-build.js';
 import { EnemyStats } from './enemy-stats.js';
+import { withoutPlaceholders } from './item-values.js';
 import { operatorsInFormula } from './damage/damage-data.js';
 import { getDamageMultiplier } from './damage/damage-helpers.js';
 import { calculateDamage } from './damage/damage-attack.js';
@@ -29,13 +30,13 @@ export function calculateBuildValueWithFormula(
   ignoreConditions = false,
 ) {
   // save initial bufs
-  var atkBuff: any = unitBuild.baseValues.atk!.buff;
-  var defBuff: any = unitBuild.baseValues.def!.buff;
-  var magBuff: any = unitBuild.baseValues.mag!.buff;
-  var sprBuff: any = unitBuild.baseValues.spr!.buff;
-  var lbDamageBuff: any = unitBuild.baseValues.lbDamage;
-  var result: any = innerCalculateBuildValueWithFormula(
-    itemAndPassives,
+  var atkBuff = unitBuild.baseValues.atk!.buff;
+  var defBuff = unitBuild.baseValues.def!.buff;
+  var magBuff = unitBuild.baseValues.mag!.buff;
+  var sprBuff = unitBuild.baseValues.spr!.buff;
+  var lbDamageBuff = unitBuild.baseValues.lbDamage;
+  var result = innerCalculateBuildValueWithFormula(
+    withoutPlaceholders(itemAndPassives, 2),
     unitBuild,
     EnemyStats.copy(enemyStats),
     formula,
@@ -60,8 +61,8 @@ export function enhancementKeys(formula: Formula): string[] {
   if (!keys) {
     const found = new Set(['allPhysicalAttacks', 'allMagicalAttacks', 'jumpDamage']);
     // the whole tree: a skill can hold another one (`cooldownSkill`), and the multicast skills are in `skills`
-    const visit = (node: any) => {
-      if (node.type === 'skill' && node.id != null) found.add(String(node.id));
+    const visit = (node: object) => {
+      if ('type' in node && node.type === 'skill' && 'id' in node && node.id != null) found.add(String(node.id));
       for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value);
     };
     visit(formula);
@@ -134,7 +135,7 @@ export function innerCalculateBuildValueWithFormula(
       switchWeapons: false,
     };
     for (var i = 0, len = formula.skills!.length; i < len; i++) {
-      var skillValue: any = innerCalculateBuildValueWithFormula(
+      var skillValue = innerCalculateBuildValueWithFormula(
         itemAndPassives,
         unitBuild,
         enemyStats,
@@ -154,7 +155,7 @@ export function innerCalculateBuildValueWithFormula(
   } else if (formula.type == 'skill') {
     context.currentSkill = formula.id;
     context.isLb = !!formula.lb;
-    var result: any = innerCalculateBuildValueWithFormula(
+    var result = innerCalculateBuildValueWithFormula(
       itemAndPassives,
       unitBuild,
       enemyStats,
@@ -171,7 +172,7 @@ export function innerCalculateBuildValueWithFormula(
     ) {
       context.treatingLeftHandAttacks = true;
       for (var i = 0, len = context.remainingLeftHandAttacks.length; i < len; i++) {
-        var leftHandAttackResult: any = innerCalculateBuildValueWithFormula(
+        var leftHandAttackResult = innerCalculateBuildValueWithFormula(
           itemAndPassives,
           unitBuild,
           enemyStats,
@@ -202,6 +203,7 @@ export function innerCalculateBuildValueWithFormula(
   } else if (formula.type == 'chainMultiplier') {
     return calculateChainMultiplier(itemAndPassives, unitBuild, formula);
   } else if (operatorsInFormula.includes(formula.type)) {
+    // a part of a formula gives a value, a number or a boolean (a condition): the results stay untyped
     var result1: any = innerCalculateBuildValueWithFormula(
       itemAndPassives,
       unitBuild,
@@ -303,7 +305,7 @@ export function innerCalculateBuildValueWithFormula(
     return calculateElementCondition(itemAndPassives, formula);
   } else if (formula.type == 'condition') {
     if (!ignoreConditions) {
-      var value: any = innerCalculateBuildValueWithFormula(
+      var value = innerCalculateBuildValueWithFormula(
         itemAndPassives,
         unitBuild,
         enemyStats,

@@ -1,5 +1,9 @@
 <header>
   <div class="top-buttons">
+    <a app-button class="support" [href]="koFiUrl" target="_blank" rel="noreferrer" [attr.aria-label]="t.support">
+      <!-- decorative: the link has its own label -->
+      <app-icon name="kofi" height="16" title="" /> <span class="support-label">{{ t.support }}</span>
+    </a>
     <select [attr.aria-label]="t.theme" (change)="chooseTheme($event)">
       @for (option of themes; track option.name) {
         <option [value]="option.name" [selected]="option.name === theme.current()">{{ option.label }}</option>

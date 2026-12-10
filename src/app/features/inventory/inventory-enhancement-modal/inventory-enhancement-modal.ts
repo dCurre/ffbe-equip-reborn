@@ -5,8 +5,7 @@ import { Button } from '../../../shared/components/button/button';
 import { Modal } from '../../../shared/components/modal/modal';
 import type { Item } from '../../../game/helpers/item';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the enchantments of the game are open */
+import type { Enchantments } from '../inventory-model';
 
 /** The enhancements of one owned item: the dialog lists the possible ones and the page applies the choice. */
 @Component({
@@ -18,7 +17,7 @@ import { STRINGS } from '../../../strings/en';
 export class InventoryEnhancementModal {
   protected readonly t = STRINGS.inventoryEnhancementModal;
   readonly line = input.required<{ item: Item; enhancements: (string | number)[] } | null>();
-  readonly enchantments = input.required<any>();
+  readonly enchantments = input.required<Enchantments>();
   readonly open = model(false);
   readonly toggled = output<string | number>();
   readonly cleared = output<void>();

@@ -4,3 +4,6 @@
   <button app-button type="button" (click)="undo.emit()">{{ t.undoAddAll }}</button>
 }
 <button app-button type="button" class="danger" (click)="removeAll.emit()">{{ removeLabel() }}</button>
+@if (canUndoRemove()) {
+  <button app-button type="button" (click)="undoRemove.emit()">{{ t.undoRemoveAll }}</button>
+}

@@ -4,10 +4,10 @@ import type { DataStorage } from '../data-storage.js';
 import { elementList } from '../../constants/base-lists.js';
 
 export function addDesirableElementsFromFormula(storage: DataStorage, formula: Formula) {
-  if (storage.currentBuild.formula.type === 'condition' && storage.currentBuild.formula.elements) {
-    for (var i: any = storage.currentBuild.formula.elements.length; i--;) {
-      if (!storage.desirableElements.includes(storage.currentBuild.formula.elements[i])) {
-        storage.desirableElements.push(storage.currentBuild.formula.elements[i]);
+  if (storage.currentBuild.formula!.type === 'condition' && storage.currentBuild.formula!.elements) {
+    for (var i = storage.currentBuild.formula!.elements.length; i--;) {
+      if (!storage.desirableElements.includes(storage.currentBuild.formula!.elements[i])) {
+        storage.desirableElements.push(storage.currentBuild.formula!.elements[i]);
       }
     }
   }
@@ -16,17 +16,17 @@ export function addDesirableElementsFromFormula(storage: DataStorage, formula: F
 
 export function addDesirableElementsFromImperilInFormula(storage: DataStorage, formula: Formula) {
   if (formula.type === 'multicast') {
-    for (var i: any = formula.skills!.length; i--;) {
+    for (var i = formula.skills!.length; i--;) {
       storage.addDesirableElementsFromImperilInFormula(formula.skills![i]);
     }
   } else if (formula.type === 'skill') {
     storage.addDesirableElementsFromImperilInFormula(formula.value);
   } else if (formula.type === 'imperil') {
-    var elements: any = Object.keys(formula.value);
+    var elements = Object.keys(formula.value);
     if (elements.length === 8) {
       // Full imperil, ignore it
     } else {
-      for (var i: any = elements.length; i--;) {
+      for (var i = elements.length; i--;) {
         if (!storage.desirableElements.includes(elements[i])) {
           storage.desirableElements.push(elements[i]);
         }
@@ -58,8 +58,8 @@ export function addDesirableElementsFromImperilInFormula(storage: DataStorage, f
 export function addDesirableElementsFromItems(storage: DataStorage, enemyStats: EnemyStats) {
   storage.data.forEach((i: BuildItem) => {
     if (i.equipedConditions && storage.itemCanBeOfUseForGoal(i, enemyStats)) {
-      i.equipedConditions.forEach((c: any) => {
-        if (elementList.includes(c) && !storage.desirableElements.includes(c)) {
+      i.equipedConditions.forEach((c) => {
+        if (typeof c === 'string' && elementList.includes(c) && !storage.desirableElements.includes(c)) {
           storage.desirableElements.push(c);
         }
       });

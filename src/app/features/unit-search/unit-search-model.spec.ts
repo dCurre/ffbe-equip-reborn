@@ -225,4 +225,14 @@ describe('unit search', () => {
     expect(stateFromHash(stateToHash(state)).searchText).toBe('たまねぎ剣士');
     expect(stateFromHash(window.btoa(JSON.stringify({ searchText: 'Pokémon' }))).searchText).toBe('Pokémon');
   });
+
+  it('leaves out the values of another kind of a link edited by hand', () => {
+    const link = { baseRarity: '5', maxRarity: [7, 'NV', null], roles: ['physicalTank', 1], elements: { values: 'fire', threshold: 'x' }, skillFilter: 3 };
+    const state = stateFromHash(window.btoa(JSON.stringify(link)));
+    expect(state.baseRarity).toEqual([]);
+    expect(state.maxRarity).toEqual(['7', 'NV']);
+    expect(state.roles).toEqual(['physicalTank']);
+    expect(state.criteria.elements).toEqual(defaultState().criteria.elements);
+    expect(state.skillFilter).toEqual(defaultState().skillFilter);
+  });
 });

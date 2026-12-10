@@ -18,7 +18,6 @@ import { Inventory, OwnedUnits } from '../../shared/services/inventory';
 import { collectionCsv, collectionText, LinkedUnit, sharedCollection } from './unit-export';
 import { LinkStore } from '../../shared/services/link-store';
 import { PageChrome } from '../../shared/services/page-chrome';
-import { ServerContext } from '../../shared/services/server-context';
 import { highlightText } from '../../shared/helpers/highlight';
 import { searchTokens } from '../../game/helpers/item';
 import type { ReleasedUnit } from '../../game/models/unit.model';
@@ -120,7 +119,6 @@ export class Units {
   private readonly route = inject(ActivatedRoute);
   private readonly staticData = inject(StaticData);
   private readonly inventory = inject(Inventory);
-  private readonly serverContext = inject(ServerContext);
   private readonly linkStore = inject(LinkStore);
   private readonly toast = inject(Toast);
   private readonly chrome = inject(PageChrome);
@@ -158,7 +156,6 @@ export class Units {
   private readonly searchBox = viewChild(SearchBox);
   private readonly results = viewChild<ElementRef<HTMLElement>>('results');
 
-  protected readonly server = this.serverContext.server;
   protected readonly status = this.inventory.status;
   protected readonly ready = computed(
     () => this.gameDataReady() && (this.readOnly() ? this.linkLoaded() : this.status() !== 'loading'),
@@ -254,6 +251,8 @@ export class Units {
   protected readonly removeAllOpen = signal(false);
   private readonly addedWithAddAll = signal<readonly GameUnit[]>([]);
   protected readonly undoAvailable = computed(() => this.addedWithAddAll().length > 0);
+  /** the collection as it was before "Remove all", until the page is left or the removal is undone */
+  protected readonly removedUnits = signal<OwnedUnits | null>(null);
 
   constructor() {
     showMoreOnScroll(this.end, this.limit, () => this.shown(), PAGE_SIZE, '600px');
@@ -439,7 +438,7 @@ export class Units {
   protected farmedStmr(source: StmrSource): void {
     const unit = this.stmrUnit()!;
     const item = this.trust().stmr[unit.id];
-    useStmrSource(this.inventory.units()[unit.id], source);
+    useStmrSource(this.inventory.units()[unit.id], unit, source);
     this.inventory.items()[item.id] = this.inventory.count(item.id) + 1;
     this.stmrOpen.set(false);
     this.changed();
@@ -481,11 +480,21 @@ export class Units {
 
   protected removeAllUnits(): void {
     const units = this.inventory.units();
+    this.removedUnits.set(structuredClone(units));
     for (const id of Object.keys(units)) delete units[id];
     this.addedWithAddAll.set([]);
     this.removeAllOpen.set(false);
     this.inventory.changed('units');
     this.toast.show(STRINGS.units.collectionEmptied);
+  }
+
+  protected undoRemoveAll(): void {
+    const units = this.inventory.units();
+    // a unit added since the removal keeps its new state
+    for (const [id, unit] of Object.entries(this.removedUnits() ?? {})) units[id] ??= unit;
+    this.removedUnits.set(null);
+    this.inventory.changed('units');
+    this.toast.show(STRINGS.units.collectionRestored);
   }
 
   // --- Exports ---
@@ -510,7 +519,7 @@ export class Units {
     try {
       const id = await this.linkStore.save(snapshot);
       const url = new URL('units', document.baseURI);
-      url.search = `?server=${this.server()}&o`;
+      url.search = '?o';
       this.share.show(`${url.href}#${id}`);
     } catch {
       this.toast.show(STRINGS.units.errorWhileCreatingThe, 'error');

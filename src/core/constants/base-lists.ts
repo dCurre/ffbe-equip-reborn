@@ -1,4 +1,8 @@
-export const baseStats = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
+/** The six stats of a unit. */
+export type BaseStat = 'hp' | 'mp' | 'atk' | 'def' | 'mag' | 'spr';
+export const baseStats: BaseStat[] = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
+/** Whether the name is one of the six stats of a unit. */
+export const isBaseStat = (stat: string): stat is BaseStat => (baseStats as string[]).includes(stat);
 export const elementList = ['fire', 'ice', 'lightning', 'water', 'wind', 'earth', 'light', 'dark'];
 export const ailmentList = [
   'poison',

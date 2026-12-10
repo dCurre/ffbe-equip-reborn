@@ -125,7 +125,7 @@ const SORT_KEY = 'eventsSort';
 /** The order the user chose last, else the oldest first. */
 export function savedSort(): EventSort {
   try {
-    const saved = JSON.parse(localStorage.getItem(SORT_KEY) ?? 'null');
+    const saved = JSON.parse(localStorage.getItem(SORT_KEY) ?? 'null') as { by?: unknown; descending?: unknown } | null;
     if (saved?.by === 'name' || saved?.by === 'date') return { by: saved.by, descending: saved.descending === true };
   } catch {
     // blocked storage, or a value that cannot be read: the default order

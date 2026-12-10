@@ -11,11 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ailmentList, elementList, killerList, racialMitigationList } from '../../../core/constants/base-lists';
 import { series } from '../../../core/constants/series';
 import { roleList } from '../../../core/constants/unit-restrictions';
 import { iconInfo } from '../../shared/components/icon/icon-map';
-import { typeList, typeListLiterals, weaponList } from '../../../core/constants/item-types';
+import { typeList, weaponList } from '../../../core/constants/item-types';
 import { Item, searchTokens } from '../../game/helpers/item';
 import { cardsAsItems, VisionCard } from '../../game/helpers/vision-cards';
 import { PageContent } from '../../layout/page-content/page-content';
@@ -69,7 +70,7 @@ import { Folds } from '../../shared/helpers/folds';
 import { SplitView } from '../../shared/components/split-view/split-view';
 import { STRINGS } from '../../strings/en';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 5;
 /** The columns the list has room for: the detail shows every value. */
 const COLUMNS = 3;
 const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -298,7 +299,7 @@ const PANELS: PanelConfig[] = [
     key: 'weaponImperils',
     group: 'debuffs',
     title: STRINGS.unitSearch.weaponImperils,
-    chip: (v) => (typeListLiterals as Record<string, string>)[v] ?? ucFirst(v),
+    chip: (v) => (STRINGS.itemTypeNames as Record<string, string>)[v] ?? ucFirst(v),
     iconType: 'equipment',
     choices: weaponList.map((value) => ({ value, tooltip: STRINGS.unitSearch.imperilOf(ucFirst(value)) })),
     skillTypes: ACTIVES,
@@ -360,7 +361,7 @@ export class UnitSearch {
   protected readonly rarityPairs = computed(() => rarityPairs(this.searchUnits(), this.released()));
   protected readonly typeChoices: Choice[] = typeList
     .slice(0, typeList.length - 2)
-    .map((value) => ({ value, tooltip: (typeListLiterals as Record<string, string>)[value] }));
+    .map((value) => ({ value, tooltip: (STRINGS.itemTypeNames as Record<string, string>)[value] }));
   protected readonly seriesChoices: Choice[] = Object.entries(series).map(([label, ids]) => ({
     value: String(ids),
     label,
@@ -402,7 +403,9 @@ export class UnitSearch {
       list.push({
         key: 'chain',
         group: 'unit',
-        label: STRINGS.unitSearch.chainChip(skillFilter.chainFamily + cast),
+        label: STRINGS.unitSearch.chainChip(
+          (skillFilter.chainFamily === 'chainTag' ? STRINGS.unitSearch.chainByItselfChip : skillFilter.chainFamily) + cast,
+        ),
       });
     }
     for (const panel of PANELS) {
@@ -463,6 +466,12 @@ export class UnitSearch {
   private readonly split = viewChild(SplitView);
 
   constructor() {
+    // a link pasted while the page is open (only the # changes): its filters replace the ones on screen
+    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
+      if (!this.ready() || !fragment) return;
+      this.state.set(stateFromHash(fragment));
+      this.searchBox()?.show(this.state().searchText);
+    });
     // the filters in the URL, so a search can be shared
     afterRenderEffect(() => {
       const state = this.state();

@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
-
 function setup() {
   const current = new UnitBuild();
   const other = new UnitBuild();
@@ -14,7 +12,7 @@ function setup() {
     itemEnchantments: () => null,
     allBuilds: () => ({ builds: [current, other], index: 0 }),
   });
-  return { current, storage: storage as any };
+  return { current, storage };
 }
 
 describe('the items the other builds use', () => {

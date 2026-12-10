@@ -14,15 +14,19 @@
   </div>
   <div class="line sub">
     <label class="nv-only">
-      <input type="checkbox" [checked]="s.onlyNvUnits()" (change)="s.onlyNvUnits.set($any($event.target).checked)" />
+      <input type="checkbox" [checked]="s.onlyNvUnits()" (change)="setFilter('onlyNvUnits', $any($event.target).checked)" />
       {{ t.onlyNvUnits }}
+    </label>
+    <label class="nv-only">
+      <input type="checkbox" [checked]="s.onlyNvPlusUnits()" (change)="setFilter('onlyNvPlusUnits', $any($event.target).checked)" />
+      {{ t.onlyNvPlusUnits }}
     </label>
     @if (s.hasOwnedUnits()) {
       <label class="nv-only">
         <input
           type="checkbox"
           [checked]="s.onlyOwnedUnits()"
-          (change)="s.onlyOwnedUnits.set($any($event.target).checked)"
+          (change)="setFilter('onlyOwnedUnits', $any($event.target).checked)"
         />
         {{ t.onlyOwnedUnits }}
       </label>
@@ -40,7 +44,7 @@
         @if (unit.max_rarity === 'NV') {
           <app-icon [name]="unit.nvPlus ? 'crystal-NVPlus' : 'nv'" height="1em" />
         } @else {
-          {{ stars(unit.max_rarity) }}
+          <app-rarity-stars [rarity]="unit.max_rarity" />
         }
       </span>
       <span class="name">{{ unit.name }}</span>

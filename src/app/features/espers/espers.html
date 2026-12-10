@@ -12,7 +12,9 @@
         <app-esper-tabs [espers]="espers()" [owned]="owned()" [tab]="tab()" (selected)="showTab($event)" />
       }
 
-      @if (tab() === 'ALL') {
+      @if (linkMode() && ownedCount() === 0) {
+        <app-alert><app-icon name="info" /> {{ t.linkWithoutEsper }}</app-alert>
+      } @else if (tab() === 'ALL') {
         <app-esper-table
           [rows]="rows()"
           [columns]="columns"

@@ -1,4 +1,4 @@
-import type { BuildItem, BaseValues } from '../build-types.js';
+import type { ItemStats, BuildItem, BaseValues } from '../build-types.js';
 import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
 import { includeAll, matches } from '../../array-utils.js';
@@ -17,13 +17,13 @@ export function prepareItem(
   elementBuffs: Record<string, number>,
   availableNumber: number,
   ownedAvailableNumber: number,
-  adventurersAvailable: Record<string, any>,
+  adventurersAvailable: Record<string, BuildItem>,
   alreadyAddedIds: string[],
   equipable: string[],
   pinnedItemIds: string[],
   tmrAbilityEnhancedItem = false,
 ) {
-  var added: any = false;
+  var added = false;
   if (
     storage.defaultWeaponEnhancement &&
     storage.defaultWeaponEnhancement.length > 0 &&
@@ -32,11 +32,11 @@ export function prepareItem(
   ) {
     item = applyEnhancements(item, storage.defaultWeaponEnhancement, storage.itemEnchantments);
   }
-  for (var index: any = 0, len = baseStats.length; index < len; index++) {
-    item['total_' + baseStats[index]] = storage.getStatValueIfExists(
+  for (var index = 0, len = baseStats.length; index < len; index++) {
+    (item as ItemStats)['total_' + baseStats[index]] = storage.getStatValueIfExists(
       item,
       baseStats[index],
-      baseValues[baseStats[index]].total,
+      baseValues[baseStats[index]]!.total!,
     );
   }
   if (item.element && !includeAll(storage.unitBuild.innateElements, item.element)) {
@@ -45,7 +45,7 @@ export function prepareItem(
   } else {
     item.elementType = 'neutral';
   }
-  if (availableNumber > 0 && isApplicable(item, storage.unitBuild.unit)) {
+  if (availableNumber > 0 && isApplicable(item, storage.unitBuild.unit!)) {
     if (
       (item.special && item.special.includes('dualWield')) ||
       (item.partialDualWield && matches(equipable, item.partialDualWield))
@@ -53,11 +53,8 @@ export function prepareItem(
       storage.dualWieldSources.push(storage.getItemEntry(item, 1, ownedAvailableNumber > 0));
     }
     if (item.allowUseOf) {
-      let allowUseOf: any = item.allowUseOf;
-      if (!Array.isArray(item.allowUseOf)) {
-        allowUseOf = [allowUseOf];
-      }
-      if (allowUseOf.filter((a: string) => !equipable.includes(a)).length > 0) {
+      const allowUseOf = Array.isArray(item.allowUseOf) ? item.allowUseOf : [item.allowUseOf];
+      if (allowUseOf.filter((a) => !equipable.includes(a)).length > 0) {
         storage.equipSources.push(item);
       }
     }
@@ -116,7 +113,7 @@ export function addToWeaponsByTypeAndHands(storage: DataStorage, item: BuildItem
     if (!storage.weaponsByTypeAndHands[item.type!]) {
       storage.weaponsByTypeAndHands[item.type!] = {};
     }
-    var handNumber: any = 1;
+    var handNumber = 1;
     if (item.special && item.special.includes('twoHanded')) {
       handNumber = 2;
     }

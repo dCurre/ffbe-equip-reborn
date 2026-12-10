@@ -1,6 +1,7 @@
 import { combineTwoItems } from '../../../core/builder/item-combination';
 import { weaponList } from '../../../core/constants/item-types';
-import { ExclusiveBonus, Item } from './item';
+import { ExclusiveBonus, fieldsOf, Item } from './item';
+import type { BuildItem } from '../../../core/builder/build-types';
 import { itemEffects } from './item-effects';
 import { itemStats } from './item-stats';
 
@@ -11,7 +12,7 @@ export interface VisionCard extends Item {
 
 /** The card instance at a level: the base values with the values of that level (`level` is 1-based). */
 export function cardInstance(card: VisionCard, level: number): Item {
-  const instance = combineTwoItems(card, card.levels[level - 1]) as Item;
+  const instance = combineTwoItems(card, card.levels[level - 1] as BuildItem) as Item;
   instance.level = level;
   return instance;
 }
@@ -35,11 +36,13 @@ function combinations(
   const had = (item['equipedConditions'] as string[] | undefined) ?? [];
   const wants = (conditional['equipedConditions'] as string[] | undefined) ?? [];
   const types = [...new Set([...had, ...wants])];
-  // a list of weapons only reads "one of them" (`areConditionOK`): two weapon bonuses together would need both
-  // shortcut: no sum for a unit dual wielding both types (Happy Anniversary!: sword + gun), add it if asked
-  if (had.length && wants.length && types.length > had.length && types.every((type) => weaponList.includes(type))) return;
-  const combined = combineTwoItems(item, conditional) as Item;
+  // a list of weapons reads "one of them" (`areConditionOK`): two weapon bonuses together are marked `equipedAll`, both needed
+  // (a unit has two hands: three weapons can never all be equipped)
+  const bothWeapons = had.length && wants.length && types.length > had.length && types.every((type) => weaponList.includes(type));
+  if (bothWeapons && types.length > 2) return;
+  const combined = combineTwoItems(item, conditional as BuildItem) as Item;
   if (types.length) combined['equipedConditions'] = types;
+  if (bothWeapons) combined['equipedAll'] = true;
   for (const field of [
     'exclusiveUnits',
     'exclusiveSex',
@@ -48,7 +51,7 @@ function combinations(
     'chainMastery',
     'singleWielding',
   ]) {
-    if (conditional[field]) combined[field] = conditional[field];
+    if (conditional[field]) fieldsOf(combined)[field] = conditional[field];
   }
   // both bonuses only for the units of both lists
   const units = item['exclusiveUnits'] as string[] | undefined;

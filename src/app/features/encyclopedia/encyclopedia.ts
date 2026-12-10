@@ -12,13 +12,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { ailmentList, baseStats, elementList, killerList } from '../../../core/constants/base-lists';
+import { ailmentList, baseStats, isBaseStat, elementList, killerList } from '../../../core/constants/base-lists';
 import {
   shieldList,
   bodyList,
   headList,
   typeList,
-  typeListLiterals,
   weaponList,
 } from '../../../core/constants/item-types';
 import {
@@ -58,6 +57,7 @@ import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
 import { SearchBar } from '../../shared/components/search-bar/search-bar';
 import { runLoad } from '../../shared/helpers/load';
 import { Folds } from '../../shared/helpers/folds';
+import { fields, finite, text, texts } from '../../shared/helpers/unknown-values';
 import { STRINGS } from '../../strings/en';
 
 /** The filters as they are saved in the `#...` of the URL (base64 of this object; the old site wrote the same). */
@@ -206,7 +206,7 @@ export class Encyclopedia {
       tooltip:
         value === EX_ABILITY_FILTER
           ? STRINGS.slots.exAbility
-          : ((typeListLiterals as Record<string, string>)[value] ?? STRINGS.inventory.visionCards),
+          : ((STRINGS.itemTypeNames as Record<string, string>)[value] ?? STRINGS.inventory.visionCards),
     }));
   protected readonly elementChoices: Choice[] = [...elementList, 'noElement'].map((value) => ({
     value,
@@ -323,7 +323,7 @@ export class Encyclopedia {
   /** the unit's base stat for the selected stat: what the % of the items is computed on */
   private readonly baseStat = computed(() => {
     const stat = this.selectedStat();
-    if (!baseStats.includes(stat)) return 0;
+    if (!isBaseStat(stat)) return 0;
     const value = parseInt(this.baseStatText()[stat] ?? '', 10);
     return Number.isNaN(value) ? (stat === 'hp' ? 3500 : 180) : value;
   });
@@ -553,40 +553,46 @@ export class Encyclopedia {
   /** Reads the filters of the `#...` of the URL (base64 or plain JSON, as the old links). */
   private loadFromUrl(units: Record<string, UnitData>, fragment: string | null): void {
     if (!fragment) return;
-    let state: SavedState;
+    let state: Record<string, unknown>;
     try {
-      state = fragment.startsWith('{')
-        ? JSON.parse(decodeURIComponent(fragment))
-        : JSON.parse(decodeURIComponent(escape(window.atob(fragment))));
+      state = fields(
+        fragment.startsWith('{')
+          ? JSON.parse(decodeURIComponent(fragment))
+          : JSON.parse(decodeURIComponent(escape(window.atob(fragment)))),
+      );
     } catch {
       return;
     }
+    // a link edited by hand: a value of another kind is left out
+    const name = text(state['unit']);
+    const stat = text(state['stat']);
     // every filter is set, the ones the link does not have emptied: a link pasted later replaces the search on screen
-    const unit = state.unit
-      ? (units[state.unit] ??
-        Object.values(units).find((u) => [u.name, u.jpname, `${u.jpname} [JP]`].includes(state.unit)))
+    const unit = name
+      ? ((Object.hasOwn(units, name) ? units[name] : undefined) ??
+        Object.values(units).find((u) => [u.name, u.jpname, `${u.jpname} [JP]`].includes(name)))
       : undefined;
     this.unitName.set(unit?.name ?? '');
-    this.baseStatText.set(state.baseStats ?? {});
-    this.stat.set(state.stat ? [state.stat] : []);
-    this.search.set(state.search ?? '');
-    this.types.set(state.types ?? []);
-    this.elements.set(state.elements ?? []);
-    this.ailments.set(state.ailments ?? []);
-    this.physicalKillers.set(state.physicalKillers ?? []);
-    this.magicalKillers.set(state.magicalKillers ?? []);
-    this.accessToRemove.set(state.accessToRemove ?? []);
-    this.additionalStat.set(state.additionalStat ?? []);
-    this.onlyOwned.set(!!state.onlyShowOwnedItems);
-    this.excludeJapan.set(!state.showJpItems);
-    this.elementsLogic.set([state.elementsAnd ? 'and' : 'or']);
-    this.ailmentsLogic.set([state.ailmentsAnd ? 'and' : 'or']);
-    this.killersLogic.set([state.killersAnd ? 'and' : 'or']);
-    this.ailmentsMin.set(state.ailmentsMin ?? 0);
-    this.killersMin.set(state.killersMin ?? 0);
-    this.ailmentsFrom.set(state.ailmentsFrom ?? []);
-    this.elementsMin.set(state.elementsMin ?? 0);
-    this.elementsFrom.set(state.elementsFrom ?? []);
+    const baseStats = Object.entries(fields(state['baseStats'])).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
+    this.baseStatText.set(Object.fromEntries(baseStats));
+    this.stat.set(stat ? [stat] : []);
+    this.search.set(text(state['search']) ?? '');
+    this.types.set(texts(state['types']));
+    this.elements.set(texts(state['elements']));
+    this.ailments.set(texts(state['ailments']));
+    this.physicalKillers.set(texts(state['physicalKillers']));
+    this.magicalKillers.set(texts(state['magicalKillers']));
+    this.accessToRemove.set(texts(state['accessToRemove']));
+    this.additionalStat.set(texts(state['additionalStat']));
+    this.onlyOwned.set(!!state['onlyShowOwnedItems']);
+    this.excludeJapan.set(!state['showJpItems']);
+    this.elementsLogic.set([state['elementsAnd'] ? 'and' : 'or']);
+    this.ailmentsLogic.set([state['ailmentsAnd'] ? 'and' : 'or']);
+    this.killersLogic.set([state['killersAnd'] ? 'and' : 'or']);
+    this.ailmentsMin.set(finite(state['ailmentsMin']) ?? 0);
+    this.killersMin.set(finite(state['killersMin']) ?? 0);
+    this.ailmentsFrom.set(texts(state['ailmentsFrom']));
+    this.elementsMin.set(finite(state['elementsMin']) ?? 0);
+    this.elementsFrom.set(texts(state['elementsFrom']));
   }
 
   // --- Actions ---

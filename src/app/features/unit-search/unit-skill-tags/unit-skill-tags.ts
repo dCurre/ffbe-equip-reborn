@@ -3,7 +3,7 @@ import { chainFamilies, damageIcons, innateElements } from '../unit-skill-model'
 import { Icon } from '../../../shared/components/icon/icon';
 
 /** What follows the name of a skill: the kinds of damage, the innate elements and the chain family. */
-import type { Skill, SkillEntry } from '../unit-skill-data';
+import type { Skill, SkillEntry } from '../../../../core/skill-data';
 
 @Component({
   imports: [Icon],

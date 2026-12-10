@@ -3,14 +3,16 @@ import {
   getChainMultiplier,
   isSimpleFormula,
   makeSureFormulaHaveSimpleConditions,
+  type SimpleConditions,
 } from '../../../../core/formula/formula-conditions';
 import { getMulticastSkillAbleToMulticast, hasMulticast } from '../../../../core/formula/formula-queries';
+import type { Formula, FormulaSkill } from '../../../../core/builder/build-types';
+import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- formulas and skills are open data */
+import type { SkillUnit } from '../../unit-search/unit-search-model';
 
 /** The goals of the page that are a formula written once (damage of 1x a mechanism, a stat, ...). */
-export const formulaByGoal: Record<string, any> = {
+export const formulaByGoal: Record<string, Formula> = {
   physicalDamage: skill('physicalDamage', STRINGS.goal.skills.physicalDamage, {
     mechanism: 'physical',
     damageType: 'body',
@@ -130,11 +132,11 @@ export const formulaByGoal: Record<string, any> = {
   },
 };
 
-function skill(formulaName: string, name: string, damage: Record<string, unknown>): any {
+function skill(formulaName: string, name: string, damage: Record<string, unknown>): Formula {
   return { type: 'skill', id: '0', name, formulaName, value: { type: 'damage', value: damage } };
 }
 
-function value(name: string): any {
+function value(name: string): Formula {
   return { type: 'value', name };
 }
 
@@ -175,7 +177,7 @@ export const goalQuickSelect: [string, string][] = [
 ];
 
 /** The formula the monsters hit with, unless the user chooses another. */
-export const defaultMonsterAttackFormula: any = {
+export const defaultMonsterAttackFormula: Formula = {
   type: '*',
   value1: { type: 'constant', value: 1 },
   value2: formulaByGoal['physicalDamage'],
@@ -225,10 +227,10 @@ const GOAL_KIND: Record<string, GoalKind> = {
   heal: 'stat',
 };
 
-const notSupported = (formula: any): string => (formula.notSupported ? STRINGS.goal.notSupportedYet : '');
+const notSupported = (formula: Formula): string => (formula.notSupported ? STRINGS.goal.notSupportedYet : '');
 
 /** The upgraded limit burst of a unit (a passive that replaces it), if it has one. */
-export function replacedLb(unit: any): any | undefined {
+export function replacedLb(unit: SkillUnit): LimitBurst | undefined {
   for (let i = unit.passives.length; i--;) {
     for (let j = unit.passives[i].effects.length; j--;) {
       const effect = unit.passives[i].effects[j].effect;
@@ -238,14 +240,27 @@ export function replacedLb(unit: any): any | undefined {
   return undefined;
 }
 
-/** What the goal select offers for a unit: the default goals, its limit burst, its skills and its multicasts. */
-export function goalOptions(unit: any): GoalOption[] {
+/**
+ * A passive of the unit that replaces its LB is learned at this level: the passives of a form are already the learned ones
+ * (`learnedSkills`), a 7★ or NV one comes at its level (e.g. 7★ level 101).
+ */
+const learnedAt = (passive: OwnSkill, level: number): boolean =>
+  Number(passive.rarity) < 7 || !passive.level || level >= passive.level;
+
+/**
+ * What the goal select offers for a unit: the default goals, its limit burst, its skills and its multicasts. One LB only:
+ * the one a learned passive puts in place of the base one (the game no longer has the base one), else the base one.
+ */
+export function goalOptions(unit: SkillUnit, level = Infinity): GoalOption[] {
   const options: GoalOption[] = [];
   for (let i = goalQuickSelect.length - 1; i >= 0; i--) {
     const [id, label] = goalQuickSelect[i];
     options.push({ value: id, label, disabled: false, kind: GOAL_KIND[id] ?? '' });
   }
-  const lbFormula = formulaFromSkill(unit.lb);
+  const replaced = unit.passives.some(
+    (passive) => learnedAt(passive, level) && passive.effects.some((entry) => entry.effect?.replaceLb),
+  );
+  const lbFormula = replaced ? null : formulaFromSkill(unit.lb);
   if (lbFormula) {
     options.push({
       value: 'LB',
@@ -259,7 +274,7 @@ export function goalOptions(unit: any): GoalOption[] {
     const passive = unit.passives[i];
     for (let j = passive.effects.length; j--;) {
       const effect = passive.effects[j].effect;
-      if (effect?.replaceLb) {
+      if (effect?.replaceLb && learnedAt(passive, level)) {
         const formula = formulaFromSkill(effect.replaceLb);
         if (formula) {
           options.push({
@@ -283,14 +298,14 @@ export function goalOptions(unit: any): GoalOption[] {
       }
     }
   }
-  const skillOption = (skill: any, formula: any, kind: GoalKind): GoalOption => ({
+  const skillOption = (skill: OwnSkill, formula: Formula, kind: GoalKind): GoalOption => ({
     value: `SKILL_${skill.id}`,
     label: skill.name + notSupported(formula),
     disabled: !!formula.notSupported,
     kind: formula.notSupported ? '' : kind,
     icon: `img/items/${skill.icon}`,
     upgraded: skill.ifUsedLastTurn
-      ? STRINGS.goal.usedLastTurn([...new Set<string>(skill.ifUsedLastTurn.map((x: any) => x.name))].sort().join(','))
+      ? STRINGS.goal.usedLastTurn([...new Set<string>(skill.ifUsedLastTurn.map((x) => x.name))].sort().join(','))
       : undefined,
   });
   for (let i = unit.actives.length; i--;) {
@@ -321,51 +336,46 @@ export function goalOptions(unit: any): GoalOption[] {
 }
 
 /** The multicast effect of a skill. */
-export function multicastEffect(skill: any): any {
-  let found: any;
+export function multicastEffect(skill: FormulaSkill) {
+  let found;
   for (let i = skill.effects.length; i--;)
-    if (skill.effects[i].effect?.multicast) found = skill.effects[i].effect.multicast;
+    if (skill.effects[i].effect?.multicast) found = skill.effects[i].effect!.multicast;
   return found;
 }
 
 /** The skills the choices of a multicast can be. */
-export function multicastChoices(unit: any, skillId: string): any[] {
-  const multicast = multicastEffect(getSkillFromId(skillId, unit));
+export function multicastChoices(unit: SkillUnit, skillId: string): OwnSkill[] {
+  const multicast = multicastEffect(getSkillFromId(skillId, unit)!)!;
   let skills = unit.magics.filter(
-    (magic: any) =>
+    (magic) =>
       (magic.magic === 'white' && multicast.type.includes('whiteMagic')) ||
       (magic.magic === 'green' && multicast.type.includes('greenMagic')) ||
       (magic.magic === 'black' && multicast.type.includes('blackMagic')),
   );
   if (multicast.type.includes('allSkills')) {
-    skills = skills.concat(unit.actives.filter((s: any) => !multicast.excludedSkills?.some((x: any) => x.id === s.id)));
+    skills = skills.concat(unit.actives.filter((s) => !multicast.excludedSkills?.some((x) => x.id === s.id)));
   }
   if (multicast.type.includes('skills')) {
-    skills = skills.concat(unit.actives.filter((s: any) => multicast.skills.some((x: any) => x.id === s.id)));
+    skills = skills.concat(unit.actives.filter((s) => multicast.skills!.some((x) => x.id === s.id)));
   }
   return skills;
 }
 
 // --- From the choice to the formula, and back ---
 
-export interface SimpleConditions {
-  forcedElements: string[];
-  ailmentImunity: string[];
-  elementalResist: Record<string, number>;
-  various: string[];
-}
+export type { SimpleConditions };
 
 /** The goal chosen: a name (or `custom`), and its formula. */
 export interface Goal {
   goal: string;
-  formula: any;
+  formula: Formula | null | undefined;
 }
 
 /**
  * The formula of the choice of the goal select. `multicastSkillIds` are the skills chosen for each cast of a multicast
  * (`SKILL_<id>` values).
  */
-export function resolveGoal(choice: string, unit: any, multicastSkillIds: string[] = []): Goal | null {
+export function resolveGoal(choice: string, unit: SkillUnit, multicastSkillIds: string[] = []): Goal | null {
   if (!choice) return null;
   if (choice === 'LB') return { goal: 'custom', formula: formulaFromSkill(unit.lb) };
   if (choice === 'LB_REPLACED') {
@@ -380,11 +390,11 @@ export function resolveGoal(choice: string, unit: any, multicastSkillIds: string
     return { goal: 'custom', formula: formulaFromSkill(getSkillFromId(choice.substring(6), unit)!) };
   }
   if (choice.startsWith('MULTICAST_')) {
-    const multicast = multicastEffect(getSkillFromId(choice.substring(10), unit));
-    const skills: any[] = [];
+    const multicast = multicastEffect(getSkillFromId(choice.substring(10), unit)!)!;
+    const skills: Formula[] = [];
     for (let i = 0; i < multicast.time; i++) {
       const skill = getSkillFromId(multicastSkillIds[i].substring(6), unit);
-      skills.push(formulaFromSkill(skill!, true));
+      skills.push(formulaFromSkill(skill!, true)!);
     }
     return { goal: 'custom', formula: { type: 'multicast', skills } };
   }
@@ -392,7 +402,11 @@ export function resolveGoal(choice: string, unit: any, multicastSkillIds: string
 }
 
 /** The goal formula with the chain multiplier and the simple conditions (resistances, immunities, ...) of the page. */
-export function withConditions(formula: any, conditions: SimpleConditions, chainMultiplier: number | 'MAX'): any {
+export function withConditions(
+  formula: Formula | null | undefined,
+  conditions: SimpleConditions,
+  chainMultiplier: number | 'MAX',
+): Formula | null | undefined {
   if (!formula) return formula;
   if (chainMultiplier !== 1) {
     formula = { type: '*', value1: { type: 'chainMultiplier', value: chainMultiplier }, value2: formula };
@@ -411,22 +425,22 @@ export function parseChainMultiplier(text: string): number | 'MAX' {
 /** The choice of the goal select that gives a formula (the page opened from a link or a saved team has the formula only). */
 export function choiceFromFormula(
   goal: string | null,
-  formula: any,
-  unit: any,
+  formula: Formula | null | undefined,
+  unit: SkillUnit,
   pots: { atk: number; mag: number },
-): { choice: string; multicastSkills?: any[]; chainMultiplier?: number | 'MAX'; custom: boolean } {
+): { choice: string; multicastSkills?: FormulaSkill[]; chainMultiplier?: number | 'MAX'; custom: boolean } {
   if (goal === 'custom' && formula && isSimpleFormula(formula)) {
     let base = formula;
-    if (base.type === 'condition') base = base.formula;
-    if (base.type === '*') base = base.value2;
+    if (base.type === 'condition') base = base.formula!;
+    if (base.type === '*') base = base.value2!;
     const chainMultiplier = getChainMultiplier(formula);
     if (base.type === 'skill') {
       if (base.lb) return { choice: base.replacedLb ? 'LB_REPLACED' : 'LB', chainMultiplier, custom: false };
       if (base.id && base.id !== '0') return { choice: `SKILL_${base.id}`, chainMultiplier, custom: false };
-      return { choice: base.formulaName, chainMultiplier, custom: false };
+      return { choice: base.formulaName!, chainMultiplier, custom: false };
     }
     if (base.type === 'multicast') {
-      const skills = base.skills.map((s: any) => getSkillFromId(s.id, unit));
+      const skills = base.skills!.map((s) => getSkillFromId(s.id!, unit)!);
       const caster = getMulticastSkillAbleToMulticast(skills, unit);
       return {
         choice: caster ? `MULTICAST_${caster.id}` : 'physicalDamage',

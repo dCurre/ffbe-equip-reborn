@@ -15,7 +15,7 @@ const MISSING = new Set(
  * The picture id of a unit at a rarity. An NV unit that was not born NV (its id does not end with 7) has the `17` one.
  * A missing picture gives the one of the unit id.
  */
-export function rarityPictureId(id: string, rarity: Rarity): string {
+export function rarityPictureId(id: string, rarity: Rarity | number): string {
   const own = pictureId(id);
   const wanted = rarity !== 'NV' ? `${own.slice(0, -1)}${rarity}` : own.endsWith('7') ? own : `${own.slice(0, -2)}17`;
   return MISSING.has(wanted) ? own : wanted;

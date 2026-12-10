@@ -1,28 +1,43 @@
-import type { Formula, ItemEntry } from './build-types.js';
+import type { Comparison, Formula, ItemEntry } from './build-types.js';
 import type { EnemyStats } from './enemy-stats.js';
 import { getValue } from './item-values.js';
 import { TreeComparator } from './tree-comparator.js';
-import { baseStats } from '../constants/base-lists.js';
+import { isBaseStat } from '../constants/base-lists.js';
 import { weaponList } from '../constants/item-types.js';
 
+/** Equivalent entries of the pool, tried one after the other. */
+export interface ItemGroup {
+  id: number;
+  equivalents: ItemEntry[];
+  currentEquivalent: number;
+  available: number;
+  betterItems: number;
+  /** the groups strictly better than this one: it is tried once they are all used */
+  betterGroups: number[];
+  active?: boolean;
+}
+
 export class ItemPool {
-  maxDepth: any;
-  involvedStats: any;
-  enemyStats: any;
-  desirableElements: any;
-  desirableItemIds: any;
-  includeSingleWielding: any;
-  includeDualWielding: any;
-  formula: any;
-  keptItems: any;
-  groupByIds: any;
-  groupByItemIds: any;
-  currentGroupId: any;
-  currentItemId: any;
-  workingArray: any;
-  currentTopLevelItems: any;
-  lesserGroupsById: any;
-  skillIds: any;
+  maxDepth: number;
+  involvedStats: string[];
+  enemyStats: EnemyStats;
+  desirableElements: string[] | null;
+  desirableItemIds: string[] | null;
+  includeSingleWielding: boolean;
+  includeDualWielding: boolean;
+  formula: Formula | false | null | undefined;
+  keptItems: ItemGroup[];
+  groupByIds: Record<number, ItemGroup>;
+  /** `uniqueId` of an entry to the id of its group */
+  groupByItemIds: Record<number, number>;
+  currentGroupId: number;
+  currentItemId: number;
+  /** never read */
+  workingArray: unknown[];
+  /** never read */
+  currentTopLevelItems: unknown[];
+  lesserGroupsById: Record<number, number[]>;
+  skillIds: string[];
 
   constructor(
     maxDepth: number,
@@ -82,9 +97,9 @@ export class ItemPool {
     entry.currentAvailable = available;
     entry.fixedAvailable = available;
     entry.uniqueId = this.currentItemId;
-    var betterGroups: any = [];
-    var lesserGroups: any = [];
-    var betterItemCount: any = 0;
+    var betterGroups: number[] = [];
+    var lesserGroups: number[] = [];
+    var betterItemCount = 0;
 
     // Set the priority based on the rarity of the item
     if (entry.owned) {
@@ -100,7 +115,7 @@ export class ItemPool {
     }
 
     for (var i = this.keptItems.length; i--;) {
-      var comparison: any = ItemPool.getComparison(
+      var comparison = ItemPool.getComparison(
         this.keptItems[i].equivalents[0],
         entry,
         this.involvedStats,
@@ -136,7 +151,7 @@ export class ItemPool {
     }
     if (betterItemCount < this.maxDepth) {
       this.currentGroupId++;
-      var newGroup: any = {
+      var newGroup = {
         id: this.currentGroupId,
         equivalents: [entry],
         currentEquivalent: 0,
@@ -163,7 +178,7 @@ export class ItemPool {
       }
       this.keptItems.push(newGroup);
       this.groupByIds[this.currentGroupId] = newGroup;
-      this.groupByItemIds[entry.uniqueId] = this.currentGroupId;
+      this.groupByItemIds[entry.uniqueId!] = this.currentGroupId;
     }
   }
 
@@ -172,10 +187,10 @@ export class ItemPool {
       if (this.keptItems[i].equivalents.length > 1) {
         this.keptItems[i].equivalents.sort(ItemPool.equivalentSort);
 
-        var number: any = 0;
-        var numberNeeded: any = this.maxDepth; // todo take better items into consideration
+        var number = 0;
+        var numberNeeded = this.maxDepth; // todo take better items into consideration
         for (var j = 0, lenj = this.keptItems[i].equivalents.length; j < lenj; j++) {
-          number += this.keptItems[i].equivalents[j].currentAvailable;
+          number += this.keptItems[i].equivalents[j].currentAvailable!;
           if (number >= numberNeeded) {
             this.keptItems[i].equivalents = this.keptItems[i].equivalents.slice(0, j + 1);
             this.keptItems[i].available = number;
@@ -188,7 +203,7 @@ export class ItemPool {
   }
 
   getEntries() {
-    var entries: any = [];
+    var entries: ItemEntry[] = [];
     for (var i = this.keptItems.length; i--;) {
       entries = entries.concat(this.keptItems[i].equivalents);
     }
@@ -196,19 +211,19 @@ export class ItemPool {
   }
 
   take(index: number) {
-    var group: any = this.keptItems[index];
-    var item: any = group.equivalents[group.currentEquivalent].item;
-    if (!--group.equivalents[group.currentEquivalent].currentAvailable) {
+    var group = this.keptItems[index];
+    var item = group.equivalents[group.currentEquivalent].item;
+    if (!--group.equivalents[group.currentEquivalent].currentAvailable!) {
       // We used all instance of the current equivalent in this groups
       group.currentEquivalent++;
       if (group.currentEquivalent == group.equivalents.length) {
         // This group is empty, awaken lesser groups
         group.active = false;
-        var lesserGroups: any = this.lesserGroupsById[group.id];
+        var lesserGroups = this.lesserGroupsById[group.id];
         if (lesserGroups) {
           for (var i = lesserGroups.length; i--;) {
-            var betterGroups: any = this.groupByIds[lesserGroups[i]].betterGroups;
-            var allUsed: any = true;
+            var betterGroups = this.groupByIds[lesserGroups[i]].betterGroups;
+            var allUsed = true;
             for (var j = betterGroups.length; j--;) {
               if (
                 this.groupByIds[betterGroups[j]].currentEquivalent !=
@@ -230,14 +245,14 @@ export class ItemPool {
   }
 
   putBack(index: number) {
-    var group: any = this.keptItems[index];
+    var group = this.keptItems[index];
     if (!group.active) {
       // the group was inactive.
       group.currentEquivalent--;
       group.active = true;
 
       // Deactivate lesser groups
-      var lesserGroups: any = this.lesserGroupsById[group.id];
+      var lesserGroups = this.lesserGroupsById[group.id];
       if (lesserGroups) {
         for (var i = this.lesserGroupsById[group.id].length; i--;) {
           this.groupByIds[this.lesserGroupsById[group.id][i]].active = false;
@@ -251,7 +266,7 @@ export class ItemPool {
       // This equivalent is full, go to the previous one
       group.currentEquivalent--;
     }
-    group.equivalents[group.currentEquivalent].currentAvailable++;
+    group.equivalents[group.currentEquivalent].currentAvailable!++;
   }
 
   static getComparison(
@@ -267,7 +282,7 @@ export class ItemPool {
     simplifiedAilments: Record<string, number> | undefined,
     formula: Formula | false | null | undefined,
   ) {
-    var comparisionStatus: any = [];
+    var comparisionStatus: Comparison[] = [];
     let ailmentsToSimplify;
     for (var index = stats.length; index--;) {
       let stat = stats[index];
@@ -340,12 +355,12 @@ export class ItemPool {
           }
         }
       } else {
-        if (!baseStats.includes(stat) || getValue(entry1.item, stat) >= 5 || getValue(entry2.item, stat) >= 5) {
+        if (!isBaseStat(stat) || getValue(entry1.item, stat) >= 5 || getValue(entry2.item, stat) >= 5) {
           if (!simplifiedAilments) {
             comparisionStatus.push(TreeComparator.compareByValue(entry1.item, entry2.item, stat));
           }
         }
-        if (baseStats.includes(stat)) {
+        if (isBaseStat(stat)) {
           comparisionStatus.push(TreeComparator.compareByValue(entry1.item, entry2.item, 'total_' + stat));
           comparisionStatus.push(TreeComparator.compareByValue(entry1.item, entry2.item, 'staticStats.' + stat));
           comparisionStatus.push(
@@ -390,7 +405,7 @@ export class ItemPool {
   static equivalentSort(entry1: ItemEntry, entry2: ItemEntry) {
     return (
       TreeComparator.compareOwnedThenDefense(entry1, entry2) ||
-      (entry1.mpValue == entry2.mpValue ? entry2.ownedNumber - entry1.ownedNumber : entry2.mpValue - entry1.mpValue)
+      (entry1.mpValue == entry2.mpValue ? entry2.ownedNumber! - entry1.ownedNumber! : entry2.mpValue! - entry1.mpValue!)
     );
   }
 }

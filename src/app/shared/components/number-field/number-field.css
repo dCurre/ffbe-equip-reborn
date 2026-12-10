@@ -48,6 +48,18 @@ input::-webkit-outer-spin-button {
   left: 5px;
   z-index: 1;
 }
+/* the button of the pots is 15x20px: on a touch screen its hit area grows to the height of the field, the layout does not change */
+@media (pointer: coarse) {
+  .leading ::ng-deep button {
+    position: relative;
+  }
+
+  .leading ::ng-deep button::after {
+    position: absolute;
+    inset: -6px -8px;
+    content: '';
+  }
+}
 .suffix {
   right: 5px;
   font-size: 14px;

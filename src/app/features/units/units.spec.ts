@@ -97,6 +97,18 @@ describe('Units page', () => {
     clearTimeout((inventory as unknown as { saveTimer: ReturnType<typeof setTimeout> }).saveTimer);
   });
 
+  it('empties the collection and gives it back with Undo Remove All, keeping a unit added since', async () => {
+    const changed = vi.spyOn(inventory, 'changed').mockImplementation(() => {});
+    const page = fixture.componentInstance as unknown as { removeAllUnits(): void; undoRemoveAll(): void };
+    page.removeAllUnits();
+    expect(inventory.units()).toEqual({});
+    inventory.units()['100000206'] = { number: 3, farmable: 0 };
+    page.undoRemoveAll();
+    expect(inventory.units()['100000107']).toEqual({ number: 1, farmable: 1, sevenStar: 1, farmableStmr: 1 });
+    expect(inventory.units()['100000206'].number).toBe(3);
+    changed.mockRestore();
+  });
+
   it('saves the edit dialog into the inventory and writes the three tables to Drive', async () => {
     const proto = HTMLDialogElement.prototype;
     proto.showModal ??= function (this: HTMLDialogElement) {

@@ -9,10 +9,13 @@ import {
 import { computed, signal } from '@angular/core';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { bodyList, headList, shieldList, typeList, weaponList } from '../../../../core/constants/item-types';
+import type { BuildItem, Slot } from '../../../../core/builder/build-types';
+import type { UnitBuild } from '../../../../core/builder/unit-build';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { findBestItemVersion, getEsperItem } from '../../../../core/builder/item-conditions';
 import { addToStat, applyEnhancements } from '../../../../core/builder/item-combination';
 import { isStackable, isTwoHanded } from '../../../../core/builder/item-values';
+import { jsonCopy } from '../../../../core/json-copy';
 import type { Item } from '../../../game/helpers/item';
 import type { Inventory } from '../../../shared/services/inventory';
 import type { Toast } from '../../../shared/services/toast';
@@ -21,8 +24,6 @@ import type { GameData } from './game-data';
 import { readItemOptions } from './build-inputs';
 import type { ItemPicker, PickerBehavior, PickerContext } from '../item-picker/item-picker';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 /** What the user does with the items of the build: choose, pin, remove, exclude, include, enhance. */
 export class ItemActions {
@@ -91,10 +92,10 @@ export class ItemActions {
   }
 
   /** Why an item of an owned-items build is worth a look: a TMR to farm, an STMR to get or a trial reward (the old marker). */
-  farmHint(slot: number, item: any): string | null {
+  farmHint(slot: number, item: Slot): string | null {
     const build = this.s.build();
     if (!item || item.placeHolder || !ITEM_SLOTS.includes(slot) || !this.dataStorage.onlyUseOwnedItems) return null;
-    let used = this.dataStorage.alreadyUsedItems?.[item.id] ?? 0;
+    let used = (this.dataStorage.alreadyUsedItems?.[item.id!] as number | undefined) ?? 0;
     for (let i = 0; i < slot; i++) {
       const other = build.build[i];
       if (other && !build.fixedItems[i] && other.id && other.id === item.id) used++;
@@ -132,7 +133,7 @@ export class ItemActions {
   onPicked(event: { item: Item; enhancements?: unknown }): void {
     const build = this.s.build();
     const { item, enhancements } = event;
-    let resolved: any = item;
+    let resolved: BuildItem = item;
     if (item.type !== 'esper') {
       const base = this.dataStorage.allItemVersions[item.id]?.[0] ?? item['originalItem'] ?? item;
       resolved = findBestItemVersion(
@@ -154,8 +155,8 @@ export class ItemActions {
   }
 
   /** Which slot an item goes to, among the free ones (the old `getFixedItemItemSlot`); -1: none. */
-  private freeSlotFor(item: any, equipable: string[][], fixed: any[]): number {
-    const type = item.type;
+  private freeSlotFor(item: BuildItem, equipable: string[][], fixed: Slot[]): number {
+    const type = item.type!;
     if (weaponList.includes(type)) {
       if (fixed[0] && fixed[1]) return -1;
       if (!fixed[0]) return 0;
@@ -175,7 +176,7 @@ export class ItemActions {
   }
 
   /** Puts an item in a slot of the build and pins it (the old `fixItem`). */
-  fixItem(item: any, slotParam = -1, pin = true): void {
+  fixItem(item: BuildItem, slotParam = -1, pin = true): void {
     const build = this.s.build();
     build.prepareEquipable();
     let slot = slotParam;
@@ -183,10 +184,10 @@ export class ItemActions {
     if (slot === -1) {
       const partial = build.getPartialDualWield();
       if (
-        weaponList.includes(item.type) &&
+        weaponList.includes(item.type!) &&
         build.fixedItems[0] &&
         !build.fixedItems[1] &&
-        partial?.includes(item.type)
+        partial?.includes(item.type!)
       ) {
         slot = 1;
       } else {
@@ -221,26 +222,11 @@ export class ItemActions {
         build.build[index] = best;
       }
     }
-    this.adaptEsperMastery();
+    adaptEsperMastery(this.s.build());
     this.s.recalculateApplicableSkills();
     this.picker()?.open.set(false);
     this.enhancingOpen.set(false);
     this.s.refresh();
-  }
-
-  /** The Esper takes the bonus of the types of equipment of the build (the old `adaptEsperMasteryToBuild`). */
-  private adaptEsperMastery(): void {
-    const build = this.s.build();
-    if (!build.build[ESPER_SLOT]) return;
-    let esper: any = getEsperItem(build.build[ESPER_SLOT].originalEsper);
-    const types = new Set<string>(build.build.filter((i: any) => i?.type).map((i: any) => i.type));
-    if (esper.conditional?.some((c: any) => types.has(c.equipedCondition))) {
-      esper = JSON.parse(JSON.stringify(esper));
-      for (const c of esper.conditional.filter((c: any) => types.has(c.equipedCondition))) {
-        for (const stat of baseStats) if (c[`${stat}%`]) addToStat(esper, `${stat}%`, c[`${stat}%`]);
-      }
-    }
-    build.build[ESPER_SLOT] = esper;
   }
 
   /** Removes the item of a slot, and the items that were allowed only by it (the old `removeItemAt`). */
@@ -270,7 +256,7 @@ export class ItemActions {
         if (build.fixedItems[index]) build.fixedItems[index] = build.build[index];
       }
     }
-    this.adaptEsperMastery();
+    adaptEsperMastery(this.s.build());
     this.s.recalculateApplicableSkills();
   }
 
@@ -368,4 +354,21 @@ export class ItemActions {
     );
     this.fixItem(applyEnhancements(best, this.enhancementValues(), this.game.enchantments), this.pickerSlot());
   }
+}
+
+/**
+ * The Esper takes the bonus of the types of equipment of the build (the old `adaptEsperMasteryToBuild`). Both forms of a
+ * Brave Shift share the Esper but not the items: the form shown adapts it again.
+ */
+export function adaptEsperMastery(build: UnitBuild): void {
+  if (!build.build[ESPER_SLOT]) return;
+  let esper = getEsperItem(build.build[ESPER_SLOT].originalEsper!);
+  const types = new Set(build.build.map((i) => i?.type));
+  if (esper.conditional?.some((c) => types.has(c.equipedCondition))) {
+    esper = jsonCopy(esper);
+    for (const c of esper.conditional!.filter((c) => types.has(c.equipedCondition))) {
+      for (const stat of baseStats) if (c[`${stat}%`]) addToStat(esper, `${stat}%`, c[`${stat}%`]!);
+    }
+  }
+  build.build[ESPER_SLOT] = esper;
 }

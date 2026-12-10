@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { UnitData } from '../../game/models/unit.model';
 import { rarityPictureId } from './unit-picture';
 
 describe('rarityPictureId', () => {
@@ -12,8 +13,8 @@ describe('rarityPictureId', () => {
   });
 
   it('points to an existing icon for every unit and form of the data', () => {
-    const units = JSON.parse(readFileSync('public/ALL/unitsWithPassives.json', 'utf8'));
-    const missing = Object.values<any>(units).flatMap((unit) =>
+    const units: Record<string, UnitData & Record<string, unknown>> = JSON.parse(readFileSync('public/ALL/unitsWithPassives.json', 'utf8'));
+    const missing = Object.values(units).flatMap((unit) =>
       [
         rarityPictureId(unit.id, unit.max_rarity),
         ...(unit['6_form'] ? [rarityPictureId(unit.id, '6')] : []),

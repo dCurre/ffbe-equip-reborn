@@ -7,7 +7,7 @@
         <app-item-access [item]="line().item" exclusiveOnly />
       }
       @if (has('maxNumberOverflow')) {
-        <span class="limit">{{ t.max(line().item['maxNumber']) }}</span>
+        <span class="limit">{{ t.max(line().item['maxNumber']!) }}</span>
       }
     </div>
     <div class="foot">

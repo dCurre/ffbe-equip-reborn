@@ -1,5 +1,6 @@
-import type { BuildItem } from './build-types.js';
+import type { ItemStats, BuildItem, ItemEnchantments, StatValues } from './build-types.js';
 import { baseStats } from '../constants/base-lists.js';
+import { jsonCopy } from '../json-copy.js';
 import { itemEnhancementAbilities } from '../constants/item-enhancement-abilities.js';
 
 export const simpleAddCombineProperties = [
@@ -24,11 +25,11 @@ export const simpleAddCombineProperties = [
 ];
 
 export function combineTwoItems(item1: BuildItem, item2: BuildItem) {
-  var sum: any = JSON.parse(JSON.stringify(item1));
+  var sum = jsonCopy(item1);
   for (var index = simpleAddCombineProperties.length; index--;) {
-    var stat: any = simpleAddCombineProperties[index];
-    if (item2[stat]) {
-      addToStat(sum, stat, item2[stat]);
+    var stat = simpleAddCombineProperties[index];
+    if ((item2 as ItemStats)[stat]) {
+      addToStat(sum, stat, (item2 as ItemStats)[stat]!);
     }
   }
   if (item2.evade) {
@@ -60,8 +61,8 @@ export function combineTwoItems(item1: BuildItem, item2: BuildItem) {
   if (item2.staticStats) {
     if (!sum.staticStats) sum.staticStats = {};
     baseStats.forEach((stat) => {
-      if (item2.staticStats[stat]) {
-        addToStat(sum.staticStats, stat, item2.staticStats[stat]);
+      if (item2.staticStats![stat]) {
+        addToStat(sum.staticStats!, stat, item2.staticStats![stat]);
       }
     });
   }
@@ -70,7 +71,7 @@ export function combineTwoItems(item1: BuildItem, item2: BuildItem) {
       sum.evokeDamageBoost = {};
     }
     Object.keys(item2.evokeDamageBoost).forEach((esperName) => {
-      addToStat(sum.evokeDamageBoost, esperName, item2.evokeDamageBoost[esperName]);
+      addToStat(sum.evokeDamageBoost!, esperName, item2.evokeDamageBoost![esperName]);
     });
   }
   if (item2.special) {
@@ -82,19 +83,21 @@ export function combineTwoItems(item1: BuildItem, item2: BuildItem) {
   return sum;
 }
 
-export function addToStat(skill: Record<string, any>, stat: string, value: number) {
-  if (!skill[stat]) {
-    skill[stat] = value;
+/** Adds to a number field of an item, an Esper or a group of stats (`staticStats`, `dualWielding`...). */
+export function addToStat(skill: object, stat: string, value: number) {
+  const values = skill as ItemStats;
+  if (!values[stat]) {
+    values[stat] = value;
   } else {
-    skill[stat] += value;
+    values[stat] += value;
   }
 }
 
-export function addKiller(skill: Record<string, any>, race: string, physicalPercent: number, magicalPercent: number) {
+export function addKiller(skill: BuildItem, race: string, physicalPercent: number | undefined, magicalPercent: number | undefined) {
   if (!skill.killers) {
     skill.killers = [];
   }
-  var killerData: any;
+  var killerData;
   for (var index in skill.killers) {
     if (skill.killers[index].name == race) {
       killerData = skill.killers[index];
@@ -108,21 +111,21 @@ export function addKiller(skill: Record<string, any>, race: string, physicalPerc
   }
   if (physicalPercent != 0) {
     if (killerData.physical) {
-      killerData.physical += physicalPercent;
+      killerData.physical += physicalPercent!;
     } else {
       killerData.physical = physicalPercent;
     }
   }
   if (magicalPercent != 0) {
     if (killerData.magical) {
-      killerData.magical += magicalPercent;
+      killerData.magical += magicalPercent!;
     } else {
       killerData.magical = magicalPercent;
     }
   }
 }
 
-export function addResist(item: BuildItem, values: any) {
+export function addResist(item: BuildItem, values: NonNullable<BuildItem['resist']>) {
   if (!item.resist) {
     item.resist = [];
   }
@@ -131,7 +134,7 @@ export function addResist(item: BuildItem, values: any) {
   }
 }
 
-export function addEvade(item: BuildItem, evade: Record<string, any>) {
+export function addEvade(item: BuildItem, evade: NonNullable<BuildItem['evade']>) {
   if (!item.evade) {
     item.evade = {};
   }
@@ -151,18 +154,22 @@ export function addEvade(item: BuildItem, evade: Record<string, any>) {
   }
 }
 
-export function addEqStatBonus(item: BuildItem, doubleHandType: string, values: any) {
+export function addEqStatBonus(
+  item: BuildItem,
+  doubleHandType: 'singleWielding' | 'singleWieldingOneHanded' | 'dualWielding' | 'oneWeaponMastery',
+  values: StatValues,
+) {
   if (!item[doubleHandType]) {
     item[doubleHandType] = {};
   }
-  var stats: any = Object.keys(values);
+  var stats = Object.keys(values);
   for (var index = stats.length; index--;) {
-    var stat: any = stats[index];
-    addToStat(item[doubleHandType], stat, values[stat]);
+    var stat = stats[index];
+    addToStat(item[doubleHandType]!, stat, values[stat]);
   }
 }
 
-export function addLbPerTurn(item: BuildItem, lbPerTurn: Record<string, any>) {
+export function addLbPerTurn(item: BuildItem, lbPerTurn: NonNullable<BuildItem['lbPerTurn']>) {
   if (!item.lbPerTurn) {
     item.lbPerTurn = { min: 0, max: 0 };
   }
@@ -170,22 +177,26 @@ export function addLbPerTurn(item: BuildItem, lbPerTurn: Record<string, any>) {
   item.lbPerTurn.max += lbPerTurn.max;
 }
 
-export function applyEnhancements(item: BuildItem, enhancements: any[] | undefined, itemEnchantments: any) {
+export function applyEnhancements(
+  item: BuildItem,
+  enhancements: (string | number)[] | undefined,
+  itemEnchantments: ItemEnchantments | null | undefined,
+): BuildItem {
   if (enhancements) {
-    var result: any = JSON.parse(JSON.stringify(item));
+    var result = jsonCopy(item);
     result.enhancements = enhancements.slice();
     for (var i = enhancements.length; i--;) {
-      var enhancement: any = enhancements[i];
-      var enhancementValue: any;
+      var enhancement = enhancements[i];
+      var enhancementValue: BuildItem | undefined;
       // if enhancement is a number, look it up in the itemEnchantments
       if (typeof enhancement === 'number') {
-        if (itemEnchantments[enhancement]) {
-          enhancementValue = itemEnchantments[enhancement].enchant;
+        if (itemEnchantments![enhancement]) {
+          enhancementValue = itemEnchantments![enhancement].enchant;
         }
       } else if (enhancement === 'special_1') {
-        enhancementValue = (itemEnhancementAbilities as Record<string, any>)[enhancement][item.id!];
+        enhancementValue = (itemEnhancementAbilities.special_1 as Record<string, BuildItem>)[item.id!];
       } else {
-        enhancementValue = (itemEnhancementAbilities as Record<string, any>)[enhancement];
+        enhancementValue = (itemEnhancementAbilities as Record<string, BuildItem>)[enhancement];
       }
       if (enhancementValue) {
         result = combineTwoItems(result, enhancementValue);

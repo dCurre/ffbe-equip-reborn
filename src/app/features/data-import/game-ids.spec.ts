@@ -38,7 +38,7 @@ describe('the ids of FFBE Offline (gameIds.json)', () => {
   it('translates only to units the import accepts', () => {
     const releasedUnits = Object.values(units).filter((unit) => !unit.braveShifted && released[unit.id]);
     const file = Object.values(ids.units.other).map((id) => ({ id, level: 1, tmr: 1000 }));
-    expect(importUnits(file, { server: 'GL', releasedUnits, units, items }).messages).toEqual([]);
+    expect(importUnits(file, { releasedUnits, units, items }).messages).toEqual([]);
   });
 
   it('imports the copies and the Japan forms of a save, never another unit with the same id', () => {
@@ -46,7 +46,7 @@ describe('the ids of FFBE Offline (gameIds.json)', () => {
     const save = ['800000105', '891000001', '342000327', '401008507'].map((id) => ({ id, level: 1, tmr: 1000 }));
     const { known, unknown } = toSiteIds(save, ids.units);
     const releasedUnits = Object.values(units).filter((unit) => !unit.braveShifted && released[unit.id]);
-    const { owned, messages } = importUnits(known, { server: 'GL', releasedUnits, units, items });
+    const { owned, messages } = importUnits(known, { releasedUnits, units, items });
     expect(unknown).toEqual(['401008507']);
     expect(messages).toEqual([]);
     expect(Object.keys(owned).sort()).toEqual(['100000102', '100045207', '342000307']);

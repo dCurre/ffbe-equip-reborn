@@ -1,10 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { killerList } from '../../../../core/constants/base-lists';
 import { IconTile } from '../../../shared/components/icon-tile/icon-tile';
-import type { ExtraStat, ResultStats, StatTotal } from '../shared/result-stats';
+import type { ExtraStat, ResultStats, StatTotal, Variation } from '../shared/result-stats';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 /** The totals, resists, killers and damage of the best build found. */
 @Component({
@@ -18,12 +16,12 @@ export class BuildResultStats {
   readonly result = input.required<ResultStats>();
   readonly goal = input.required<string>();
 
-  protected displayValue(value: any): string {
+  protected displayValue(value: Variation): string {
     if (!value) return '';
     const goal = this.goal();
     const text = (n: number): string => (n < 100 ? String(Math.floor(n * 10) / 10) : Math.floor(n).toLocaleString());
     return value.min === value.max
-      ? text(value[goal])
+      ? text(value[goal as keyof Variation])
       : `${Math.floor(value.min).toLocaleString()} - ${Math.floor(value.avg).toLocaleString()} - ${Math.floor(value.max).toLocaleString()}`;
   }
 
@@ -33,6 +31,9 @@ export class BuildResultStats {
   protected readonly totals = computed<StatTotal[]>(() =>
     ['hp', 'mp', 'atk', 'def', 'mag', 'spr'].flatMap((stat) => this.result().totals.find((t) => t.stat === stat) ?? []),
   );
+
+  /** TDH or TDW when the build has some on a stat (only one of the two counts), to show it as a column */
+  protected readonly flatKind = computed(() => this.totals().find((total) => total.flat > 0)?.flatKind);
 
   /** every value that is not a base stat, in order: defense, per turn, attack (the extras show only when the build has them) */
   protected readonly extras = computed<ExtraStat[]>(() => {

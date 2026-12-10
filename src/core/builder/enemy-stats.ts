@@ -1,16 +1,17 @@
 import type { Formula } from './build-types.js';
 export class EnemyStats {
-  races: any;
-  atk: any;
-  mag: any;
-  def: any;
-  spr: any;
-  elementalResists: any;
-  breaks: any;
-  buffs: any;
-  breakability: any;
-  imperils: any;
-  monsterAttack: any;
+  races: string[];
+  atk: number;
+  mag: number;
+  def: number;
+  spr: number;
+  elementalResists: Record<string, number>;
+  breaks: Record<string, number>;
+  buffs: Record<string, number>;
+  /** the stats a break can lower: true (or a number, in the tests) */
+  breakability: Record<string, boolean | number>;
+  imperils: Record<string, number>;
+  monsterAttack: Formula | null;
 
   constructor(
     races: string[],
@@ -21,7 +22,7 @@ export class EnemyStats {
     elementalResists: Record<string, number>,
     breaks: Record<string, number>,
     buffs: Record<string, number>,
-    breakability: Record<string, any>,
+    breakability: Record<string, boolean | number>,
     imperils: Record<string, number>,
     monsterAttack: Formula | null,
   ) {

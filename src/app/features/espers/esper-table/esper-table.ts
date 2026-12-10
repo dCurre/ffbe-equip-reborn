@@ -5,6 +5,7 @@ import { KillerList } from '../../../game/components/killer-list/killer-list';
 import { ResistList } from '../../../game/components/resist-list/resist-list';
 import { Alert } from '../../../shared/components/alert/alert';
 import { Icon } from '../../../shared/components/icon/icon';
+import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { ServerContext } from '../../../shared/services/server-context';
 import { calculateSp, EsperInfo, OwnedEsper, Stat, statBonus, statValue } from '../esper-model';
 import { EsperLimitBreak } from '../esper-limit-break/esper-limit-break';
@@ -24,7 +25,7 @@ export interface EsperRow {
 /** The stats of all the owned Espers, sortable by column. */
 @Component({
   selector: 'app-esper-table',
-  imports: [Alert, Icon, ResistList, KillerList, RouterLink, EsperLimitBreak],
+  imports: [Alert, Icon, RarityStars, ResistList, KillerList, RouterLink, EsperLimitBreak],
   templateUrl: './esper-table.html',
   styleUrl: './esper-table.css',
 })
@@ -44,8 +45,4 @@ export class EsperTable {
 
   protected readonly bonus = statBonus;
   protected readonly value = statValue;
-
-  protected stars(count: number): string {
-    return '★'.repeat(count);
-  }
 }

@@ -1,27 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { BuildItem, Slot } from '../../../../core/builder/build-types';
 import { DataStorage } from '../../../../core/builder/data-storage';
 import { findBestItemVersion } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
-
 /** The version of an item the build gets (`findBestItemVersion` with the real data of the game). */
-function versionFor(itemId: string, weapons: (string | null)[]): any {
-  const data = JSON.parse(readFileSync('public/ALL/data.json', 'utf8'));
+function versionFor(itemId: string, weapons: (string | null)[]): BuildItem {
+  const data: BuildItem[] = JSON.parse(readFileSync('public/ALL/data.json', 'utf8'));
   const build = new UnitBuild();
-  const storage: any = new DataStorage({
+  const storage = new DataStorage({
     currentBuild: () => build,
     ownedUnits: () => null,
     itemEnchantments: () => null,
     allBuilds: () => ({ builds: [build], index: 0 }),
-  } as any);
+  });
   storage.setData(data);
-  const equipped: any[] = Array(13).fill(null);
+  const equipped: Slot[] = Array(13).fill(null);
   weapons.forEach((type, index) => {
     if (type) equipped[index] = { id: `weapon-${index}`, type };
   });
-  const item = data.find((entry: any) => entry.id === itemId);
+  const item = data.find((entry) => entry.id === itemId)!;
   return findBestItemVersion(equipped, item, storage.itemWithVariation, { id: 'unit', roles: ['physicalAttacker'], sex: 'female' });
 }
 

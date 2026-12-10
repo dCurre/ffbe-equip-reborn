@@ -38,6 +38,7 @@ Intended: negative goal resists are ignored; no Export for Battle; the item of t
 ## Code
 - **UI strings** are in `src/app/strings/en.ts` (a sentence with values is a function). Kept in the code on purpose: the tooltips of `icon-map.ts`, `custom-goal-presets.ts`, names of the game (Espers, stat codes, banner characters), the formula examples of the custom goal dialog, the headers and file names of the CSV exports, the month names of `release-date.ts` (they read the data), developer errors.
 - **Types** (owner, 2026-12-01): `noImplicitAny` is on; the data files are checked against the types by `src/app/data-files.spec.ts`, and the deploy runs both test suites before the build.
+- **Dual wield hand order** (owner, 2026-12-10): with two weapons of the same variance the hands stay as they are; the old ATK tie-break (swap when the right hand has more ATK) never applied and is removed, because applied it lowers the LBs (golden: up to 6.6%). To revisit only with an in-game check.
 - **Duplicated code** left on purpose (jscpd, small blocks): the results column markup of Encyclopedia/Unit Search, the `clearSearch` handler of Inventory/Units, small blocks in `item-picker`/`encyclopedia`, `unit-search-model`, `data-import`/`units`. Recheck: `npx jscpd src --ignore "**/*.spec.ts,**/strings/**"`.
 - **Test goldens:** regenerate only with `npm run test:golden:update`; the reduced-pool goldens don't prove global optimality.
 

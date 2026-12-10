@@ -292,12 +292,13 @@ describe('unit model', () => {
   });
 
   it('takes what the STMR source used up', () => {
-    const mine: OwnedUnit = { number: 3, farmable: 0, sevenStar: 2, farmableStmr: 5 };
-    useStmrSource(mine, 'sevenStar');
+    const mine: OwnedUnit = { number: 3, farmable: 0, sevenStar: 2, farmableStmr: 5, base: { 5: 2, 6: 1 } };
+    const five = unit('100000105', '5', '7');
+    useStmrSource(mine, five, 'sevenStar');
     expect(mine).toMatchObject({ sevenStar: 1, farmableStmr: 3 });
-    useStmrSource(mine, 'twoLower');
-    expect(mine).toMatchObject({ number: 1, farmableStmr: 2 });
-    useStmrSource(mine, 'moogles');
+    useStmrSource(mine, five, 'twoLower');
+    expect(mine).toMatchObject({ number: 1, farmableStmr: 2, base: { 6: 1 } });
+    useStmrSource(mine, five, 'moogles');
     expect(mine.farmableStmr).toBe(1);
   });
 
@@ -370,7 +371,6 @@ describe('unit import', () => {
   const released = [unit('100000107', '5', '7'), unit('100000207', 'NV', 'NV'), unit('100000307', '4', 'NV')];
   const units = Object.fromEntries(released.map((u) => [u.id, u]));
   const context = {
-    server: 'GL' as const,
     releasedUnits: released,
     units,
     items: [{ id: '5', name: 'TMR', tmrUnit: '100000107' }],

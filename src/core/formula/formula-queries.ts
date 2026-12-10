@@ -1,4 +1,5 @@
 import type { Formula, FormulaSkill, FormulaUnit } from '../builder/build-types.js';
+import type { Effect } from '../skill-data.js';
 export function isAttackFormula(formula: Formula): boolean {
   switch (formula.type) {
     case '*':
@@ -24,10 +25,10 @@ export function getSkillIds(formula: Formula): string[] {
   if (formula.type == 'skill') {
     if (formula.id) {
     }
-    return [formula.id];
+    return [formula.id!];
   } else if (formula.type == 'multicast') {
     return formula
-      .skills!.map((skill: any) => getSkillIds(skill))
+      .skills!.map((skill) => getSkillIds(skill))
       .reduce((arr: string[], ids: string[]) => {
         if (ids && ids.length > 0) {
           return [...arr, ...ids];
@@ -57,8 +58,8 @@ export function getMulticastSkillAbleToMulticast(skills: FormulaSkill[], unit: F
     for (var i = skillList.length; i--;) {
       var skill = skillList[i];
       for (var j = skill.effects.length; j--;) {
-        if (skill.effects[j].effect && skill.effects[j].effect.multicast) {
-          if (multicaEffectMatch(skill.effects[j].effect.multicast, skills)) {
+        if (skill.effects[j].effect && skill.effects[j].effect!.multicast) {
+          if (multicaEffectMatch(skill.effects[j].effect!.multicast!, skills)) {
             return skill;
           }
         }
@@ -67,12 +68,12 @@ export function getMulticastSkillAbleToMulticast(skills: FormulaSkill[], unit: F
   }
 }
 
-export function multicaEffectMatch(multicastEffect: any, skills: FormulaSkill[]) {
+export function multicaEffectMatch(multicastEffect: NonNullable<Effect['multicast']>, skills: FormulaSkill[]) {
   if (multicastEffect.time === skills.length) {
-    return skills.every((skill: any) => {
+    return skills.every((skill) => {
       if (
         multicastEffect.excludedSkills &&
-        multicastEffect.excludedSkills.some((excludedSkill: { id: string }) => excludedSkill.id === skill.id)
+        multicastEffect.excludedSkills.some((excludedSkill) => excludedSkill.id === skill.id)
       )
         return false;
       if (
@@ -85,7 +86,7 @@ export function multicaEffectMatch(multicastEffect: any, skills: FormulaSkill[])
       if (!skill.magic && multicastEffect.type.includes('allSkills')) return true;
       if (
         multicastEffect.skills &&
-        multicastEffect.skills.some((includedSkill: { id: string }) => skill.id === includedSkill.id)
+        multicastEffect.skills.some((includedSkill) => skill.id === includedSkill.id)
       )
         return true;
       return false;
@@ -99,7 +100,7 @@ export function hasMulticast(unit: FormulaUnit) {
   for (var i = actives.length; i--;) {
     var skill = actives[i];
     for (var j = skill.effects.length; j--;) {
-      if (skill.effects[j].effect && skill.effects[j].effect.multicast) {
+      if (skill.effects[j].effect && skill.effects[j].effect!.multicast) {
         return true;
       }
     }

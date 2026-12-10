@@ -43,7 +43,7 @@ const data = [rain, fina, dagger, materia];
 describe('inventory lines', () => {
   it('gives each STMR that can be made its own key', () => {
     const items = [item('1', 'A', { stmrUnit: 'u1' }), item('2', 'B', { stmrUnit: 'u2' })];
-    const units = { u1: { number: 2, farmableStmr: 0 }, u2: { number: 0, farmableStmr: 1 } };
+    const units = { u1: { number: 2, farmable: 0, farmableStmr: 0 }, u2: { number: 0, farmable: 0, farmableStmr: 1 } };
     expect(farmableStmrLines(items, units, empty()).map((l) => l.key)).toEqual(['1#stmr', '2#stmr']);
   });
 
@@ -297,7 +297,6 @@ describe('inventory import and export', () => {
       [card],
       {},
       { skill1: 'atk_20' },
-      'GL',
     );
     expect(inventory['100000100']).toBe(3);
     expect(inventory.enchantments['100000100']).toEqual([['atk_20']]);
@@ -324,7 +323,7 @@ describe('inventory import and export', () => {
     inventory.visionCardsLevels['900'] = [4];
     // entries of old saves that are not items
     Object.assign(inventory, { version: 2, excludeFromExpeditions: ['100'] });
-    const result = JSON.parse(exportJson(inventory, data, {}));
+    const result: unknown[] = JSON.parse(exportJson(inventory, data, {}));
     expect(result).toHaveLength(3);
     expect(result).toContainEqual({ id: '900', count: 1, level: 4 });
     expect(result).toContainEqual({ id: '100', count: 1 });

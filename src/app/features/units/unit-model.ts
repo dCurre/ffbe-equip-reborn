@@ -297,16 +297,18 @@ export function farmedStmrSources(mine: OwnedUnit): { source: StmrSource; text: 
   return sources;
 }
 
-export function useStmrSource(mine: OwnedUnit, source: StmrSource): void {
+export function useStmrSource(mine: OwnedUnit, unit: GameUnit, source: StmrSource): void {
   const farmableStmr = mine.farmableStmr ?? 0;
   if (source === 'sevenStar') {
     mine.farmableStmr = farmableStmr - 2;
     mine.sevenStar = (mine.sevenStar ?? 0) - 1;
   } else if (source === 'twoLower') {
     mine.farmableStmr = farmableStmr - 1;
+    takeBaseCopies(mine, unit, 2);
     mine.number -= 2;
   } else if (source === 'oneLowerAndMoogle') {
     mine.farmableStmr = farmableStmr - 1;
+    takeBaseCopies(mine, unit, 1);
     mine.number -= 1;
   } else {
     mine.farmableStmr = farmableStmr - 1;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BoardNode, decodeEsperLink, EsperBoard, isOutsideBoard, positionString } from './esper-model';
 
-const read = (file: string) => JSON.parse(readFileSync(`public/ALL/${file}.json`, 'utf8'));
+const read = <T>(file: string): T => JSON.parse(readFileSync(`public/ALL/${file}.json`, 'utf8'));
 
 /** The positions of every node of the board that its rarity reaches. */
 function positions(nodes: BoardNode[], rarity: number, found: string[] = []): string[] {
@@ -14,8 +14,8 @@ function positions(nodes: BoardNode[], rarity: number, found: string[] = []): st
 }
 
 describe('default Espers of the builder', () => {
-  const boards: Record<string, EsperBoard> = read('esperBoards');
-  const espers: { id: string; name: string; maxLevel: number; buildLink: string }[] = read('defaultBuilderEspers');
+  const boards = read<Record<string, EsperBoard>>('esperBoards');
+  const espers = read<{ id: string; name: string; maxLevel: number; buildLink: string }[]>('defaultBuilderEspers');
   it.each(espers)('$name: the link selects every node of the board', (esper) => {
     const link = decodeEsperLink(esper.buildLink.split('#')[1], [esper])!;
     const selected = link.selectedSkills.filter((position) => position !== '0_0');

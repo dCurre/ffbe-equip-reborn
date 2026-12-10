@@ -1,34 +1,14 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { isNV } from '../../../core/constants/unit-restrictions';
 import type { UnitData } from '../../game/models/unit.model';
+import type { ItemInventory, OwnedUnit, OwnedUnits } from '../../../core/inventory-data';
 import { showLoadError, showSaveError } from '../helpers/drive-errors';
 import { StaticData } from './static-data';
 import { Toast } from './toast';
 import { UserData, UserTable } from './user-data';
 import { STRINGS } from '../../strings/en';
 
-/** What the user owns of one unit (`number` = 6* or under, `farmable` = TMR still to farm; the others only for 7* / NV units). */
-export interface OwnedUnit {
-  number: number;
-  farmable: number;
-  sevenStar?: number;
-  farmableStmr?: number;
-  nv?: number;
-  /** the base copies by exact rarity ("1" … "6"); valid only while it adds up to `number` (see `copiesByRarity`) */
-  base?: Record<string, number>;
-  /** how many of the `nv` copies are NV+ */
-  nvPlus?: number;
-  /** the NV copies at each EX level (EX0 to EX3); valid only while it adds up to `nv` (see `exCounts`) */
-  exCopies?: number[];
-  /** how many of the `exCopies` of each level are NV+; valid only while it adds up to `nvPlus` (see `nvPlusExCounts`) */
-  nvPlusEx?: number[];
-  /** the highest EX level of the NV copies */
-  exRank?: number;
-  tmrMoogles?: number[];
-  favourite?: boolean;
-}
-
-export type OwnedUnits = Record<string, OwnedUnit>;
+export type { ItemInventory, OwnedUnit, OwnedUnits } from '../../../core/inventory-data';
 
 /** The user has a copy of the unit (an entry can also be only a unit to farm). */
 export const isOwned = (unit: Partial<Pick<OwnedUnit, 'number' | 'sevenStar' | 'nv'>> | undefined): boolean =>
@@ -39,13 +19,6 @@ export const totalCopies = (unit: Pick<OwnedUnit, 'number' | 'sevenStar' | 'nv'>
   unit.number + (unit.sevenStar ?? 0) + (unit.nv ?? 0);
 
 export type OwnedConsumables = Record<string, number>;
-
-/** The item counts by item id, plus the two sub-objects stored next to them. */
-export interface ItemInventory {
-  enchantments: Record<string, string[][]>;
-  visionCardsLevels: Record<string, unknown>;
-  [itemId: string]: number | Record<string, string[][]> | Record<string, unknown>;
-}
 
 interface TmrItem {
   id: string;

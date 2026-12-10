@@ -5,6 +5,7 @@ import {
   decodeEsperLink,
   encodeEsperLink,
   EsperBoard,
+  linkedEsper,
   newEsper,
   statBonus,
   toggleNode,
@@ -130,5 +131,25 @@ describe('esper model', () => {
     // the center and the 60 nodes of the game files, no node of the outer ring
     expect(copy.selectedSkills).toHaveLength(61);
     expect(copy.selectedSkills).not.toContain('5_1');
+  });
+});
+
+describe('an Esper of a link', () => {
+  const boards = { Ifrit: {} as EsperBoard };
+
+  it('is used with a known name and rarity, its level kept in range and its nodes as texts', () => {
+    expect(linkedEsper({ name: 'Ifrit', rarity: 2, level: 99, selectedSkills: ['1_0', 3] }, boards)).toMatchObject({
+      level: 40,
+      selectedSkills: ['1_0'],
+    });
+    expect(linkedEsper({ name: 'Ifrit', rarity: 1 }, boards)).toMatchObject({ level: 30, selectedSkills: [] });
+  });
+
+  it('is left out with a name or a rarity the game does not have', () => {
+    expect(linkedEsper({ name: 'Nobody', rarity: 1 }, boards)).toBeNull();
+    expect(linkedEsper({ name: 'constructor', rarity: 1 }, boards)).toBeNull();
+    expect(linkedEsper({ name: 'Ifrit', rarity: 9 }, boards)).toBeNull();
+    expect(linkedEsper({ name: 'Ifrit', rarity: '2' }, boards)).toBeNull();
+    expect(linkedEsper('Ifrit', boards)).toBeNull();
   });
 });

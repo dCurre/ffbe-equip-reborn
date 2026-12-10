@@ -6,13 +6,15 @@ import {
   resolveGoal,
   withConditions,
 } from './goal';
+import type { SkillUnit } from '../../unit-search/unit-search-model';
 
-const emptyUnit = () => ({
-  lb: { name: 'Burst', minEffects: [], maxEffects: [], effects: [] },
-  actives: [],
-  passives: [],
-  magics: [],
-});
+const emptyUnit = () =>
+  ({
+    lb: { name: 'Burst', minEffects: [], maxEffects: [], effects: [] },
+    actives: [],
+    passives: [],
+    magics: [],
+  }) as unknown as SkillUnit;
 
 describe('builder goal', () => {
   it('offers the default goals first, then the skills of the unit', () => {
@@ -20,6 +22,34 @@ describe('builder goal', () => {
     expect(options[0].value).toBe('heal');
     expect(options.some((o) => o.value === 'physicalDamage' && o.kind === 'damage')).toBe(true);
     expect(options.find((o) => o.value === 'hp')?.kind).toBe('stat');
+  });
+
+  it('offers one LB: the one a learned passive puts in place of the base one, else the base one', () => {
+    const damage = (coef: number) => [{ effect: { damage: { mechanism: 'physical', damageType: 'body', coef } }, desc: '' }];
+    const unit = (rarity: number, level: number) =>
+      ({
+        ...emptyUnit(),
+        lb: { name: 'Army of One', minEffects: damage(4), maxEffects: damage(4.1) },
+        passives: [
+          {
+            id: '1',
+            name: 'Focus',
+            rarity,
+            level,
+            effects: [{ effect: { replaceLb: { name: 'Army of One', minEffects: damage(42), maxEffects: damage(48) } }, desc: '' }],
+          },
+        ],
+      }) as unknown as SkillUnit;
+    const lbs = (u: SkillUnit, level?: number) =>
+      goalOptions(u, level)
+        .filter((o) => o.kind === 'lb')
+        .map((o) => o.value);
+    // Lightning: the passive comes at 6★ level 1, the base LB is never used
+    expect(lbs(unit(6, 1))).toEqual(['LB_REPLACED']);
+    // a 7★ passive at level 101: the base LB up to level 100
+    expect(lbs(unit(7, 101), 100)).toEqual(['LB']);
+    expect(lbs(unit(7, 101), 101)).toEqual(['LB_REPLACED']);
+    expect(lbs(emptyUnit())).toEqual([]);
   });
 
   it('gives the formula of a default goal', () => {

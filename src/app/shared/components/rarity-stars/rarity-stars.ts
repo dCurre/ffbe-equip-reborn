@@ -1,7 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { Icon } from '../icon/icon';
 
-const starOf = (count: number): string => `star-${count <= 2 ? 1 : count === 6 ? 5 : count}`; // 1★ and 2★ share the white star, 5★ and 6★ the rainbow one
+// 1★ and 2★ share the white star; 5★ and up (6★ units, items up to 10★) the rainbow one: there is no picture above it
+const starOf = (count: number): string => `star-${count <= 2 ? 1 : Math.min(count, 5)}`;
 
 /**
  * A rarity of a unit: the number and one star in the colour of the rarity, the crystal after the 7, the badge alone for NV and
@@ -18,6 +19,8 @@ export class RarityStars {
   readonly rarity = input.required<string>();
   /** the max stars: draws the range, without the number */
   readonly max = input<number | string>();
+  /** an item: the number and the plain 1★ star, whatever the rarity (the colours and the crystal are for units) */
+  readonly item = input(false);
   /** the size of the stars in pixels */
   readonly size = input(16);
   protected readonly range = computed<string[]>(() => {
@@ -28,6 +31,7 @@ export class RarityStars {
   protected readonly isStar = computed(() => !this.rarity().startsWith('NV'));
   protected readonly icon = computed(() => {
     const rarity = this.rarity();
+    if (this.item()) return 'star-1';
     if (rarity === 'NV') return 'crystal-NV';
     if (rarity === 'NV+') return 'crystal-NVPlus';
     if (rarity === '7') return 'crystal-sevenStarCrystal';

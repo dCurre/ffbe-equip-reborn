@@ -34,6 +34,11 @@ export const SPRITE_SHEETS = {
 
 export const ICONS = {
   // --- Drawings ---
+  'farm-hint': {
+    kind: 'svg',
+    title: 'Item to farm',
+    path: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 5a7 7 0 1 1 0 14a7 7 0 1 1 0-14zM12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z',
+  },
   favourite: {
     kind: 'svg',
     path: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
@@ -248,11 +253,11 @@ export const ICONS = {
   'crystal-rainbowCrystal': { kind: 'sprite', title: 'Base 5★ unit' },
   'crystal-redCrystal': { kind: 'sprite', title: 'Base 6★ unit' },
   'crystal-sevenStarCrystal': { kind: 'sprite', title: '7★ unit' },
-  // --- Pictures: rarity stars (the white one is for 1★ and 2★, the rainbow one for 5★ and 6★) ---
+  // --- Pictures: rarity stars (the white one is for 1★ and 2★, the rainbow one for 5★ and up) ---
   'star-1': { kind: 'image', src: 'img/icons/stars/rarity-1.png', title: '1★ or 2★' },
   'star-3': { kind: 'image', src: 'img/icons/stars/rarity-3.png', title: '3★' },
   'star-4': { kind: 'image', src: 'img/icons/stars/rarity-4.png', title: '4★' },
-  'star-5': { kind: 'image', src: 'img/icons/stars/rarity-5.png', title: '5★ or 6★' },
+  'star-5': { kind: 'image', src: 'img/icons/stars/rarity-5.png', title: '5★ or more' },
   'star-empty': { kind: 'image', src: 'img/icons/star_icon.png', title: 'Rarity the unit can reach' },
   // --- Sprites: element ---
   'element-dark': { kind: 'sprite', title: 'Dark' },

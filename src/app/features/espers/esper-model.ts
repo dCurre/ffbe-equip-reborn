@@ -1,6 +1,7 @@
 import { baseStats } from '../../../core/constants/base-lists';
 import { importBoardConversion, importBoardOuter } from '../../../core/constants/game-ids';
 import { percentValues } from '../../../core/constants/stat-values';
+import { fields, text, texts } from '../../shared/helpers/unknown-values';
 
 // The rules of the Esper training board: SP, stats, what a node gives and the shared link. No DOM, no Angular.
 // The saved shape of an owned Esper is the one of the old site (the Drive file `espers_<server>.json`): the unit builder reads it.
@@ -73,6 +74,9 @@ export interface OwnedEsper extends Effects {
   selectedSkills: string[];
   [stat: string]: unknown;
 }
+
+/** What the link of an Esper board holds. */
+export type EsperLinkFields = Pick<OwnedEsper, 'name' | 'rarity' | 'level' | 'selectedSkills'>;
 
 /** The levels of each rarity: any rarity can go down to level 1. */
 export const LEVEL_RANGE: Record<number, { min: number; max: number }> = {
@@ -353,6 +357,20 @@ export function applySelectedNodes(board: EsperBoard, esper: OwnedEsper): void {
   }
 }
 
+/**
+ * An Esper of a link as the page can use it: a name with a board and a rarity of the game, the level kept in its range,
+ * the nodes as texts. Null for anything else (a link edited by hand).
+ */
+export function linkedEsper(value: unknown, boards: Record<string, EsperBoard>): OwnedEsper | null {
+  const esper = fields(value) as OwnedEsper;
+  const name = text(esper.name);
+  if (!name || !Object.hasOwn(boards, name) || !Number.isInteger(esper.rarity) || !LEVEL_RANGE[esper.rarity])
+    return null;
+  esper.level = clampLevel(Number.isInteger(esper.level) ? esper.level : LEVEL_RANGE[esper.rarity].max, esper.rarity);
+  esper.selectedSkills = texts(esper.selectedSkills);
+  return esper;
+}
+
 /** The Esper at another rarity: the nodes it picked stay picked, except the ones the new rarity does not have. */
 export function changeRarity(board: EsperBoard, esper: OwnedEsper, rarity: number): OwnedEsper {
   const changed = newEsper(esper, rarity, board);
@@ -393,7 +411,7 @@ const bin2hex = (bin: string): string =>
 const hex2bin = (hex: string): string =>
   [...hex].map((char) => parseInt(char, 16).toString(2).padStart(4, '0')).join('');
 
-export function encodeEsperLink(esper: OwnedEsper): string {
+export function encodeEsperLink(esper: EsperLinkFields): string {
   const bit = ([x, y]: number[]): string => {
     const position = positionString(x, y);
     return position === '0_0' || esper.selectedSkills.includes(position) ? '1' : '0';

@@ -53,6 +53,17 @@ describe('calculateBuildValueWithFormula: physical damage', () => {
     });
 });
 
+describe('calculateBuildValueWithFormula: physical skill that consumes all the MP', () => {
+    // Energy Shot: 1x ATK with 0.6x of the consumed MP; the data has `mpCoef` and no `coef`
+    it('is (1 + mpCoef * MP) * ATK^2 / DEF, not NaN', () => {
+        const formula = { type: 'damage', value: { mechanism: 'physical', damageType: 'body', mpCoef: 0.6 } };
+        const unitBuild = makeUnitBuild(ctx, { level: 100, stats: { atk: 1000, mp: 200 } });
+        unitBuild.innateElements = [];
+        const result = ctx.calculateBuildValueWithFormula(NO_ITEMS(), unitBuild, makeEnemy(ctx), formula, 'avg');
+        assert.equal(result.max, ((1 + 0.6 * 200) * 1000 * 1000) / 100 * 2);
+    });
+});
+
 describe('calculateBuildValueWithFormula: magical damage', () => {
     it('uses MAG and the enemy SPR', () => {
         const result = damage('Maximize M_DAMAGE', { unit: { stats: { mag: 800, atk: 5000 } }, enemy: { def: 1, spr: 200 } });

@@ -14,7 +14,6 @@ import { ProgressBar } from '../../shared/components/progress-bar/progress-bar';
 import { Panel } from '../../shared/components/panel/panel';
 import { showSaveError } from '../../shared/helpers/drive-errors';
 import { Inventory, totalCopies } from '../../shared/services/inventory';
-import { ServerContext } from '../../shared/services/server-context';
 import { StaticData } from '../../shared/services/static-data';
 import { Toast } from '../../shared/services/toast';
 import { UserData } from '../../shared/services/user-data';
@@ -100,7 +99,6 @@ export class DataImport {
   private readonly toast = inject(Toast);
   private readonly userData = inject(UserData);
   private readonly inventory = inject(Inventory);
-  private readonly serverContext = inject(ServerContext);
 
   protected readonly offlineUrl = 'https://github.com/Elvlin/exvius-offline';
   protected readonly kindNames = STRINGS.dataImport.kindNames;
@@ -192,7 +190,6 @@ export class DataImport {
       this.cardList,
       this.enchantments,
       itemEnhancementBySkillId as unknown as Record<string, string>,
-      this.serverContext.server(),
     );
     this.pendingInventory = inventory;
     const found = file.length - messages.length;
@@ -306,7 +303,6 @@ export class DataImport {
   /** The units of the file as the collection of the site; what the site does not know is counted, not imported. */
   private readUnits(file: ImportedUnit[], unknown: string[] = []): RecapLine {
     const { owned, messages } = importUnits(file, {
-      server: this.serverContext.server(),
       releasedUnits: this.released,
       units: this.units ?? {},
       items: this.items,

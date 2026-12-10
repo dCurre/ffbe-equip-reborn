@@ -6,5 +6,9 @@
   @if (isStar()) {
     {{ rarity() }}
   }
-  <app-icon [name]="icon()" [size]="isStar() && rarity() !== '7' ? size() : undefined" [width]="rarity() === 'NV+' ? 30 : undefined" />
+  <app-icon
+    [name]="icon()"
+    [title]="item() ? rarity() + '★' : undefined"
+    [size]="isStar() && (item() || rarity() !== '7') ? size() : undefined"
+    [width]="rarity() === 'NV+' ? 30 : undefined" />
 }

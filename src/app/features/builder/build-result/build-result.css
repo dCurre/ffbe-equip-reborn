@@ -86,7 +86,7 @@
 }
 
 .build-result.detailed-view {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr); /* not 1fr: a long effect wraps instead of widening the card */
 }
 
 /* the columns follow the card, not the window: the card is half the page on a desktop */
@@ -107,14 +107,49 @@
   width: auto;
 }
 
+/* every item line is a table of its own: the same grid on each, so picture, name, effects and access are columns down the build */
+.detailed app-item-line {
+  display: grid;
+  grid-template-columns: 56px minmax(150px, 1fr) minmax(0, 1.6fr) minmax(110px, 0.8fr);
+  align-items: center;
+}
+
+.detailed ::ng-deep .td {
+  display: block;
+  min-width: 0;
+  border-top: 0;
+}
+
 @container (width < 520px) {
   .build-result {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* not 1fr: a long effect wraps instead of widening the card */
   }
 
   .slot-line.own-row {
     justify-self: stretch;
     width: auto;
+  }
+
+  /* the four cells of the item line (picture, name, effects, access) are as wide as a table needs: here they wrap, the effects and the access on a line of their own */
+  .detailed {
+    display: block;
+  }
+
+  .detailed app-item-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* the picture and the name stay on the same line, the name takes what is left */
+  .detailed ::ng-deep app-item-name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .detailed ::ng-deep app-item-special,
+  .detailed ::ng-deep app-item-access {
+    flex: 1 1 100%;
   }
 }
 
@@ -134,11 +169,12 @@
 .slot-line.empty {
   gap: 10px;
   padding-left: 60px;
-  opacity: 0.8;
 }
 
+/* the icon is pale, the name of the slot keeps the text color (the whole line at 0.8 was too pale on the light theme) */
 .slot-line.empty app-icon {
   filter: grayscale(1);
+  opacity: 0.6;
 }
 
 .slot-line.enhanced ::ng-deep .itemName {
@@ -218,10 +254,31 @@
 
 .detailed {
   flex: 1;
+  --value-group-icons-wrap: wrap; /* a long row of killers or resists wraps too */
+  min-width: 0; /* a long effect wraps instead of pushing the line out of the card */
   cursor: pointer;
 }
 
 .hint {
-  padding: 0 8px;
+  margin: 0 8px;
   cursor: help;
+}
+
+.support-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--color-text-muted, inherit);
+}
+
+.support {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding-inline: 8px;
+  font-weight: 700;
+  border-color: var(--color-support-border);
 }

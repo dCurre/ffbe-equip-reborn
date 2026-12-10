@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { strangeStats } from '../unit-skill-model';
 import { Icon } from '../../../shared/components/icon/icon';
-import type { SkillEntry } from '../unit-skill-data';
+import type { SkillEntry } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
 
 /** A warning when a damage skill uses a stat that is not the usual one. */

@@ -46,19 +46,23 @@
   cursor: pointer;
 }
 
-.tabs a {
+.tabs button {
   display: block;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: none;
   margin-right: 2px;
   padding: 10px 15px;
   border: 1px solid transparent;
   border-radius: 4px 4px 0 0;
 }
 
-.tabs li:hover a {
+.tabs li:hover button {
   border-color: var(--color-border);
 }
 
-.tabs li.active a {
+.tabs li.active button {
   background-color: var(--color-primary);
   border-bottom-color: var(--color-esper-tab-selected-border);
 }
@@ -77,7 +81,7 @@
 }
 
 @media (max-width: 768px) {
-  .tabs a {
+  .tabs button {
     padding: 6px 8px;
   }
 }

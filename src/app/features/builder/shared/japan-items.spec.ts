@@ -1,22 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { BuildItem } from '../../../../core/builder/build-types';
 import { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
+const data: (BuildItem & { server?: string })[] = JSON.parse(readFileSync('public/ALL/data.json', 'utf8'));
 
-const data: any[] = JSON.parse(readFileSync('public/ALL/data.json', 'utf8'));
-
-function storage(excludeJapan: boolean): any {
+function storage(excludeJapan: boolean): DataStorage {
   const build = new UnitBuild();
-  const result: any = new DataStorage({
+  const result = new DataStorage({
     currentBuild: () => build,
     ownedUnits: () => null,
     itemEnchantments: () => null,
     allBuilds: () => ({ builds: [build], index: 0 }),
-  } as any);
+  });
   result.setData(data);
-  result.alreadyUsedItems = { enhancements: {} };
+  result.alreadyUsedItems = { enhancements: {} } as DataStorage['alreadyUsedItems'];
   result.unstackablePinnedItems = [];
   result.excludeJapan = excludeJapan;
   return result;
@@ -33,12 +32,12 @@ describe('the equipment of the Japan version', () => {
   });
 
   it('are left out with the Global source, and only them', () => {
-    const excluded = storage(true).getAvailableNumbers(japanOnly);
+    const excluded = storage(true).getAvailableNumbers(japanOnly!);
     expect(excluded.available).toBe(0);
-    expect(storage(true).getAvailableNumbers(global).available).toBeGreaterThan(0);
+    expect(storage(true).getAvailableNumbers(global!).available).toBeGreaterThan(0);
   });
 
   it('count with the other sources', () => {
-    expect(storage(false).getAvailableNumbers(japanOnly).available).toBeGreaterThan(0);
+    expect(storage(false).getAvailableNumbers(japanOnly!).available).toBeGreaterThan(0);
   });
 });

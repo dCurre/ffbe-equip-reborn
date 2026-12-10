@@ -1,6 +1,6 @@
 <div class="itemName">
   @if (item().rarity) {
-    <span class="rarity">{{ item().rarity }}★</span>{{ ' ' }}
+    <span class="rarity"><app-rarity-stars [rarity]="'' + item().rarity" [item]="true" /></span>{{ ' ' }}
   }
   @if (!link()) {
     {{ item().name }}

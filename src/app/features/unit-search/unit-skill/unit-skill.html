@@ -27,7 +27,7 @@
         }
         @if (skill().rarity && skill().level) {
           <div class="rarityAndLevel">
-            <span class="rarity">{{ skill().rarity }}{{ skill().rarity === 'NV' ? '' : '★' }}</span>
+            <span class="rarity"><app-rarity-stars [rarity]="'' + skill().rarity" /></span>
             @if (skill().exLevel) {
               <span class="exLevel">{{ t.ex }}{{ skill().exLevel }}</span>
             } @else {

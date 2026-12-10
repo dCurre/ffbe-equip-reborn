@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { typeList, typeListLiterals, weaponList } from '../../../core/constants/item-types';
+import { typeList, weaponList } from '../../../core/constants/item-types';
 import { Item, containsText, buildSearchString } from '../../game/helpers/item';
 import { releaseDate } from '../../game/helpers/release-date';
 import { VisionCard } from '../../game/helpers/vision-cards';
@@ -219,7 +219,7 @@ export class InventoryPage {
   private readonly stmrLines = computed<ItemEntry[]>(() =>
     farmableStmrLines(this.data(), this.user.units(), this.user.items())
       .filter((line) => (line.stmrAccess?.stmrMoogle ?? 0) <= this.stmrMoogle())
-      .filter((line) => !this.onlyTimeLimited() || this.units()[line.item['stmrUnit']]?.summon_type === 'event'),
+      .filter((line) => !this.onlyTimeLimited() || this.units()[line.item['stmrUnit']!]?.summon_type === 'event'),
   );
 
   private readonly tabLines = computed<ItemEntry[]>(() => {
@@ -265,7 +265,7 @@ export class InventoryPage {
     const present = new Set(this.tabLines().map((line) => line.item.type));
     return typeList
       .filter((type) => present.has(type))
-      .map((value) => ({ value, tooltip: typeListLiterals[value as keyof typeof typeListLiterals] ?? value }));
+      .map((value) => ({ value, tooltip: (STRINGS.itemTypeNames as Record<string, string>)[value] ?? value }));
   });
   /** The sexes and roles some item of the tab is limited to, to choose from (they can hide an item from the Builder). */
   protected readonly restrictionChoices = computed<Choice[]>(() => {
@@ -441,7 +441,7 @@ export class InventoryPage {
   }
 
   protected typeName(type: string): string {
-    return (typeListLiterals as Record<string, string>)[type] ?? STRINGS.inventory.visionCards;
+    return (STRINGS.itemTypeNames as Record<string, string>)[type] ?? STRINGS.inventory.visionCards;
   }
 
   @HostListener('window:keydown.escape')
@@ -530,7 +530,7 @@ export class InventoryPage {
   protected add(line: ItemEntry): void {
     if (addItem(this.user.items(), line) === 'limit') {
       this.limitLine = line;
-      this.limitNumber.set(line.item['maxNumber']);
+      this.limitNumber.set(line.item['maxNumber']!);
       this.limitOpen.set(true);
       return;
     }
@@ -589,7 +589,7 @@ export class InventoryPage {
   }
 
   protected stmrUnitName(line: ItemEntry): string {
-    return this.units()[line.item['stmrUnit']]?.name ?? '';
+    return this.units()[line.item['stmrUnit']!]?.name ?? '';
   }
 
   // --- Tools ---

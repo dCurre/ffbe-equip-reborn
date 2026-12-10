@@ -12,7 +12,7 @@
       <span class="rarity">
         <app-icon [name]="crystal" />
         @if (unit()?.max_rarity !== 'NV') {
-          {{ unit()?.max_rarity }}★
+          <app-rarity-stars [rarity]="'' + unit()?.max_rarity" />
         }
       </span>
     }

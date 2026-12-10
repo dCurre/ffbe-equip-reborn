@@ -29,8 +29,8 @@ describe('enemy', () => {
 
 describe('the enemy of the Builder', () => {
   it('is one for every tab', () => {
-    const first = new BuilderState({ server: () => 'GL' } as unknown as ServerContext);
-    const tab = new BuilderState({ server: () => 'GL' } as unknown as ServerContext, first);
+    const first = new BuilderState({} as unknown as ServerContext);
+    const tab = new BuilderState({} as unknown as ServerContext, first);
     setEnemy(tab, { name: 'b', def: 200, races: ['beast'] }, {});
     expect(first.monster().def).toBe('200');
     expect(first.races()).toEqual(['beast']);

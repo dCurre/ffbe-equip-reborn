@@ -18,7 +18,6 @@ import { Combobox } from '../../../shared/components/combobox/combobox';
 import { Icon } from '../../../shared/components/icon/icon';
 import { SearchBox } from '../../../shared/components/search-box/search-box';
 import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
-import { ServerContext } from '../../../shared/services/server-context';
 import { StaticData } from '../../../shared/services/static-data';
 import { UserData } from '../../../shared/services/user-data';
 import { STRINGS } from '../../../strings/en';
@@ -82,7 +81,6 @@ export class EventTable {
   readonly stage = input<number | null>(null);
   private readonly staticData = inject(StaticData);
   private readonly userData = inject(UserData);
-  private readonly serverContext = inject(ServerContext);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly openedRow = viewChild<ElementRef<HTMLElement>>('openedRow');
@@ -98,18 +96,18 @@ export class EventTable {
   protected readonly allSeries = computed(() => distinct(this.events().map((event) => event.series)));
   /** the stages of the imported save, in the account of the user */
   protected readonly cleared = resource({
-    params: () => (this.userData.loggedIn() ? this.serverContext.server() : undefined),
+    params: () => (this.userData.loggedIn() || undefined),
     loader: async () => new Set(await this.userData.read<number[]>('clearedMissions', [])),
   });
   protected readonly completed = computed(() => (this.cleared.hasValue() ? this.cleared.value() : new Set<number>()));
   /** the bonus objectives completed in each stage, by their position */
   protected readonly challenges = resource({
-    params: () => (this.userData.loggedIn() ? this.serverContext.server() : undefined),
+    params: () => (this.userData.loggedIn() || undefined),
     loader: () => this.userData.read<Record<string, number[]>>('clearedChallenges', {}),
   });
   /** the best score of each stage that has one */
   protected readonly scores = resource({
-    params: () => (this.userData.loggedIn() ? this.serverContext.server() : undefined),
+    params: () => (this.userData.loggedIn() || undefined),
     loader: () => this.userData.read<Record<string, number>>('stageScores', {}),
   });
   /** the monsters (over 2 MB) are downloaded at the first search */

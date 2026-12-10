@@ -12,6 +12,7 @@ export function showMoreOnScroll(
   rootMargin: string,
 ): void {
   afterRenderEffect((onCleanup) => {
+    limit(); // observe again after each page: a marker that is still in view fires no new event
     const marker = end()?.nativeElement;
     if (!marker) return;
     const observer = new IntersectionObserver(

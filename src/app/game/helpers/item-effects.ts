@@ -2,6 +2,7 @@ import { baseStats } from '../../../core/constants/base-lists';
 import { typeList } from '../../../core/constants/item-types';
 import { KillerEntry } from '../components/killer-list/killer-list';
 import { ResistEntry } from '../components/resist-list/resist-list';
+import type { Skill } from '../../../core/skill-data';
 import { Item } from './item';
 import { STRINGS } from '../../strings/en';
 
@@ -22,11 +23,6 @@ export type ItemEffect =
   | { kind: 'conditional'; icon: string; stats: string; equipment: string }
   | { kind: 'line'; parts: EffectPart[]; skill: boolean };
 
-interface SkillData {
-  icon: string;
-  name: string;
-  effects: { desc: string }[];
-}
 
 const text = (value: string): EffectPart => ({ type: 'text', text: value });
 const line = (...parts: (EffectPart | string)[]): ItemEffect => ({
@@ -34,14 +30,18 @@ const line = (...parts: (EffectPart | string)[]): ItemEffect => ({
   parts: parts.map((part) => (typeof part === 'string' ? text(part) : part)),
   skill: false,
 });
-const skillPart = (skill: SkillData): EffectPart => ({
+const skillPart = (skill: Skill): EffectPart => ({
   type: 'skill',
-  icon: skill.icon,
+  icon: skill.icon!,
   name: skill.name,
   description: skill.effects.map((effect) => effect.desc).join(', '),
 });
 
-function wielding(item: Item, key: string, suffix: string): ItemEffect[] {
+function wielding(
+  item: Item,
+  key: 'singleWielding' | 'singleWieldingOneHanded' | 'dualWielding' | 'oneWeaponMastery',
+  suffix: string,
+): ItemEffect[] {
   const values = item[key];
   if (!values) return [];
   return baseStats
@@ -126,7 +126,7 @@ export function itemEffects(item: Item): ItemEffect[] {
   }
   if (item['evoMag']) effects.push(line(STRINGS.itemEffects.evoMag(item['evoMag'])));
   for (const esper of Object.keys(item['esperStatsBonus'] ?? {})) {
-    const hp = item['esperStatsBonus'][esper].hp;
+    const hp = item['esperStatsBonus']![esper].hp;
     effects.push(
       line(esper === 'all' ? STRINGS.itemEffects.espersBonus(hp) : STRINGS.itemEffects.esperBonus(esper, hp)),
     );
@@ -147,7 +147,7 @@ export function itemEffects(item: Item): ItemEffect[] {
     effects.push(line(STRINGS.itemEffects.guts(chance, ifHpOver, time)));
   }
   for (const key of Object.keys(item['evokeDamageBoost'] ?? {})) {
-    const value = item['evokeDamageBoost'][key];
+    const value = item['evokeDamageBoost']![key];
     effects.push(
       line(key === 'all' ? STRINGS.itemEffects.allSummonDamage(value) : STRINGS.itemEffects.summonDamage(value, key)),
     );

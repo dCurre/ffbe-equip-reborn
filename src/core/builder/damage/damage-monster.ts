@@ -1,4 +1,4 @@
-import type { Slot, Formula } from '../build-types.js';
+import type { CalculatedValue, DamageContext, Formula, Slot } from '../build-types.js';
 import type { UnitBuild } from '../unit-build.js';
 import type { EnemyStats } from '../enemy-stats.js';
 import { calculateStatValue } from '../stat-calculation.js';
@@ -12,11 +12,12 @@ export function monsterHitValue(
   itemAndPassives: Slot[],
   unitBuild: UnitBuild,
   enemyStats: EnemyStats,
-  context: any,
+  context: Partial<DamageContext>,
 ) {
   const [offStat, defStat] = kind == 'physical' ? ['atk', 'def'] : ['mag', 'spr'];
+  // a DEF already calculated by the goal is a { min, avg, max } of the same value
   const defValue =
-    context.alreadyCalculatedValues?.[defStat] ||
+    context.alreadyCalculatedValues?.[defStat]?.avg ||
     calculateStatValue(itemAndPassives, defStat, unitBuild, context.berserk).total;
   const offValue =
     enemyStats[offStat as 'atk'] * (1 + enemyStats.buffs[offStat] / 100 - enemyStats.breaks[offStat] / 100);
@@ -38,13 +39,13 @@ export function calculateMonsterDamage(
   itemAndPassives: Slot[],
   unitBuild: UnitBuild,
   enemyStats: EnemyStats,
-  context: any = {},
-): any {
-  let result1, result2, atk, mag, def, spr, baseValue, mitigation;
+  context: Partial<DamageContext> = {},
+): CalculatedValue | undefined {
+  let result1: CalculatedValue, result2: CalculatedValue, atk, mag, def, spr, baseValue, mitigation;
   switch (monsterAttackFormula.type) {
     case '+':
-      result1 = calculateMonsterDamage(monsterAttackFormula.value1!, itemAndPassives, unitBuild, enemyStats, context);
-      result2 = calculateMonsterDamage(monsterAttackFormula.value2!, itemAndPassives, unitBuild, enemyStats, context);
+      result1 = calculateMonsterDamage(monsterAttackFormula.value1!, itemAndPassives, unitBuild, enemyStats, context)!;
+      result2 = calculateMonsterDamage(monsterAttackFormula.value2!, itemAndPassives, unitBuild, enemyStats, context)!;
       return {
         min: result1.min + result2.min,
         avg: result1.avg + result2.avg,
@@ -52,8 +53,8 @@ export function calculateMonsterDamage(
         switchWeapons: result1.switchWeapons || result2.switchWeapons,
       };
     case '*':
-      result1 = calculateMonsterDamage(monsterAttackFormula.value1!, itemAndPassives, unitBuild, enemyStats, context);
-      result2 = calculateMonsterDamage(monsterAttackFormula.value2!, itemAndPassives, unitBuild, enemyStats, context);
+      result1 = calculateMonsterDamage(monsterAttackFormula.value1!, itemAndPassives, unitBuild, enemyStats, context)!;
+      result2 = calculateMonsterDamage(monsterAttackFormula.value2!, itemAndPassives, unitBuild, enemyStats, context)!;
       return {
         min: result1.min * result2.min,
         avg: result1.avg * result2.avg,
@@ -89,7 +90,7 @@ export function calculateMonsterDamage(
           };
         case 'atkDamageWithFixedMechanism':
           if (context.alreadyCalculatedValues && context.alreadyCalculatedValues['def']) {
-            def = context.alreadyCalculatedValues['def'];
+            def = context.alreadyCalculatedValues['def'].avg;
           } else {
             def = calculateStatValue(itemAndPassives, 'def', unitBuild, context.berserk).total;
           }

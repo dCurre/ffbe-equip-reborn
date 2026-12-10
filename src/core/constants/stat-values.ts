@@ -1,4 +1,4 @@
-export const percentValues: Record<string, string> = {
+export const percentValues: Record<string, `${string}%`> = {
   hp: 'hp%',
   mp: 'mp%',
   atk: 'atk%',

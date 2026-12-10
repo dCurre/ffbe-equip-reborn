@@ -1,17 +1,18 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- the unit data of a link is open */
 import { EX_ABILITY_SLOT, ITEM_AND_VISION_CARD_SLOTS, ITEM_SLOTS } from '../../../../core/builder/slots';
 import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { esperPicture } from '../../../game/helpers/esper-icon';
 import { STRINGS } from '../../../strings/en';
+import type { SharedUnit } from './state-hash';
+import type { BaseStat } from '../../../../core/constants/base-lists';
 
 /** The picture of a team (the old `exportBuildAsImage.js`): one card per unit, a second one for its Brave Shifted form. */
 
 const CARD_HEIGHT = 267;
 /** NV+ units have one more row, for the EX ability slot after the materia: the rows after it go down. */
-const extraHeight = (unit: any): number => (unit.nvPlus ? 30 : 0);
+const extraHeight = (unit: SharedUnit): number => (unit.nvPlus ? 30 : 0);
 
 /** The row and column of a slot in the 2-column grid of the items. */
-function slotCell(slot: number, unit: any): { row: number; column: number } {
+function slotCell(slot: number, unit: SharedUnit): { row: number; column: number } {
   if (slot === EX_ABILITY_SLOT) return { row: 5, column: 0 };
   const row = Math.floor(slot / 2);
   return { row: row >= 5 && unit.nvPlus ? row + 1 : row, column: slot % 2 };
@@ -45,7 +46,7 @@ const AILMENTS = [
   'charm',
   'stop',
 ];
-const STATS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
+const STATS: BaseStat[] = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
 
 const COLORS = [
   'text',
@@ -176,7 +177,7 @@ function drawBar(ctx: CanvasRenderingContext2D, x: number, y: number, share: num
   ctx.stroke();
 }
 
-async function drawStats(ctx: CanvasRenderingContext2D, unit: any, top: number): Promise<void> {
+async function drawStats(ctx: CanvasRenderingContext2D, unit: SharedUnit, top: number): Promise<void> {
   const x = 105;
   const y = 35 + top;
   drawText(ctx, unit.exAwakening ? `${unit.name} EX+${unit.exAwakening}` : unit.name, 105, y - 5, {
@@ -246,7 +247,7 @@ async function drawStats(ctx: CanvasRenderingContext2D, unit: any, top: number):
   });
 }
 
-async function drawItems(ctx: CanvasRenderingContext2D, unit: any, top: number): Promise<void> {
+async function drawItems(ctx: CanvasRenderingContext2D, unit: SharedUnit, top: number): Promise<void> {
   const x = 355;
   const y = 5 + top;
   for (const item of unit.items) {
@@ -281,7 +282,7 @@ async function drawItems(ctx: CanvasRenderingContext2D, unit: any, top: number):
   }
   // the slots with nothing at all (unavailable slots, as the left hand with a two-handed weapon, stay blank)
   for (const slot of ITEM_AND_VISION_CARD_SLOTS) {
-    if (unit.items.some((item: any) => item && item.slot === slot)) continue;
+    if (unit.items.some((item) => item && item.slot === slot)) continue;
     if (slot === EX_ABILITY_SLOT && !unit.nvPlus) continue;
     const { row, column } = slotCell(slot, unit);
     drawText(ctx, STRINGS.buildImage.empty, x + 40 + column * 180, y + row * 30 + 20, {
@@ -337,7 +338,7 @@ async function drawIconRow(
   }
 }
 
-async function drawCard(ctx: CanvasRenderingContext2D, unit: any, top: number, braveShifted: boolean): Promise<void> {
+async function drawCard(ctx: CanvasRenderingContext2D, unit: SharedUnit, top: number, braveShifted: boolean): Promise<void> {
   const extra = extraHeight(unit);
   const gradient = ctx.createLinearGradient(0, 0, 900, CARD_HEIGHT);
   gradient.addColorStop(0, color['background-start']);
@@ -399,12 +400,12 @@ async function drawCard(ctx: CanvasRenderingContext2D, unit: any, top: number, b
   );
 }
 
-const showsBraveShift = (unit: any): boolean =>
-  !!unit.braveShiftedUnit?.items.filter((item: any) => ITEM_SLOTS.includes(item.slot)).length;
+const showsBraveShift = (unit: SharedUnit): boolean =>
+  !!unit.braveShiftedUnit?.items.filter((item) => ITEM_SLOTS.includes(item.slot)).length;
 
 /** Draws the units (the `units` of a link) on the canvas, which is resized to fit them. */
-export async function drawTeam(canvas: HTMLCanvasElement, units: any[]): Promise<void> {
-  const cards = units.flatMap((unit) => (showsBraveShift(unit) ? [unit, unit.braveShiftedUnit] : [unit]));
+export async function drawTeam(canvas: HTMLCanvasElement, units: SharedUnit[]): Promise<void> {
+  const cards = units.flatMap((unit) => (showsBraveShift(unit) ? [unit, unit.braveShiftedUnit!] : [unit]));
   canvas.width = CARD_WIDTH;
   canvas.height = cards.reduce((total, unit) => total + CARD_HEIGHT + extraHeight(unit), 0);
   const ctx = canvas.getContext('2d')!;

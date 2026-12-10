@@ -5,8 +5,17 @@ import { itemStats } from './item-stats';
 
 export type { Item } from '../models/item.model';
 import type { Item } from '../models/item.model';
+import type { BuildItem, ItemStats } from '../../../core/builder/build-types';
+import type { Skill } from '../../../core/skill-data';
+
+/** The numbers of an item read by a name known only at run time (a stat chosen in the page: `atk`, `hp%`, `evoMag`…). */
+export const statsOf = (item: BuildItem): ItemStats => item as ItemStats;
+
+/** The fields of an item read by a name known only at run time, to compare or copy them. */
+export const fieldsOf = (item: BuildItem): Record<string, unknown> => item as Record<string, unknown>;
 import type { UnitData } from '../models/unit.model';
 import { searchName } from '../../shared/helpers/search-name';
+import { STRINGS } from '../../strings/en';
 
 type Units = Readonly<
   Record<string, Pick<UnitData, 'name'> & Partial<Pick<UnitData, 'jpname' | 'variantOf' | 'sex' | 'roles' | 'nvPlus'>>>
@@ -29,13 +38,15 @@ export function buildSearchString(item: Item, units: Units): string {
   const unitName = (id: string): string => (units[id] ? searchName(units[id]) : id);
   const parts: string[] = [item.name + (item['jpname'] ?? '')];
   const add = (...texts: string[]): void => void parts.push(...texts);
+  // the effects say what the page says: the text of each is the one of `STRINGS.itemEffects`
+  const t = STRINGS.itemEffects;
   add(
     itemStats(item)
       .map((entry) => entry.text)
       .join(''),
   );
-  if (item['evade']?.physical) add(`Evade physical ${item['evade'].physical}%`);
-  if (item['evade']?.magical) add(`Evade magical ${item['evade'].magical}%`);
+  if (item['evade']?.physical) add(t.evadePhysical(item['evade'].physical));
+  if (item['evade']?.magical) add(t.evadeMagical(item['evade'].magical));
   for (const resist of [...(item['resist'] ?? [])].reverse()) add(resist.name);
   for (const element of [...(item['element'] ?? [])].reverse()) add(element);
   for (const ailment of [...(item['ailments'] ?? [])].reverse()) add(ailment.name);
@@ -54,57 +65,53 @@ export function buildSearchString(item: Item, units: Units): string {
   if (item['allowUseOf']) {
     // as the old site: with several types, every part repeats the whole list
     if (Array.isArray(item['allowUseOf'])) {
-      parts[parts.length - 1] += item['allowUseOf'].map(() => `|Allow use of ${item['allowUseOf']}`).join('');
-    } else add(`Allow use of ${item['allowUseOf']}`);
+      parts[parts.length - 1] += item['allowUseOf'].map(() => `|${t.allowUseOf}${item['allowUseOf']}`).join('');
+    } else add(`${t.allowUseOf}${item['allowUseOf']}`);
   }
-  if (item['mpRefresh']) add(`Recover MP (${item['mpRefresh']}%) per turn`);
-  if (item['drawAttacks']) add(`+${item['drawAttacks']}% draw attacks`);
+  if (item['mpRefresh']) add(t.recoverMp(item['mpRefresh']));
+  if (item['drawAttacks']) add(t.drawAttacks(item['drawAttacks']));
   for (const text of item['special'] ?? []) add(text);
-  const wielding = (key: string, suffix: string): void => {
+  const wielding = (key: 'singleWielding' | 'singleWieldingOneHanded' | 'dualWielding' | 'oneWeaponMastery', suffix: string): void => {
     for (const stat of baseStats) {
-      if (item[key]?.[stat]) add(`Increase equipment ${stat.toUpperCase()}(${item[key][stat]}%) ${suffix}`);
+      if (item[key]?.[stat]) add(t.increaseEquipment(stat.toUpperCase(), item[key]![stat], suffix));
     }
   };
-  wielding('singleWielding', 'when single wielding');
-  if (item['singleWielding']?.accuracy) {
-    add(`Increase Accuracy (${item['singleWielding'].accuracy}%) when single wielding`);
-  }
-  wielding('singleWieldingOneHanded', 'when single wielding a one-handed weapon');
-  if (item['singleWieldingOneHanded']?.accuracy) {
-    add(`Increase Accuracy (${item['singleWieldingOneHanded'].accuracy}%) when single wielding a one-handed weapon`);
-  }
-  wielding('dualWielding', 'when dual wielding');
-  wielding('oneWeaponMastery', 'when single wielding any weapon with or without shield');
-  if (item['chainMastery']) add(`Increase chain modifier cap (${item['chainMastery']}%)`);
+  wielding('singleWielding', t.whenSingleWielding);
+  if (item['singleWielding']?.accuracy) add(t.accuracySingle(item['singleWielding'].accuracy));
+  wielding('singleWieldingOneHanded', t.whenSingleWieldingOneHanded);
+  if (item['singleWieldingOneHanded']?.accuracy) add(t.accuracySingleOneHanded(item['singleWieldingOneHanded'].accuracy));
+  wielding('dualWielding', t.whenDualWielding);
+  wielding('oneWeaponMastery', t.whenOneWeapon);
+  if (item['chainMastery']) add(t.chainCap(item['chainMastery']));
   for (const killer of item['killers'] ?? []) add(`killer ${killer.name}`);
-  if (item['accuracy']) add(`Increase Accuracy: ${item['accuracy']}%`);
-  if (item['jumpDamage']) add(`Increase damage dealt by jump attacks by ${item['jumpDamage']}%`);
-  if (item['lbDamage']) add(`Increase LB damage (+${item['lbDamage']}%)`);
-  if (item['lbFillRate']) add(`Increase LB gauge fill rate (${item['lbFillRate']}%)`);
+  if (item['accuracy']) add(t.accuracy(item['accuracy']));
+  if (item['jumpDamage']) add(t.jumpDamage(item['jumpDamage']));
+  if (item['lbDamage']) add(t.lbDamage(item['lbDamage']));
+  if (item['lbFillRate']) add(t.lbFillRate(item['lbFillRate']));
   if (item['lbPerTurn']) {
     const { min, max } = item['lbPerTurn'];
-    add(`Increase LB gauge each turn (${min === max ? min : `${min}-${max}`})`);
+    add(t.lbPerTurn(min === max ? `${min}` : `${min}-${max}`));
   }
-  if (item['evoMag']) add(`Increase Esper summon damage by ${item['evoMag']}%`);
+  if (item['evoMag']) add(t.evoMag(item['evoMag']));
   for (const esper of Object.keys(item['esperStatsBonus'] ?? {})) {
-    const hp = item['esperStatsBonus'][esper].hp;
-    add(esper === 'all' ? `Increase esper's bonus stats (${hp}%)` : `Increase ${esper}'s bonus stats (${hp}%)`);
+    const hp = item['esperStatsBonus']![esper].hp;
+    add(esper === 'all' ? t.espersBonus(hp) : t.esperBonus(esper, hp));
   }
   if (item['guts']) {
     const { chance, ifHpOver, time } = item['guts'];
-    add(`${chance}% chance to set HP to 1 upon fatal damage, if HP was above ${ifHpOver}% (max ${time} times)`);
+    add(t.guts(chance, ifHpOver, time));
   }
   for (const key of Object.keys(item['evokeDamageBoost'] ?? {})) {
-    const value = item['evokeDamageBoost'][key];
-    add(key === 'all' ? `+${value}% damage for esper summons and evoke skills` : `+${value}% ${key} summon damage`);
+    const value = item['evokeDamageBoost']![key];
+    add(key === 'all' ? t.allSummonDamage(value) : t.summonDamage(value, key));
   }
-  const effects = (skill: { effects: { desc: string }[] }): string => skill.effects.map((e) => e.desc).join(', ');
+  const effects = (skill: Skill): string => skill.effects.map((e) => e.desc).join(', ');
   for (const skill of item['skills'] ?? []) add(`skill ${skill.name}: ${effects(skill)}`);
   for (const skill of item['autoCastedSkills'] ?? []) {
-    add(`Cast at start of battle or when revived:${skill.name}: ${effects(skill)}`);
+    add(`${t.castAtStartOfBattle}${skill.name}: ${effects(skill)}`);
   }
   for (const { skill } of item['startOfTurnSkills'] ?? [])
-    add(`Cast at start of turn: ${skill.name}: ${effects(skill)}`);
+    add(`${t.castAtStartOfTurn}${skill.name}: ${effects(skill)}`);
   if (item['tmrUnit']) add(unitName(item['tmrUnit']));
   if (item['stmrUnit']) add(unitName(item['stmrUnit']));
   for (const access of item.access ?? []) add(access);
@@ -127,18 +134,20 @@ export function searchTokens(text: string): string[] {
   return tokens.filter((token) => token.trim() !== '');
 }
 
-/** Does the item contain all the words? A `*` in a word stands for a number (or a range of numbers). */
+/** What a word of a search looks for: the text itself, a `*` standing for a number (or a range of numbers). */
+export const tokenRegExp = (token: string): RegExp =>
+  new RegExp(escapeRegExp(token).replace('\\*', '\\d+(-\\d+)?'), 'i');
+
+/** Does the item contain all the words? */
 export function containsText(text: string, item: Item): boolean {
-  return searchTokens(text).every((token) =>
-    new RegExp(escapeRegExp(token).replace('\\*', '\\d+(-\\d+)?'), 'i').test(item.searchString ?? ''),
-  );
+  return searchTokens(text).every((token) => tokenRegExp(token).test(item.searchString ?? ''));
 }
 
 /** Has the item the stat (a flat value, a % value, a static value, or one of the stats made of effects)? */
 export function hasStat(stat: string, item: Item): boolean {
   return !!(
-    item[stat] ||
-    item[stat + '%'] ||
+    fieldsOf(item)[stat] ||
+    statsOf(item)[stat + '%'] ||
     item['staticStats']?.[stat] ||
     (stat === 'inflict' && (item['element'] || item['ailments'] || item['killers'])) ||
     (stat === 'resist' && item['resist']) ||
@@ -216,18 +225,14 @@ export function itemMatches(item: Item, query: ItemQuery): boolean {
     !!percent && (!min || percent >= min);
   if (
     !matchValues(query.magicalKillers, query.killersAnd, (k) =>
-      item['killers']?.some(
-        (x: { name: string; magical?: number }) => x.name === k && enough(x.magical, query.killersMin),
-      ),
+      !!item['killers']?.some((x) => x.name === k && enough(x.magical, query.killersMin)),
     )
   ) {
     return false;
   }
   if (
     !matchValues(query.physicalKillers, query.killersAnd, (k) =>
-      item['killers']?.some(
-        (x: { name: string; physical?: number }) => x.name === k && enough(x.physical, query.killersMin),
-      ),
+      !!item['killers']?.some((x) => x.name === k && enough(x.physical, query.killersMin)),
     )
   ) {
     return false;
@@ -298,12 +303,12 @@ export function calculateValue(
     killers = [],
   } = options;
   let value = 0;
-  if (item[stat] && stat !== 'evade') value = item[stat];
-  if (percentageStat && item[stat + '%']) value += baseStat * (item[stat + '%'] / 100);
+  if (statsOf(item)[stat] && stat !== 'evade') value = statsOf(item)[stat]!;
+  if (percentageStat && statsOf(item)[stat + '%']) value += baseStat * (statsOf(item)[stat + '%']! / 100);
   if (staticStats && item['staticStats']?.[stat]) value += item['staticStats'][stat];
-  if (item[stat] && stat === 'evade') {
-    if (item['evade'].physical) value = item['evade'].physical;
-    if (item['evade'].magical && item['evade'].magical > value) value = item['evade'].magical;
+  if (fieldsOf(item)[stat] && stat === 'evade') {
+    if (item['evade']!.physical) value = item['evade']!.physical;
+    if (item['evade']!.magical && item['evade']!.magical > value) value = item['evade']!.magical;
   }
   if (stat === 'inflict' && (item['ailments'] || item['killers'])) {
     let max = 0;
@@ -357,13 +362,13 @@ export function filterItems(
 export function sortItems(items: Item[], unitIds: string | readonly string[] = []): Item[] {
   const ids = typeof unitIds === 'string' ? [unitIds] : unitIds;
   // `tmrUnit` and `stmrUnit` are an id, `vc` the ids of the units of a Vision Card
-  const rank = (item: Item, field: string): number => {
-    const value: string[] = [item[field]].flat();
+  const rank = (item: Item, field: 'tmrUnit' | 'stmrUnit' | 'vc'): number => {
+    const value = [item[field]].flat();
     const index = ids.findIndex((id) => value.includes(id));
     return index < 0 ? ids.length : index;
   };
   return items.sort((a, b) => {
-    for (const field of ['tmrUnit', 'stmrUnit', 'vc']) {
+    for (const field of ['tmrUnit', 'stmrUnit', 'vc'] as const) {
       const difference = rank(a, field) - rank(b, field);
       if (difference) return difference;
     }
@@ -430,8 +435,8 @@ export function withExclusiveBonus(
   // an item for some units only (Orange Jakkesaet: FFBE units): its widest version, holding the others, is the plain one
   for (const [id, list] of exclusives) {
     if (plains.has(id) || list.length < 2) continue;
-    const widest = list.reduce((a, b) => (b['exclusiveUnits'].length > a['exclusiveUnits'].length ? b : a));
-    if (!list.every((item) => item['exclusiveUnits'].every((unit: string) => widest['exclusiveUnits'].includes(unit))))
+    const widest = list.reduce((a, b) => (b['exclusiveUnits']!.length > a['exclusiveUnits']!.length ? b : a));
+    if (!list.every((item) => item['exclusiveUnits']!.every((unit: string) => widest['exclusiveUnits']!.includes(unit))))
       continue;
     plains.set(id, [widest]);
     exclusives.set(
@@ -455,15 +460,16 @@ export function withExclusiveBonus(
       type: item.type,
       ...Object.fromEntries(
         Object.entries(item)
-          .filter(([key, value]) => !NOT_A_BONUS.has(key) && !same(value, base[key]))
-          .map(([key, value]) =>
-            typeof value === 'number' && typeof base[key] === 'number' ? [key, value - base[key]] : [key, value],
-          ),
+          .filter(([key, value]) => !NOT_A_BONUS.has(key) && !same(value, fieldsOf(base)[key]))
+          .map(([key, value]) => {
+            const was = fieldsOf(base)[key];
+            return typeof value === 'number' && typeof was === 'number' ? [key, value - was] : [key, value];
+          }),
       ),
     }) as Item;
   const size = (bonus: Item): number => Object.keys(bonus).length;
   const distance = (a: Item, b: Item): number =>
-    [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !NOT_A_BONUS.has(key) && !same(a[key], b[key]))
+    [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !NOT_A_BONUS.has(key) && !same(fieldsOf(a)[key], fieldsOf(b)[key]))
       .length;
   // the plain version it differs least from (Aya's dress with a gun: the plain one with a gun)
   const baseOf = (item: Item): Item | undefined =>
@@ -483,7 +489,7 @@ export function withExclusiveBonus(
       if (!withRoles.has(id) || !ids.length || !item['exclusiveRoles']) continue;
       if (!ids.every((unit) => hasItemRoles(item, unitData[unit]?.roles))) continue;
       const kept = totals.get(JSON.stringify(ids));
-      if (!kept || item['exclusiveRoles'].length > kept['exclusiveRoles'].length) totals.set(JSON.stringify(ids), item);
+      if (!kept || item['exclusiveRoles'].length > kept['exclusiveRoles']!.length) totals.set(JSON.stringify(ids), item);
     }
     for (const item of list) {
       const base = baseOf(item);
@@ -501,7 +507,7 @@ export function withExclusiveBonus(
     const bonuses = all.filter(
       (one) =>
         !Object.entries(one.bonus).every(([key, value]) =>
-          all.some((other) => size(other.bonus) < size(one.bonus) && same(other.bonus[key], value)),
+          all.some((other) => size(other.bonus) < size(one.bonus) && same(fieldsOf(other.bonus)[key], value)),
         ),
     );
     bonusesById.set(id, bonuses);

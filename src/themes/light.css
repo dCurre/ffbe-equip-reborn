@@ -56,7 +56,7 @@
 
   /* shared by several parts of the site */
   --color-on-accent: #ffffff;
-  --color-danger: red;
+  --color-danger: #d40000;
   --color-primary: #337ab7;
   --color-neutral: #808080;
   /* secondary text: labels, legends */

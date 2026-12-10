@@ -66,6 +66,51 @@ describe('item search', () => {
   });
 });
 
+describe('item search text and the effects shown', () => {
+  const skill = { id: '1', name: 'Cure', icon: 'x', effects: [{ effect: null, desc: 'Heals' }, { effect: null, desc: 'Cures' }] };
+  const rich = item('9', 'Rich Item', {
+    evade: { physical: 10, magical: 20 },
+    singleWielding: { atk: 10, accuracy: 5 },
+    singleWieldingOneHanded: { def: 15, accuracy: 6 },
+    dualWielding: { mag: 20 },
+    oneWeaponMastery: { spr: 25 },
+    chainMastery: 30,
+    accuracy: 7,
+    mpRefresh: 8,
+    jumpDamage: 40,
+    lbFillRate: 12,
+    lbDamage: 13,
+    lbPerTurn: { min: 1, max: 2 },
+    evoMag: 14,
+    esperStatsBonus: { all: { hp: 10 }, Ifrit: { hp: 5 } },
+    drawAttacks: 50,
+    guts: { chance: 50, ifHpOver: 60, time: 2 },
+    evokeDamageBoost: { all: 5, Shiva: 10 },
+    autoCastedSkills: [skill],
+    startOfTurnSkills: [{ chance: 100, skill }],
+  });
+  const searchable = buildSearchString(rich, units);
+
+  it('has, for every effect line made of text, the same text as the line shown', () => {
+    const lines = itemEffects(rich).flatMap((effect) =>
+      effect.kind === 'line' && effect.parts.every((part) => part.type === 'text')
+        ? [effect.parts.map((part) => (part.type === 'text' ? part.text : '')).join('')]
+        : [],
+    );
+    expect(lines.length).toBeGreaterThan(15);
+    for (const text of lines) expect(searchable, text).toContain(text);
+  });
+
+  it('finds the skills cast at the start of the battle and of the turn by what is shown', () => {
+    expect(searchable).toContain('Cast at start of battle or when revived: Cure: Heals, Cures');
+    expect(searchable).toContain('Cast at start of turn: Cure: Heals, Cures');
+  });
+
+  it('finds the evade by the words of the page', () => {
+    expect(containsText('"evade physical attacks"', { ...rich, searchString: searchable })).toBe(true);
+  });
+});
+
 describe('item filters', () => {
   const all = [sword, staff, hidden];
 
@@ -282,7 +327,7 @@ describe('vision cards as items', () => {
     const versions = cardsAsItems({ '100': weapons });
     expect(versions.find((i) => i['def'] && i['hp'] && !i['spr'])?.['equipedConditions']).toEqual(['greatSword']);
     expect(versions.find((i) => i['def'] && i['spr'])?.['equipedConditions']).toEqual(['greatSword', 'helm']);
-    expect(versions.filter((i) => i['def'] && i['atk'])).toEqual([]);
+    expect(versions.find((i) => i['def'] && i['atk'])).toMatchObject({ equipedConditions: ['greatSword', 'bow'], equipedAll: true });
   });
 
   it('shows every conditional of a card apart from its plain version, whatever it needs', () => {
@@ -399,7 +444,7 @@ describe('withExclusiveBonus', () => {
       { units: [], bonus: { type: 'sword', staticStats: { def: 500 }, exclusiveRoles: ['physicalTank'] } },
       { units: ['wol'], bonus: { type: 'sword', staticStats: { def: 1000 }, exclusiveRoles: ['physicalTank'] } },
     ]);
-    expect(bonuses(['healer'])[1]).toEqual({ units: ['wol'], bonus: { type: 'sword', staticStats: { def: 500 } } });
+    expect(bonuses(['healer'])![1]).toEqual({ units: ['wol'], bonus: { type: 'sword', staticStats: { def: 500 } } });
   });
 
   it('takes the widest unit version of an item for some units only as its plain version', () => {

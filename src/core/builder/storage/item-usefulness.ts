@@ -1,28 +1,30 @@
+import type { BuildItem, ItemStats } from '../build-types.js';
 import type { EnemyStats } from '../enemy-stats.js';
 import type { DataStorage } from '../data-storage.js';
 import { includeAll, matches } from '../../array-utils.js';
+import { jsonCopy } from '../../json-copy.js';
 import { getElementCoef } from '../damage/damage-helpers.js';
 import { getValue } from '../item-values.js';
 
 export function itemCanBeOfUseForGoal(
   storage: DataStorage,
-  item: Record<string, any>,
+  item: BuildItem,
   enemyStats: EnemyStats,
   elementBuffs: Record<string, number> = {},
 ) {
-  if (storage.currentBuild.formula.type == 'condition' && storage.currentBuild.formula.elements && item.element) {
-    if (storage.currentBuild.formula.elements.includes('none')) {
+  if (storage.currentBuild.formula!.type == 'condition' && storage.currentBuild.formula!.elements && item.element) {
+    if (storage.currentBuild.formula!.elements.includes('none')) {
       return false;
-    } else if (!includeAll(storage.currentBuild.formula.elements, item.element)) {
+    } else if (!includeAll(storage.currentBuild.formula!.elements, item.element)) {
       return false;
     } else {
       return true;
     }
   }
 
-  var stats: any = storage.currentBuild.involvedStats;
+  var stats = storage.currentBuild.involvedStats;
 
-  for (var index: any = 0, len = stats.length; index < len; index++) {
+  for (var index = 0, len = stats.length; index < len; index++) {
     if (stats[index] == 'weaponElement') {
       if (
         item.element &&
@@ -47,20 +49,18 @@ export function itemCanBeOfUseForGoal(
 
       if (item.type == 'visionCard') {
         let vcLevels = item.levels;
-        vcLevels.forEach((levelNumber: Record<string, any>) => {
-          if (levelNumber.chainMastery && levelNumber.chainMastery > 0) {
+        vcLevels!.forEach((levelNumber) => {
+          if (levelNumber.chainMastery && (levelNumber.chainMastery as number) > 0) {
             return true;
           }
         });
       }
     } else {
       if (getValue(item, stats[index]) > 0) return true;
-      if (item[stats[index] + '%'] && item[stats[index] + '%'] > 0) return true;
+      if (item[`${stats[index]}%`] && item[`${stats[index]}%`]! > 0) return true;
       if (item.staticStats && item.staticStats[stats[index]]) return true;
       if (item.singleWielding && item.singleWielding[stats[index]]) return true;
-      if (item.singleWieldingGL && item.singleWieldingGL[stats[index]]) return true;
       if (item.singleWieldingOneHanded && item.singleWieldingOneHanded[stats[index]]) return true;
-      if (item.singleWieldingOneHandedGL && item.singleWieldingOneHandedGL[stats[index]]) return true;
       if (item.dualWielding && item.dualWielding[stats[index]]) return true;
       if (item.oneWeaponMastery && item.oneWeaponMastery[stats[index]]) return true;
       if (item.esperStatsBonus && item.esperStatsBonus.all && item.esperStatsBonus.all[stats[index]]) return true;
@@ -73,25 +73,25 @@ export function itemCanBeOfUseForGoal(
     if (item.type && storage.desiredEquipmentType.includes(item.type)) return true;
   }
   if (storage.unitBuild.desirableItemIds.length != 0) {
-    if (storage.unitBuild.desirableItemIds.includes(item.id)) return true;
+    if (storage.unitBuild.desirableItemIds.includes(item.id!)) return true;
   }
   if (storage.skillIds.length > 0 && item.skillEnhancement) {
-    if (storage.skillIds.some((id: string) => item.skillEnhancement[id])) return true;
+    if (storage.skillIds.some((id: string) => item.skillEnhancement![id])) return true;
   }
 }
 
 export function itemWithUnstackableSkillOnlyUsefulInOne(
   storage: DataStorage,
-  item: Record<string, any>,
+  item: BuildItem,
   enemyStats: EnemyStats,
   elementBuffs: Record<string, number>,
 ) {
   if (item.notStackableSkills) {
-    var itemWithoutUnstackableSkills: any = JSON.parse(JSON.stringify(item));
-    Object.keys(itemWithoutUnstackableSkills.notStackableSkills).forEach((id) => {
-      let skill = itemWithoutUnstackableSkills.notStackableSkills[id];
+    var itemWithoutUnstackableSkills = jsonCopy(item);
+    Object.keys(itemWithoutUnstackableSkills.notStackableSkills!).forEach((id) => {
+      let skill = itemWithoutUnstackableSkills.notStackableSkills![id];
       Object.keys(skill).forEach((stat) => {
-        storage.removeStat(itemWithoutUnstackableSkills, stat, skill[stat]);
+        storage.removeStat(itemWithoutUnstackableSkills, stat, skill[stat as keyof BuildItem]);
       });
     });
     return storage.itemCanBeOfUseForGoal(itemWithoutUnstackableSkills, enemyStats, elementBuffs);
@@ -99,35 +99,37 @@ export function itemWithUnstackableSkillOnlyUsefulInOne(
   return false;
 }
 
-export function removeStat(storage: DataStorage, item: Record<string, any>, stat: string, value: any) {
+export function removeStat(storage: DataStorage, item: BuildItem, stat: string, value: unknown) {
   if (typeof value === 'number') {
-    if (item[stat] == value) {
-      delete item[stat];
+    const values = item as ItemStats;
+    if (values[stat] == value) {
+      delete values[stat];
     } else {
+      values[stat]! -= value;
     }
-    item[stat] -= value;
   } else if (stat == 'evade') {
-    if (value.physical) {
-      storage.removeStat(item.evade, 'physical', value.physical);
+    const evade = value as NonNullable<BuildItem['evade']>;
+    if (evade.physical) {
+      storage.removeStat(item.evade!, 'physical', evade.physical);
     }
-    if (value.magical) {
-      storage.removeStat(item.evade, 'magical', value.magical);
+    if (evade.magical) {
+      storage.removeStat(item.evade!, 'magical', evade.magical);
     }
-    if (!item.evade.physical && !item.evade.magical) {
+    if (!item.evade!.physical && !item.evade!.magical) {
       delete item.evade;
     }
   }
 }
 
-function getKillerCoef(item: Record<string, any>, applicableKillerType: string, enemyStats: EnemyStats) {
-  var cumulatedKiller: any = 0;
+function getKillerCoef(item: BuildItem, applicableKillerType: 'physical' | 'magical', enemyStats: EnemyStats) {
+  var cumulatedKiller = 0;
   if (enemyStats.races.length > 0 && item.killers) {
-    for (var killerIndex: any = item.killers.length; killerIndex--;) {
+    for (var killerIndex = item.killers.length; killerIndex--;) {
       if (
         enemyStats.races.includes(item.killers[killerIndex].name) &&
         item.killers[killerIndex][applicableKillerType]
       ) {
-        cumulatedKiller += item.killers[killerIndex][applicableKillerType];
+        cumulatedKiller += item.killers[killerIndex][applicableKillerType]!;
       }
     }
   }

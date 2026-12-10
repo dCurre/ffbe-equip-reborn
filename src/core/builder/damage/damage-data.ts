@@ -1,3 +1,5 @@
+import type { GoalValues } from '../build-types.js';
+
 export const damageFormulaNames = [
   'physicalDamage',
   'magicalDamage',
@@ -26,7 +28,11 @@ export const damageFormulaNames = [
 
 export const operatorsInFormula = ['/', '*', '+', '-', 'OR', 'AND', '>'];
 
-export const weaponBaseDamageVariance: Record<string, any> = {
+export const weaponBaseDamageVariance: {
+  '1h': Record<string, GoalValues>;
+  '2h': Record<string, GoalValues>;
+  none: GoalValues;
+} = {
   '1h': {
     dagger: { min: 1.1, avg: 1.15, max: 1.2 },
     sword: { min: 1.05, avg: 1.15, max: 1.25 },

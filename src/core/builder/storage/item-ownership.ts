@@ -1,5 +1,6 @@
 import { ESPER_SLOT, ITEM_AND_VISION_CARD_SLOTS, ITEM_SLOTS } from '../slots.js';
 import type { UnitBuild } from '../unit-build.js';
+import type { BuildItem, UsedItems } from '../build-types.js';
 import type { DataStorage } from '../data-storage.js';
 import { isStackable } from '../item-values.js';
 import { adventurerIds } from '../../constants/game-ids.js';
@@ -19,29 +20,29 @@ export const DATA_STORAGE_EASILY_OBTAINABLE_ITEMS = [
   'recipe-colosseum',
 ];
 
-export function getAvailableNumbers(storage: DataStorage, item: Record<string, any>) {
-  if (storage.itemsToInclude && storage.itemsToInclude.includes(item.id)) {
-    var numbers: any = storage.getOwnedNumber(item);
+export function getAvailableNumbers(storage: DataStorage, item: BuildItem) {
+  if (storage.itemsToInclude && storage.itemsToInclude.includes(item.id!)) {
+    var numbers = storage.getOwnedNumber(item);
     if (!numbers.available) {
       numbers.available = 1;
       numbers.total = numbers.total + 1;
     }
     return numbers;
   } else if (storage.onlyUseOwnedItems) {
-    var numbers: any = storage.getOwnedNumber(item);
+    var numbers = storage.getOwnedNumber(item);
     if (!isStackable(item)) {
       numbers.available = Math.min(numbers.available, 1);
     }
     return numbers;
   } else {
-    var number: any;
+    var number;
     if (storage.onlyUseShopRecipeItems) {
-      if (item.maxNumber || adventurerIds.includes(item.id)) {
+      if (item.maxNumber || adventurerIds.includes(item.id!)) {
         return { total: 0, available: 0, totalOwnedNumber: 0 };
       }
-      var shopRecipe: any = false;
-      for (var index: any = item.access.length; index--;) {
-        var access: any = item.access[index];
+      var shopRecipe = false;
+      for (var index = item.access!.length; index--;) {
+        var access = item.access![index];
         if (access.startsWith('recipe') || access == 'shop') {
           if (access.endsWith('event')) {
             return { total: 0, available: 0, totalOwnedNumber: 0 };
@@ -68,35 +69,35 @@ export function getAvailableNumbers(storage: DataStorage, item: Record<string, a
         storage.excludePremium ||
         storage.excludeSTMR
       ) {
-        for (var index: any = item.access.length; index--;) {
-          var access: any = item.access[index];
+        for (var index = item.access!.length; index--;) {
+          var access = item.access![index];
           if (
             (storage.excludeTMR5 &&
               access.startsWith('TMR-5*') &&
-              !trustUnitIds(storage.currentBuild.unit).own.includes(item.tmrUnit)) ||
+              !trustUnitIds(storage.currentBuild.unit!).own.includes(item.tmrUnit!)) ||
             (storage.excludePremium && access == 'premium') ||
             (storage.excludeSTMR && (access == 'STMR' || access == 'stmrUpgrade'))
           ) {
             return { total: 0, available: 0, totalOwnedNumber: 0 };
           }
         }
-        if (storage.exludeEventEquipment && item.access.every((a: string) => a.endsWith('event'))) {
+        if (storage.exludeEventEquipment && item.access!.every((a: string) => a.endsWith('event'))) {
           return { total: 0, available: 0, totalOwnedNumber: 0 };
         }
       }
-      if (item.type === 'visionCard' && item.level != storage.defaultVisionCardLevel && item.levels.length != 1) {
+      if (item.type === 'visionCard' && item.level != storage.defaultVisionCardLevel && item.levels!.length != 1) {
         return { total: 0, available: 0, totalOwnedNumber: 0 };
       }
       number = 4;
       if (item.maxNumber) {
-        if (storage.alreadyUsedItems[item.id]) {
-          number = item.maxNumber - storage.alreadyUsedItems[item.id];
+        if (storage.alreadyUsedItems[item.id!]) {
+          number = item.maxNumber - (storage.alreadyUsedItems[item.id!] as number);
         } else {
           number = item.maxNumber;
         }
       }
       if (!isStackable(item)) {
-        if (storage.unstackablePinnedItems.includes(item.id)) {
+        if (storage.unstackablePinnedItems.includes(item.id!)) {
           number = 0;
         } else {
           number = 1;
@@ -110,61 +111,61 @@ export function getAvailableNumbers(storage: DataStorage, item: Record<string, a
   }
 }
 
-export function getOwnedNumber(storage: DataStorage, item: Record<string, any>) {
-  var totalNumber: any = 0;
-  var totalOwnedNumber: any = 0;
-  var availableNumber: any = 0;
+export function getOwnedNumber(storage: DataStorage, item: BuildItem) {
+  var totalNumber = 0;
+  var totalOwnedNumber = 0;
+  var availableNumber = 0;
   if (item.type == 'visionCard') {
-    let indexOfDash = item.id.indexOf('-');
-    let baseId = item.id.substr(0, indexOfDash);
-    let level = item.id.substr(indexOfDash + 1);
-    if (storage.itemInventory.visionCardsLevels[baseId]) {
-      totalNumber = storage.itemInventory.visionCardsLevels[baseId].filter((l: number | null) => l == level).length;
-    } else if (storage.itemInventory[baseId]) {
-      totalNumber = storage.itemInventory[baseId];
+    let indexOfDash = item.id!.indexOf('-');
+    let baseId = item.id!.substr(0, indexOfDash);
+    let level = item.id!.substr(indexOfDash + 1);
+    if (storage.itemInventory!.visionCardsLevels[baseId]) {
+      totalNumber = storage.itemInventory!.visionCardsLevels[baseId].filter((l) => l == Number(level)).length;
+    } else if (storage.itemInventory![baseId]) {
+      totalNumber = storage.itemInventory![baseId] as number;
     }
   } else {
-    if (storage.itemInventory[item.id]) {
-      totalNumber = storage.itemInventory[item.id];
+    if (storage.itemInventory![item.id!]) {
+      totalNumber = storage.itemInventory![item.id!] as number;
     }
   }
 
   totalOwnedNumber = totalNumber;
   if (storage.includeTMROfOwnedUnits) {
-    if (item.tmrUnit && storage.ownedUnits[item.tmrUnit]) {
-      totalNumber += storage.ownedUnits[item.tmrUnit].farmable;
+    if (item.tmrUnit && storage.ownedUnits![item.tmrUnit]) {
+      totalNumber += storage.ownedUnits![item.tmrUnit].farmable;
     }
   }
   if (storage.includeTmrMoogles) {
-    if (item.tmrUnit && storage.ownedUnits[item.tmrUnit] && storage.ownedUnits[item.tmrUnit].tmrMoogles) {
-      totalNumber += storage.ownedUnits[item.tmrUnit].tmrMoogles.length;
+    if (item.tmrUnit && storage.ownedUnits![item.tmrUnit] && storage.ownedUnits![item.tmrUnit].tmrMoogles) {
+      totalNumber += storage.ownedUnits![item.tmrUnit].tmrMoogles!.length;
     }
   }
   if (
     storage.includeTrialRewards &&
     totalNumber == 0 &&
-    item.access.includes('trial')
+    item.access!.includes('trial')
   ) {
     totalNumber += 1;
   }
   if (
     storage.includeEasilyObtainableItems &&
     totalNumber == 0 &&
-    item.access.some((type: string) => DATA_STORAGE_EASILY_OBTAINABLE_ITEMS.includes(type))
+    item.access!.some((type: string) => DATA_STORAGE_EASILY_OBTAINABLE_ITEMS.includes(type))
   ) {
     totalNumber += item.maxNumber ? item.maxNumber : 4;
   }
-  if (storage.includeChocoboItems && totalNumber == 0 && item.access.includes('chocobo')) {
+  if (storage.includeChocoboItems && totalNumber == 0 && item.access!.includes('chocobo')) {
     totalNumber += item.maxNumber ? item.maxNumber : 4;
   }
-  if (storage.includeFarmableStmr && totalNumber === 0 && storage.farmableStmrs[item.id]) {
+  if (storage.includeFarmableStmr && totalNumber === 0 && storage.farmableStmrs[item.id!]) {
     totalNumber += 1;
   }
 
-  if (storage.alreadyUsedItems[item.id]) {
-    availableNumber = Math.max(0, totalNumber - storage.alreadyUsedItems[item.id]);
+  if (storage.alreadyUsedItems[item.id!]) {
+    availableNumber = Math.max(0, totalNumber - (storage.alreadyUsedItems[item.id!] as number));
     if (!isStackable(item)) {
-      if (storage.unstackablePinnedItems.includes(item.id)) {
+      if (storage.unstackablePinnedItems.includes(item.id!)) {
         availableNumber = 0;
       } else {
         availableNumber = Math.min(1, availableNumber);
@@ -178,7 +179,7 @@ export function getOwnedNumber(storage: DataStorage, item: Record<string, any>) 
 
 /** What is owned of a vision card (`cardId` without the level) at any level: the copies of every level it is owned at. */
 export function getOwnedCardNumber(storage: DataStorage, cardId: string) {
-  const inventory = storage.itemInventory;
+  const inventory = storage.itemInventory!;
   // like the inventory page: copies without a level are at level 1
   const levels: (number | null)[] = inventory.visionCardsLevels?.[cardId] ?? (inventory[cardId] ? [1] : []);
   let total = 0;
@@ -195,14 +196,14 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuil
   storage.alreadyUsedItems = { enhancements: {} };
   storage.unstackablePinnedItems = [];
   storage.alreadyUsedEspers = [];
-  for (var i: any = 0, len = builds.length; i < len; i++) {
+  for (var i = 0, len = builds.length; i < len; i++) {
     if (i != currentUnitIndex) {
       let unitItems = getUnitItems(builds[i]);
 
       Object.keys(unitItems).forEach((id) => {
         if (id !== 'enhancements') {
           if (storage.alreadyUsedItems[id]) {
-            storage.alreadyUsedItems[id] += unitItems[id];
+            (storage.alreadyUsedItems[id] as number) += unitItems[id] as number;
           } else {
             storage.alreadyUsedItems[id] = unitItems[id];
           }
@@ -223,21 +224,21 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuil
     } else {
       for (const index of ITEM_SLOTS) {
         if (builds[i].fixedItems[index]) {
-          var item: any = builds[i].fixedItems[index];
+          var item = builds[i].fixedItems[index];
           if (item) {
-            if (storage.alreadyUsedItems[item.id]) {
-              storage.alreadyUsedItems[item.id]++;
+            if (storage.alreadyUsedItems[item.id!]) {
+              (storage.alreadyUsedItems[item.id!] as number)++;
             } else {
-              storage.alreadyUsedItems[item.id] = 1;
+              storage.alreadyUsedItems[item.id!] = 1;
             }
             if (item.enhancements) {
-              if (!storage.alreadyUsedItems.enhancements[item.id]) {
-                storage.alreadyUsedItems.enhancements[item.id] = [];
+              if (!storage.alreadyUsedItems.enhancements[item.id!]) {
+                storage.alreadyUsedItems.enhancements[item.id!] = [];
               }
-              storage.alreadyUsedItems.enhancements[item.id].push(item.enhancements);
+              storage.alreadyUsedItems.enhancements[item.id!].push(item.enhancements);
             }
             if (!isStackable(item)) {
-              storage.unstackablePinnedItems.push(item.id);
+              storage.unstackablePinnedItems.push(item.id!);
             }
           }
         }
@@ -249,13 +250,13 @@ export function calculateAlreadyUsedItems(storage: DataStorage, builds: UnitBuil
   }
 }
 
-function getUnitItems(unitBuild: UnitBuild) {
-  let usedItems: any = { enhancements: {} };
+function getUnitItems(unitBuild: UnitBuild): UsedItems {
+  let usedItems: UsedItems = { enhancements: {} };
   for (const i of ITEM_AND_VISION_CARD_SLOTS) {
     if (unitBuild.build[i]) {
       let item = unitBuild.build[i];
       if (usedItems[item!.id!]) {
-        usedItems[item!.id!]++;
+        (usedItems[item!.id!] as number)++;
       } else {
         usedItems[item!.id!] = 1;
       }
@@ -269,8 +270,8 @@ function getUnitItems(unitBuild: UnitBuild) {
   }
   if (unitBuild.hasBraveShift()) {
     let build = unitBuild.getBraveshift()!.build;
-    let braveShiftUsedItems: Record<string, any> = {};
-    let braveShiftUsedItemsEnhancements: Record<string, any> = {};
+    let braveShiftUsedItems: Record<string, number> = {};
+    let braveShiftUsedItemsEnhancements: Record<string, (string | number)[][]> = {};
     for (const i of ITEM_AND_VISION_CARD_SLOTS) {
       if (build[i]) {
         let item = build[i];
@@ -289,14 +290,14 @@ function getUnitItems(unitBuild: UnitBuild) {
       }
     }
     Object.keys(braveShiftUsedItems).forEach((k) => {
-      usedItems[k] = Math.max(usedItems[k] | 0, braveShiftUsedItems[k] | 0);
+      usedItems[k] = Math.max((usedItems[k] as number) | 0, braveShiftUsedItems[k] | 0);
     });
     Object.keys(braveShiftUsedItemsEnhancements).forEach((k) => {
       if (!usedItems.enhancements[k]) {
         usedItems.enhancements[k] = [];
       }
-      let temp = usedItems.enhancements[k].map((e: any) => JSON.stringify(e));
-      braveShiftUsedItemsEnhancements[k].forEach((e: any) => {
+      let temp = usedItems.enhancements[k].map((e) => JSON.stringify(e));
+      braveShiftUsedItemsEnhancements[k].forEach((e) => {
         let foundIndex = temp.indexOf(JSON.stringify(e));
         if (foundIndex >= 0) {
           temp.splice(foundIndex, 1);

@@ -22,7 +22,10 @@ export interface Damage {
   mechanism: string;
   damageType?: string;
   elements?: string[];
+  coef?: number;
   use?: { stat: string };
+  /** the Fixed attack type: no killers, dual wield or weapon elements (set by the formula parser) */
+  fixedAttack?: boolean;
 }
 
 /** What an effect of a skill does: only what the search reads is typed. */
@@ -57,6 +60,9 @@ export interface Effect {
   replaceNormalAttack?: Skill;
   randomlyUse?: { skill: Skill; percent: number }[];
   gainSkills?: { turns?: number; skills: SkillRef[] };
+  berserk?: { percent: number; duration: number };
+  /** a passive that upgrades the limit burst */
+  replaceLb?: LimitBurst;
   /** the other values of the effect: mitigations, covers... */
   [other: string]: unknown;
 }
