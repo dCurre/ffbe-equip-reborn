@@ -5,7 +5,11 @@ import {
   makeSureFormulaHaveSimpleConditions,
   type SimpleConditions,
 } from '../../../../core/formula/formula-conditions';
-import { getMulticastSkillAbleToMulticast, hasMulticast } from '../../../../core/formula/formula-queries';
+import {
+  getMulticastSkillAbleToMulticast,
+  hasMulticast,
+  multicastsMagic,
+} from '../../../../core/formula/formula-queries';
 import type { Formula, FormulaSkill } from '../../../../core/builder/build-types';
 import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
@@ -185,7 +189,13 @@ export const defaultMonsterAttackFormula: Formula = {
 
 // --- The choices of the goal select of a unit ---
 
-export type GoalKind = 'damage' | 'stat' | 'lb' | 'skill' | 'magic' | 'multicast' | '';
+export type GoalKind = 'damage' | 'stat' | 'lb' | 'skill' | 'equip' | 'materia' | 'esper' | 'magic' | 'multicast' | '';
+
+/** An ability given by an item of the build: the goal can be it. */
+export interface ItemSkill {
+  skill: OwnSkill;
+  kind: 'equip' | 'materia' | 'esper';
+}
 
 export interface GoalOption {
   value: string;
@@ -195,6 +205,8 @@ export interface GoalOption {
   icon?: string;
   /** "☆": a skill that needs another one used the turn before, or the upgraded limit burst */
   upgraded?: string;
+  /** why a disabled option cannot be chosen, in place of its tag */
+  note?: string;
 }
 
 const GOAL_KIND: Record<string, GoalKind> = {
@@ -248,10 +260,22 @@ const learnedAt = (passive: OwnSkill, level: number): boolean =>
   Number(passive.rarity) < 7 || !passive.level || level >= passive.level;
 
 /**
- * What the goal select offers for a unit: the default goals, its limit burst, its skills and its multicasts. One LB only:
- * the one a learned passive puts in place of the base one (the game no longer has the base one), else the base one.
+ * What the goal select offers for a unit: the default goals, its limit burst, its skills and its multicasts, then the
+ * abilities its items give. One LB only: the one a learned passive puts in place of the base one (the game no longer has
+ * the base one), else the base one.
  */
-export function goalOptions(unit: SkillUnit, level = Infinity): GoalOption[] {
+/** The unit with the abilities of its items: their magics with its magics, as a multicast casts them. */
+export function withItemSkills<T extends SkillUnit>(unit: T, itemSkills: readonly ItemSkill[]): T {
+  if (!itemSkills.length) return unit;
+  const skills = itemSkills.map((entry) => entry.skill);
+  return {
+    ...unit,
+    actives: [...unit.actives, ...skills.filter((skill) => !skill.magic)],
+    magics: [...unit.magics, ...skills.filter((skill) => skill.magic)],
+  };
+}
+
+export function goalOptions(unit: SkillUnit, level = Infinity, itemSkills: readonly ItemSkill[] = []): GoalOption[] {
   const options: GoalOption[] = [];
   for (let i = goalQuickSelect.length - 1; i >= 0; i--) {
     const [id, label] = goalQuickSelect[i];
@@ -270,6 +294,28 @@ export function goalOptions(unit: SkillUnit, level = Infinity): GoalOption[] {
       icon: 'img/icons/lb.png',
     });
   }
+  // a multicast with nothing of the unit to cast (Dualcast on a unit without magic) is shown, not chosen
+  const caster = withItemSkills(unit, itemSkills);
+  const multicastOption = (skill: OwnSkill, kind: GoalKind): GoalOption => {
+    const nothing = !multicastChoices(caster, skill.id).length;
+    // what it casts says what is missing: magic, abilities (`skills`, `allSkills`) or both (skills)
+    const types = [multicastEffect(skill)!.type].flat();
+    const abilities = types.some((type) => type === 'skills' || type === 'allSkills');
+    const magic = types.some((type) => type === 'magic' || type.endsWith('Magic'));
+    const missing = !abilities
+      ? STRINGS.goalPanel.noMagicToCast
+      : magic
+        ? STRINGS.goalPanel.noSkillToCast
+        : STRINGS.goalPanel.noAbilityToCast;
+    return {
+      value: `MULTICAST_${skill.id}`,
+      label: skill.name,
+      disabled: nothing,
+      kind,
+      icon: `img/items/${skill.icon}`,
+      note: nothing ? missing : undefined,
+    };
+  };
   for (let i = unit.passives.length; i--;) {
     const passive = unit.passives[i];
     for (let j = passive.effects.length; j--;) {
@@ -287,15 +333,7 @@ export function goalOptions(unit: SkillUnit, level = Infinity): GoalOption[] {
           });
         }
       }
-      if (effect?.multicast) {
-        options.push({
-          value: `MULTICAST_${passive.id}`,
-          label: passive.name,
-          disabled: false,
-          kind: 'multicast',
-          icon: `img/items/${passive.icon}`,
-        });
-      }
+      if (effect?.multicast) options.push(multicastOption(passive, 'multicast'));
     }
   }
   const skillOption = (skill: OwnSkill, formula: Formula, kind: GoalKind): GoalOption => ({
@@ -315,15 +353,7 @@ export function goalOptions(unit: SkillUnit, level = Infinity): GoalOption[] {
       options.push(skillOption(active, formula, 'skill'));
     } else {
       for (let j = active.effects.length; j--;) {
-        if (active.effects[j].effect?.multicast) {
-          options.push({
-            value: `MULTICAST_${active.id}`,
-            label: active.name,
-            disabled: false,
-            kind: 'multicast',
-            icon: `img/items/${active.icon}`,
-          });
-        }
+        if (active.effects[j].effect?.multicast) options.push(multicastOption(active, 'multicast'));
       }
     }
   }
@@ -331,6 +361,11 @@ export function goalOptions(unit: SkillUnit, level = Infinity): GoalOption[] {
     const magic = unit.magics[i];
     const formula = formulaFromSkill(magic);
     if (formula) options.push(skillOption(magic, formula, 'magic'));
+  }
+  for (const { skill, kind } of itemSkills) {
+    const formula = formulaFromSkill(skill);
+    if (formula) options.push(skillOption(skill, formula, kind));
+    else if (multicastEffect(skill)) options.push(multicastOption(skill, kind));
   }
   return options;
 }
@@ -343,22 +378,22 @@ export function multicastEffect(skill: FormulaSkill) {
   return found;
 }
 
-/** The skills the choices of a multicast can be. */
+/** The skills the choices of a multicast can be: the ones the goal can compute, as in the goal select (no Dispel). */
 export function multicastChoices(unit: SkillUnit, skillId: string): OwnSkill[] {
   const multicast = multicastEffect(getSkillFromId(skillId, unit)!)!;
-  let skills = unit.magics.filter(
-    (magic) =>
-      (magic.magic === 'white' && multicast.type.includes('whiteMagic')) ||
-      (magic.magic === 'green' && multicast.type.includes('greenMagic')) ||
-      (magic.magic === 'black' && multicast.type.includes('blackMagic')),
-  );
-  if (multicast.type.includes('allSkills')) {
+  const types = [multicast.type].flat();
+  let skills = unit.magics.filter((magic) => multicastsMagic(types, magic.magic));
+  if (types.includes('allSkills')) {
     skills = skills.concat(unit.actives.filter((s) => !multicast.excludedSkills?.some((x) => x.id === s.id)));
   }
-  if (multicast.type.includes('skills')) {
+  if (types.includes('skills')) {
     skills = skills.concat(unit.actives.filter((s) => multicast.skills!.some((x) => x.id === s.id)));
   }
-  return skills;
+  // the same test as the goal select, damage only: no Imperil or Faith (they count only inside a multicast)
+  return skills.filter((skill) => {
+    const formula = formulaFromSkill(skill);
+    return formula && !formula.notSupported;
+  });
 }
 
 // --- From the choice to the formula, and back ---

@@ -237,6 +237,9 @@ export function getEsperItem(esper: CoreEsper): BuildItem {
       (item as ItemStats)[percentValues[baseStats[i]]] = esper[percentValues[baseStats[i]]];
     }
   }
+  if (esper.skills?.length) {
+    item.skills = esper.skills;
+  }
   item.originalEsper = esper;
   return item;
 }

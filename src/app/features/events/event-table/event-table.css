@@ -55,7 +55,7 @@ td {
   border-top: 1px solid var(--color-border);
 }
 
-/* the page scrolls, not the list: the header stays at the top of the window */
+/* the header stays at the top of the list: of the box on a wide screen, of the window on a phone */
 th {
   position: sticky;
   top: 0;
@@ -188,6 +188,16 @@ td.region {
 .number {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* wide screens: the box ends at the bottom of the window and its rows scroll in it, what is above stays in sight
+   (--top: where the box starts in the page, set by the component); a phone has no room for two scrolls */
+@media (min-width: 992px) {
+  .panel-box {
+    max-height: max(300px, calc(100vh - var(--top, 0px) - 12px));
+    max-height: max(300px, calc(100dvh - var(--top, 0px) - 12px));
+    overflow-y: auto;
+  }
 }
 
 @media (max-width: 600px) {

@@ -22,7 +22,7 @@ import { highlightText } from '../../shared/helpers/highlight';
 import { searchTokens } from '../../game/helpers/item';
 import type { ReleasedUnit } from '../../game/models/unit.model';
 import { showMoreOnScroll } from '../../shared/helpers/infinite-scroll';
-import { SearchBox } from '../../shared/components/search-box/search-box';
+import { escapeClearsSearch, SearchBox } from '../../shared/components/search-box/search-box';
 import { StaticData } from '../../shared/services/static-data';
 import { Toast } from '../../shared/services/toast';
 import { ClearFilters } from '../../shared/components/clear-filters/clear-filters';
@@ -264,10 +264,12 @@ export class Units {
     this.start();
   }
 
-  @HostListener('window:keydown.escape')
+  @HostListener('window:keydown.escape', ['$event'])
+  protected escape(event: Event): void {
+    if (escapeClearsSearch(event)) this.clearSearch();
+  }
+
   protected clearSearch(): void {
-    // that Esc closes the dialog (still open on keydown)
-    if (document.querySelector('dialog[open]')) return;
     this.search.set('');
     this.searchBox()?.clear();
   }

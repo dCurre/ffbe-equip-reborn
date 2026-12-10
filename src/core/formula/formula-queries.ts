@@ -53,6 +53,12 @@ export function getSkillIds(formula: Formula): string[] {
   return [];
 }
 
+/** A multicast casts this colour of magic: `magic` is every colour but blue. */
+export function multicastsMagic(type: string[] | string, color: string | undefined): boolean {
+  const types = [type].flat();
+  return !!color && ((color !== 'blue' && types.includes('magic')) || types.includes(`${color}Magic`));
+}
+
 export function getMulticastSkillAbleToMulticast(skills: FormulaSkill[], unit: FormulaUnit) {
   for (var skillList of [unit.actives, unit.passives]) {
     for (var i = skillList.length; i--;) {
@@ -76,14 +82,8 @@ export function multicaEffectMatch(multicastEffect: NonNullable<Effect['multicas
         multicastEffect.excludedSkills.some((excludedSkill) => excludedSkill.id === skill.id)
       )
         return false;
-      if (
-        (skill.magic === 'white' && multicastEffect.type.includes('whiteMagic')) ||
-        (skill.magic === 'green' && multicastEffect.type.includes('greenMagic')) ||
-        (skill.magic === 'black' && multicastEffect.type.includes('blackMagic'))
-      ) {
-        return true;
-      }
-      if (!skill.magic && multicastEffect.type.includes('allSkills')) return true;
+      if (multicastsMagic(multicastEffect.type, skill.magic)) return true;
+      if (!skill.magic && [multicastEffect.type].flat().includes('allSkills')) return true;
       if (
         multicastEffect.skills &&
         multicastEffect.skills.some((includedSkill) => skill.id === includedSkill.id)

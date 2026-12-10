@@ -79,7 +79,7 @@ export function enemy(s: BuilderState): EnemyStats {
 /** The goal of the page as a formula, with its conditions (the old `readGoal`). */
 export function readGoal(s: BuilderState): void {
   const build = s.build();
-  const unit = s.unitWithSkills();
+  const unit = s.goalUnit();
   if (!build.unit || !unit) return;
   if (s.goalChoice() === 'custom' && s.customFormula()) {
     build.goal = 'custom';
@@ -104,7 +104,8 @@ export function readGoal(s: BuilderState): void {
 export function updateGoal(s: BuilderState): void {
   const options = s.goalOptions();
   const isCustom = s.goalChoice() === 'custom' && s.customFormula();
-  if (!isCustom && !options.some((o) => o.value === s.goalChoice())) {
+  // a disabled one too (a link can bring it): Dualcast with no magic to cast has no formula
+  if (!isCustom && !options.some((o) => o.value === s.goalChoice() && !o.disabled)) {
     // the LB the unit has at its level: the base one, or the one a passive puts in its place (a link or a level change)
     const otherLb = ({ LB: 'LB_REPLACED', LB_REPLACED: 'LB' } as Record<string, string>)[s.goalChoice()];
     s.goalChoice.set(otherLb && options.some((o) => o.value === otherLb) ? otherLb : 'physicalDamage');
@@ -137,6 +138,12 @@ export function readItemOptions(s: BuilderState, storage: DataStorage, inventory
 
 /** A goal chosen in the list: its inputs are read again. */
 export function chooseGoal(s: BuilderState, value: string): void {
+  // the ability of an item: the item stays in the build, or the search would make a build without it
+  const build = s.build();
+  const slot = build.build.findIndex((item) =>
+    item?.skills?.some((skill) => [`SKILL_${skill.id}`, `MULTICAST_${skill.id}`].includes(value)),
+  );
+  if (slot !== -1 && !build.fixedItems[slot]) build.fixItem(build.build[slot], slot);
   s.goalChoice.set(value);
   s.multicastSelection.set([]);
   updateGoal(s);

@@ -6,6 +6,12 @@ import { StaticData } from '../../../shared/services/static-data';
 import { UserData } from '../../../shared/services/user-data';
 import { Events } from '../events';
 
+// jsdom lays nothing out: the box has no size to follow
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  disconnect(): void {}
+} as unknown as typeof ResizeObserver;
+
 const open = (url: string, get: (name: string) => Promise<unknown> = async () => []) => {
   TestBed.configureTestingModule({
     providers: [

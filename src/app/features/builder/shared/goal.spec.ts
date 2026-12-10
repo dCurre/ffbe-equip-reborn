@@ -25,7 +25,9 @@ describe('builder goal', () => {
   });
 
   it('offers one LB: the one a learned passive puts in place of the base one, else the base one', () => {
-    const damage = (coef: number) => [{ effect: { damage: { mechanism: 'physical', damageType: 'body', coef } }, desc: '' }];
+    const damage = (coef: number) => [
+      { effect: { damage: { mechanism: 'physical', damageType: 'body', coef } }, desc: '' },
+    ];
     const unit = (rarity: number, level: number) =>
       ({
         ...emptyUnit(),
@@ -36,7 +38,12 @@ describe('builder goal', () => {
             name: 'Focus',
             rarity,
             level,
-            effects: [{ effect: { replaceLb: { name: 'Army of One', minEffects: damage(42), maxEffects: damage(48) } }, desc: '' }],
+            effects: [
+              {
+                effect: { replaceLb: { name: 'Army of One', minEffects: damage(42), maxEffects: damage(48) } },
+                desc: '',
+              },
+            ],
           },
         ],
       }) as unknown as SkillUnit;
@@ -50,6 +57,30 @@ describe('builder goal', () => {
     expect(lbs(unit(7, 101), 100)).toEqual(['LB']);
     expect(lbs(unit(7, 101), 101)).toEqual(['LB_REPLACED']);
     expect(lbs(emptyUnit())).toEqual([]);
+  });
+
+  it('shows a multicast with nothing to cast disabled, saying what is missing', () => {
+    const multicast = (id: string, type: string[]) => ({
+      id,
+      name: `Cast ${id}`,
+      effects: [{ effect: { multicast: { time: 2, type } }, desc: '' }],
+    });
+    const unit = {
+      ...emptyUnit(),
+      passives: [
+        multicast('1', ['blackMagic']),
+        multicast('2', ['skills']),
+        multicast('3', ['whiteMagic', 'allSkills']),
+      ],
+    } as unknown as SkillUnit;
+    const notes = goalOptions(unit)
+      .filter((o) => o.value.startsWith('MULTICAST_'))
+      .map((o) => [o.value, o.disabled, o.note]);
+    expect(notes).toEqual([
+      ['MULTICAST_3', true, 'No skill'],
+      ['MULTICAST_2', true, 'No ability'],
+      ['MULTICAST_1', true, 'No magic'],
+    ]);
   });
 
   it('gives the formula of a default goal', () => {

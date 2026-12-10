@@ -15,6 +15,7 @@ const WITH_AMOUNT = [
   'buffs',
   'ailments',
   'mitigation',
+  'morale',
 ] as const satisfies readonly CriteriaKey[];
 
 export type AmountKey = (typeof WITH_AMOUNT)[number];
@@ -33,6 +34,7 @@ const KINDS: Record<AmountKey, { icon: string; title: string }> = {
   buffs: { icon: 'stat-', title: words.statBuffs },
   ailments: { icon: 'ailment-', title: words.ailmentResistance },
   mitigation: { icon: 'mitigation-', title: words.mitigation },
+  morale: { icon: 'morale-', title: words.morale },
 };
 
 const SOURCES: Record<SkillType, string> = {
@@ -120,7 +122,7 @@ export function effectAmounts(entries: readonly SkillEntry[], state: UnitSearchS
         } else if (key === 'weaponImperils') {
           const imperil = effect.weaponImperil;
           if (imperil && [imperil.weaponType].flat().includes(value)) amount = imperil.value;
-        } else if (key === 'mitigation') {
+        } else if (key === 'mitigation' || key === 'morale') {
           amount = effect[value];
         } else {
           amount = (effect[UNIT_PROPERTY[key]!] as Amounts | undefined)?.[value];

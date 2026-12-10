@@ -31,6 +31,9 @@
       <span class="who">
         <strong class="name" [title]="row.name">{{ row.name }}</strong>
         <span class="tags">
+          @if (row.minRarity; as min) {
+            <app-rarity-stars [rarity]="min" /> -
+          }
           <app-rarity-stars [rarity]="row.rarity" />
           @for (role of row.roles; track role.name) {
             <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="18" />

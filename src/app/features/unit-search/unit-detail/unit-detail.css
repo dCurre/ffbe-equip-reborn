@@ -2,6 +2,19 @@
   display: block;
 }
 
+/* beside the list, the unit and the tabs stay at the top while the skills scroll (one column: the page scrolls, they go with it) */
+.top {
+  background-color: var(--color-panel);
+}
+
+@media (min-width: 900px) {
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
 /* the unit and the amounts that matched, its figure standing on the bottom edge at the right */
 .head {
   display: flex;

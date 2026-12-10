@@ -47,7 +47,8 @@ export interface Effect {
   aoeCover?: { type: string };
   equipedConditions?: (string | string[])[];
   allowUseOf?: string[];
-  multicast?: { time: number; type: string[]; skills?: SkillRef[]; excludedSkills?: SkillRef[] };
+  /** `type`: a list, or one word in some items (`magic` for Dualcast) */
+  multicast?: { time: number; type: string[] | string; skills?: SkillRef[]; excludedSkills?: SkillRef[] };
   /** a skill available after some turns */
   cooldownSkill?: Skill;
   startTurn?: number;

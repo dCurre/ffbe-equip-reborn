@@ -183,6 +183,20 @@ const PANELS: PanelConfig[] = [
     threshold: 5,
   },
   {
+    key: 'morale',
+    group: 'buffs',
+    title: STRINGS.unitSearch.morale,
+    iconType: 'morale',
+    choices: [{ value: 'moraleFill', tooltip: STRINGS.unitSearch.increaseMorale }],
+    skillTypes: text(
+      [STRINGS.unitSearch.passiveSkills, 'passives'],
+      [STRINGS.unitSearch.activeSkills, 'actives'],
+      ['LB', 'lb'],
+    ),
+    areas: false,
+    threshold: 50,
+  },
+  {
     key: 'elements',
     group: 'defense',
     title: STRINGS.unitSearch.elementalResistance,
@@ -309,6 +323,16 @@ const PANELS: PanelConfig[] = [
 ];
 
 /** Looks for the units by what their skills do (killers, imperils, chains, resistances...): a list of units and the detail of one. */
+const ONLY_OWNED_KEY = 'unitSearchOnlyOwned';
+
+function savedOnlyOwned(): boolean {
+  try {
+    return localStorage.getItem(ONLY_OWNED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'app-unit-search',
   imports: [
@@ -349,7 +373,7 @@ export class UnitSearch {
   protected readonly ready = signal(false);
 
   // --- The search ---
-  protected readonly state = signal<UnitSearchState>(defaultState());
+  protected readonly state = signal<UnitSearchState>({ ...defaultState(), onlyOwned: savedOnlyOwned() });
   private readonly searchBox = viewChild(SearchBox);
   private readonly resultsElement = viewChild<ElementRef<HTMLElement>>('resultsBox');
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
@@ -469,7 +493,7 @@ export class UnitSearch {
     // a link pasted while the page is open (only the # changes): its filters replace the ones on screen
     this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
       if (!this.ready() || !fragment) return;
-      this.state.set(stateFromHash(fragment));
+      this.state.set({ ...stateFromHash(fragment), onlyOwned: this.state().onlyOwned });
       this.searchBox()?.show(this.state().searchText);
     });
     // the filters in the URL, so a search can be shared
@@ -548,11 +572,21 @@ export class UnitSearch {
     this.searchUnits.set(searchUnits);
     this.released.set(released);
     const fragment = this.route.snapshot.fragment;
-    if (fragment) this.state.set(stateFromHash(fragment));
+    if (fragment) this.state.set({ ...stateFromHash(fragment), onlyOwned: this.state().onlyOwned });
     this.ready.set(true);
   }
 
   // --- Changing the filters ---
+
+  /** the choice is kept for the next visits: a link does not carry it */
+  protected setOnlyOwned(checked: boolean): void {
+    this.patch({ onlyOwned: checked });
+    try {
+      localStorage.setItem(ONLY_OWNED_KEY, String(checked));
+    } catch {
+      // private window or blocked storage: the choice just lasts for this visit
+    }
+  }
 
   protected patch(change: Partial<UnitSearchState>): void {
     this.state.update((state) => ({ ...state, ...change }));

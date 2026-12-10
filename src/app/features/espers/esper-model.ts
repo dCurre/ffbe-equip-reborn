@@ -1,6 +1,8 @@
 import { baseStats } from '../../../core/constants/base-lists';
 import { importBoardConversion, importBoardOuter } from '../../../core/constants/game-ids';
 import { percentValues } from '../../../core/constants/stat-values';
+import type { CoreEsper } from '../../../core/builder/build-types';
+import type { Skill } from '../../../core/skill-data';
 import { fields, text, texts } from '../../shared/helpers/unknown-values';
 
 // The rules of the Esper training board: SP, stats, what a node gives and the shared link. No DOM, no Angular.
@@ -47,6 +49,8 @@ export interface BoardNode extends Omit<Effects, 'esperStatsBonus'> {
   cost: { SP: number; [item: string]: number };
   children: BoardNode[];
   special?: string[];
+  /** the damage ability the node teaches, as the units and items have it (the Builder goal offers it) */
+  skills?: Skill[];
   esperStatsBonus?: StatBonus;
   [stat: string]: unknown;
 }
@@ -448,6 +452,20 @@ export function decodeEsperLink(text: string, espers: EsperInfo[]): OwnedEsper |
     level: parseInt(level),
     selectedSkills: decodeBoard(board ?? '', importBoardOuter),
   };
+}
+
+/** The abilities an Esper teaches: its selected nodes (owned), else the nodes of its board link (game Espers, links). */
+export function esperSkills(esper: CoreEsper, board: EsperBoard | undefined): Skill[] {
+  const hex = decodeURI(esper.buildLink?.split('#')[1] ?? '').split('|')[3];
+  const selected = new Set(esper.selectedSkills ?? (hex ? decodeBoard(hex, importBoardOuter) : []));
+  const skills: Skill[] = [];
+  const walk = (nodes: BoardNode[]): void =>
+    nodes.forEach((node) => {
+      if (node.skills && selected.has(positionString(...node.position))) skills.push(...node.skills);
+      walk(node.children);
+    });
+  walk(board?.nodes ?? []);
+  return skills;
 }
 
 /** The Esper ids of the game files that can be imported (the old import feature). */

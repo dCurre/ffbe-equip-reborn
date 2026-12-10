@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { DataStorage } from '../../../core/builder/data-storage';
 import { leaderBoost } from '../../../core/builder/leader-skill';
-import { getEsperItem } from '../../../core/builder/item-conditions';
+import type { EsperBoard } from '../espers/esper-model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -72,7 +72,7 @@ import type { LinkData } from './shared/state-hash';
 import { UnitPanel } from './unit-panel/unit-panel';
 import { STRINGS } from '../../strings/en';
 
-/** An Esper with the text the search of the item picker looks into: `getEsperItem` gives it the fields of every item. */
+/** An Esper with the text the search of the item picker looks into: `esperItem` gives it the fields of every item. */
 function searchable(esper: BuildItem, units: Record<string, BuilderUnit>): Item {
   const item = esper as Item;
   item.searchString = buildSearchString(item, units);
@@ -220,8 +220,11 @@ export class Builder {
   }
 
   private makeTab(from?: BuilderState): BuilderTab {
-    const s = new BuilderState(this.serverContext, from, () =>
-      this.inventory.status() === 'loaded' ? this.inventory.units() : null,
+    const s = new BuilderState(
+      this.serverContext,
+      from,
+      () => (this.inventory.status() === 'loaded' ? this.inventory.units() : null),
+      () => this.runner.running(),
     );
     if (from) s.workerCount.set(from.workerCount());
     if (this.inventory.status() === 'loaded') s.source.set('owned');
@@ -389,25 +392,27 @@ export class Builder {
   }
 
   private async start(): Promise<void> {
-    const [data, cards, enchantments, units, espers] = await Promise.all([
+    const [data, cards, enchantments, units, espers, boards] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
       this.staticData.get<ItemEnchantments>('itemEnchants'),
       this.staticData.get<Record<string, BuilderUnit>>('unitsWithPassives', true),
       this.staticData.get<DefaultEsper[]>('defaultBuilderEspers'),
+      this.staticData.get<Record<string, EsperBoard>>('esperBoards'),
     ]);
+    this.game.esperBoards = boards;
     this.game.data = [...data, ...cardsAsItems(cards)];
     this.game.globalData = this.game.data.filter((item) => item['server'] !== 'JP');
     // the search of the item picker looks into this text
     for (const item of this.game.data) item.searchString = buildSearchString(item, units);
     this.game.enchantments = enchantments;
     this.s.units.set(units);
-    this.game.espers = espers.map((esper) => searchable(getEsperItem(esper), units));
+    this.game.espers = espers.map((esper) => searchable(this.game.esperItem(esper), units));
     // the Global version: no Esper that only Japan has, and the older board of the others (`global` holds all its values)
     this.game.globalEspers = espers
       .filter((esper) => !esper.jpOnly)
       .map((esper) =>
-        searchable(getEsperItem(esper.global ? { id: esper.id, name: esper.name, ...esper.global } : esper), units),
+        searchable(this.game.esperItem(esper.global ? { id: esper.id, name: esper.name, ...esper.global } : esper), units),
       );
     this.dataStorage.setData(this.game.data);
     this.runner.init(this.s.workerCount(), enchantments);
@@ -483,7 +488,7 @@ export class Builder {
         // old saves kept the ST Reflection Boost without the `all` level
         if (esper.esperStatsBonus && !esper.esperStatsBonus.all) esper.esperStatsBonus = { all: esper.esperStatsBonus as unknown as StatValues };
       }
-      const ownedItems = owned.map((esper) => searchable(getEsperItem(esper), this.s.units()));
+      const ownedItems = owned.map((esper) => searchable(this.game.esperItem(esper), this.s.units()));
       // set even when empty: a save without Espers means no Esper in an "owned only" build
       this.game.ownedEsperIds = new Set(ownedItems.map((esper) => esper.id));
       if (owned.length) {
@@ -523,6 +528,8 @@ export class Builder {
   /** Looks for the best build of the unit of the tab; `callbacks` replace the ones of the page. */
   private startRun(callbacks: Partial<RunCallbacks> = {}): void {
     const build = this.s.build();
+    // from now: emptying the build does not take the abilities of its items out of the goal select
+    this.runner.running.set(true);
     build.emptyBuild();
     this.s.refresh();
     this.dataStorage.calculateAlreadyUsedItems([build], 0);

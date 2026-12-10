@@ -453,6 +453,7 @@ export const ICONS = {
   'stat-lbDamage': { kind: 'image', src: 'img/icons/lb.png', title: 'Increase LB damage' },
   'stat-evoMag': { kind: 'image', src: 'img/espers/ALL.png', title: 'Increase EVO MAG' },
   'stat-evokeDamageBoost': { kind: 'image', src: 'img/items/ability_77.png', title: 'Increase Esper and evoke damage' },
+  'stat-morale': { kind: 'image', src: 'img/items/ability_92.png', title: 'Increase morale (Clash of Wills)' },
   'stat-accuracy': { kind: 'image', src: 'img/items/ability_76.png', title: 'Increase accuracy' },
   // --- Sprites: tab ---
   'tab-equipments': { kind: 'sprite', title: 'Equipments' },
@@ -471,6 +472,7 @@ export const ICONS = {
   'mitigation-magicalMitigation': { kind: 'sprite', title: 'Magical damage mitigation' },
   'mitigation-physicalMitigation': { kind: 'sprite', title: 'Physical damage mitigation' },
   'mitigation-mirage': { kind: 'sprite', title: 'Mirage (evades attacks)' },
+  'morale-moraleFill': { kind: 'image', src: 'img/items/ability_92.png', title: 'Increase morale (Clash of Wills)' },
   'racialMitigations-aquatic': { kind: 'sprite', title: 'Mitigation against Aquatic enemies' },
   'racialMitigations-beast': { kind: 'sprite', title: 'Mitigation against Beast enemies' },
   'racialMitigations-bird': { kind: 'sprite', title: 'Mitigation against Bird enemies' },

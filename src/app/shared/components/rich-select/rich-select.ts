@@ -3,7 +3,7 @@ import { Component, computed, ElementRef, inject, input, model, output, signal }
 import { Icon } from '../icon/icon';
 import { STRINGS } from '../../../strings/en';
 
-/** An option of the select: a picture and a tag are optional. `tagKind` colors the tag (`damage`, `stat`, `lb`, `skill`, `magic`, `multicast`, `unsupported`). */
+/** An option of the select: a picture and a tag are optional. `tagKind` colors the tag (`damage`, `stat`, `lb`, `skill`, `equip`, `materia`, `magic`, `multicast`, `unsupported`). */
 export interface RichOption {
   value: string;
   label: string;
