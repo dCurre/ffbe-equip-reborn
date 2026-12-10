@@ -1,7 +1,7 @@
 <div class="tabs-wrapper">
   <ul class="tabs all">
     <li [class.active]="tab() === 'ALL'" [title]="t.statsOnAllEspers" (click)="selected.emit('ALL')">
-      <a><app-icon name="esper-ALL" size="40" /></a>
+      <button type="button" [attr.aria-label]="t.statsOnAllEspers"><app-icon name="esper-ALL" size="40" /></button>
     </li>
   </ul>
   <div class="scroller">
@@ -13,7 +13,9 @@
           [title]="info.name + (owned()[info.name] ? t.owned : t.notOwned)"
           (click)="selected.emit(info.name)"
         >
-          <a><app-icon [name]="icon(info.name, owned()[info.name]?.rarity ?? 1)" size="40" /></a>
+          <button type="button" [attr.aria-label]="info.name" [attr.aria-pressed]="tab() === info.name">
+            <app-icon [name]="icon(info.name, owned()[info.name]?.rarity ?? 1)" size="40" />
+          </button>
         </li>
       }
     </ul>

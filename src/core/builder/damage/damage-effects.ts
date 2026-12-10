@@ -6,10 +6,10 @@ import { addWeaponElements, getChainMult } from './damage-helpers.js';
 
 export function calculateHeal(itemAndPassives: Slot[], unitBuild: UnitBuild, formula: Formula, context: DamageContext) {
   // declared in the multicast branch of the original function (a hoisted var)
-  let result: any;
-  var sprStat: any = getStatCalculatedValue(context, itemAndPassives, 'spr', unitBuild).total / 2;
-  var magStat: any = getStatCalculatedValue(context, itemAndPassives, 'mag', unitBuild).total / 10;
-  var coef: any = formula.value.coef;
+  let result;
+  var sprStat = getStatCalculatedValue(context, itemAndPassives, 'spr', unitBuild).total / 2;
+  var magStat = getStatCalculatedValue(context, itemAndPassives, 'mag', unitBuild).total / 10;
+  var coef = formula.value.coef;
   result = formula.value.split
     ? {
         min: formula.value.base / formula.value.split + (sprStat + magStat) * (coef / formula.value.split) * 0.85,
@@ -56,9 +56,9 @@ export function calculateChainMultiplier(itemAndPassives: Slot[], unitBuild: Uni
 
 // The saved values are cleared with `undefined`, not `delete` (it made the object slow for the rest of the calculation).
 export function calculateImperil(enemyStats: EnemyStats, formula: Formula, context: DamageContext) {
-  var imperiledElements: any = Object.keys(formula.value);
+  var imperiledElements = Object.keys(formula.value);
   for (let i = imperiledElements.length; i--;) {
-    var element: any = imperiledElements[i];
+    var element = imperiledElements[i];
     if (enemyStats.imperils[element] < formula.value[element]) {
       enemyStats.imperils[element] = formula.value[element];
       context.savedValues.resistModifier = undefined;
@@ -197,7 +197,7 @@ export function calculateImbue(formula: Formula, context: DamageContext) {
 }
 
 export function calculateSkillEnhancement(formula: Formula, context: DamageContext) {
-  var skills: any = Object.keys(formula.value);
+  var skills = Object.keys(formula.value);
   for (let i = skills.length; i--;) {
     if (!context.skillEnhancement[skills[i]]) {
       context.skillEnhancement[skills[i]] = formula.value[skills[i]];
@@ -214,11 +214,11 @@ export function calculateSkillEnhancement(formula: Formula, context: DamageConte
 }
 
 export function calculateElementCondition(itemAndPassives: Slot[], formula: Formula) {
-  var elements: any = addWeaponElements([], itemAndPassives);
+  var elements = addWeaponElements([], itemAndPassives);
   if (formula.element == 'none') {
     return elements.length == 0;
   } else {
-    if (elements.length == 0 || !elements.includes(formula.element)) {
+    if (elements.length == 0 || !elements.includes(formula.element!)) {
       return false;
     }
   }

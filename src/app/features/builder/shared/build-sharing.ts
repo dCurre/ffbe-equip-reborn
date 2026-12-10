@@ -4,35 +4,47 @@ import {
   linkedItemSlot,
   VISION_CARD_SLOT,
 } from '../../../../core/builder/slots';
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import type { ActivatedRoute, Router } from '@angular/router';
 import { baseStats, elementList } from '../../../../core/constants/base-lists';
 import { itemEnhancementLabels } from '../../../../core/constants/item-enhancement-labels';
 import { typeList, weaponList } from '../../../../core/constants/item-types';
 import type { DataStorage } from '../../../../core/builder/data-storage';
+import type { BuildItem, ItemStats } from '../../../../core/builder/build-types';
 import { findBestItemVersion, getEsperItem } from '../../../../core/builder/item-conditions';
 import { applyEnhancements } from '../../../../core/builder/item-combination';
 import { getPlaceHolder } from '../../../../core/builder/item-entry';
 import { calculateStatValue } from '../../../../core/builder/stat-calculation';
 import { formulaToString } from '../../../../core/formula/formula-text';
 import { parseFormula } from '../../../../core/formula/formula-parser';
+import { formulaErrorReason } from './formula-error';
 import { copyToClipboard } from '../../../shared/helpers/clipboard';
 import { ShareLinkState } from '../../../shared/state/share-link-state';
 import type { Inventory } from '../../../shared/services/inventory';
 import type { LinkStore } from '../../../shared/services/link-store';
-import type { ServerContext } from '../../../shared/services/server-context';
 import type { Toast } from '../../../shared/services/toast';
 import { enemy } from './build-inputs';
-import type { BuilderState } from './builder-state';
+import type { BuilderState, EquipmentSource } from './builder-state';
 import type { CustomGoal } from './custom-goal';
 import type { GameData } from './game-data';
 import { formulaByGoal } from './goal';
 import type { ItemActions } from './item-actions';
-import { ADDITIONAL_FILTERS, oldLinkToData, shortLinkToData, stateData, unitState } from './state-hash';
+import {
+  ADDITIONAL_FILTERS,
+  oldLinkToData,
+  shortLinkToData,
+  stateData,
+  unitState,
+  type LinkData,
+  type LinkItem,
+  type LinkUnit,
+  type OldLink,
+  type SharedData,
+  type SharedUnit,
+  type ShortLink,
+} from './state-hash';
 import type { UnitLoader } from './unit-loader';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 /** The link of a build, its text, and the opening of a link. */
 export class BuildSharing {
@@ -42,7 +54,7 @@ export class BuildSharing {
   readonly textOpen = signal(false);
   readonly textValue = signal('');
   readonly imageOpen = signal(false);
-  readonly imageUnits = signal<any[]>([]);
+  readonly imageUnits = signal<SharedUnit[]>([]);
 
   constructor(
     private readonly s: BuilderState,
@@ -52,7 +64,6 @@ export class BuildSharing {
     private readonly linkStore: LinkStore,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
-    private readonly serverContext: ServerContext,
     private readonly inventory: Inventory,
     private readonly loader: UnitLoader,
     private readonly items: ItemActions,
@@ -60,21 +71,20 @@ export class BuildSharing {
   ) {}
 
   /** The unit of the tab as a link keeps it. */
-  private unitData(): any {
+  private unitData(): SharedUnit {
     this.s.refresh();
     const build = this.s.build();
-    const server = this.serverContext.server();
-    const state = unitState(build, server);
+    const state = unitState(build);
     if (build.hasBraveShift()) {
       build.braveShift();
-      state.braveShiftedUnit = unitState(build, server);
+      state.braveShiftedUnit = unitState(build);
       build.braveShift();
     }
     return state;
   }
 
   /** The data of the link: the units (this tab, or all the tabs), the enemy and the options of this tab. */
-  linkData(all: BuildSharing[]): any {
+  linkData(all: BuildSharing[]): SharedData {
     const units = all.filter((tab) => tab.s.unit()).map((tab) => tab.unitData());
     const build = this.s.build();
     const foe = enemy(this.s);
@@ -94,7 +104,7 @@ export class BuildSharing {
     const data = stateData(
       units,
       monster,
-      'all',
+      this.s.source(),
       ADDITIONAL_FILTERS.filter((name) => this.filters[name]()),
     );
     // the leader as the position among the units: without one, the first
@@ -103,7 +113,7 @@ export class BuildSharing {
   }
 
   /** The item filters of the page by their name in the links. */
-  private get filters(): Record<(typeof ADDITIONAL_FILTERS)[number], () => boolean> {
+  private get filters(): Record<(typeof ADDITIONAL_FILTERS)[number], WritableSignal<boolean>> {
     return {
       includeEasilyObtainableItems: this.s.includeEasyItems,
       includeChocoboItems: this.s.includeChocoboItems,
@@ -122,9 +132,10 @@ export class BuildSharing {
   async openShare(all: BuildSharing[] = [this]): Promise<void> {
     if (!this.s.unit()) return;
     try {
-      const id = await this.linkStore.save(this.linkData(all));
+      const data = this.linkData(all);
+      // the one who opens a shared link does not have the owner's items (the old page did the same); a saved team keeps the source
+      const id = await this.linkStore.save({ ...data, itemSelector: { ...data.itemSelector, mainSelector: 'all' } });
       const url = new URL('builder', document.baseURI);
-      url.search = `?server=${this.serverContext.server()}`;
       this.share.show(`${url.href}#${id}`);
     } catch {
       this.toast.show(STRINGS.buildSharing.failedToGenerateUrl, 'error');
@@ -146,10 +157,10 @@ export class BuildSharing {
     if (!this.s.unit()) return;
     // the picture gives a row to the EX ability slot of the NV+ units only
     const units = this.s.units();
-    const withNvPlus = (unit: any) => unit && { ...unit, nvPlus: !!units[unit.id]?.nvPlus };
+    const withNvPlus = (unit: SharedUnit | undefined) => unit && { ...unit, nvPlus: !!units[unit.id]?.nvPlus };
     this.imageUnits.set(
-      this.linkData(all).units.map((unit: any) => ({
-        ...withNvPlus(unit),
+      this.linkData(all).units.map((unit) => ({
+        ...withNvPlus(unit)!,
         braveShiftedUnit: withNvPlus(unit.braveShiftedUnit),
       })),
     );
@@ -199,8 +210,8 @@ export class BuildSharing {
     }
     const parts: string[] = [];
     for (const stat of baseStats) {
-      if (item[stat]) parts.push(`${stat.toUpperCase()}+${Math.floor(item[stat] * coefficient)}`);
-      if (item[`${stat}%`]) parts.push(`${stat.toUpperCase()}+${item[`${stat}%`]}%`);
+      if ((item as ItemStats)[stat]) parts.push(`${stat.toUpperCase()}+${Math.floor((item as ItemStats)[stat]! * coefficient)}`);
+      if ((item as ItemStats)[`${stat}%`]) parts.push(`${stat.toUpperCase()}+${(item as ItemStats)[`${stat}%`]}%`);
     }
     let line = `${prefix}: ${item.name} ${parts.join(', ')}`;
     if (item.enhancements) {
@@ -226,16 +237,16 @@ export class BuildSharing {
     const fragment = this.route.snapshot.fragment;
     if (!fragment) return;
     try {
-      let data: any;
+      let data: LinkData;
       if (this.linkStore.isLinkId(fragment)) {
-        data = await this.linkStore.load(fragment);
+        data = await this.linkStore.load<LinkData>(fragment);
       } else if (this.linkStore.isOldLinkId(fragment)) {
         this.toast.show(STRINGS.buildSharing.thisLinkWasMade, 'error');
         return;
       } else {
-        const parsed = JSON.parse(atob(fragment));
+        const parsed: unknown = JSON.parse(atob(fragment));
         if (Array.isArray(parsed)) {
-          const result = shortLinkToData(parsed, this.s.units());
+          const result = shortLinkToData(parsed as ShortLink, this.s.units());
           if (result.error || !result.data) {
             this.toast.show(STRINGS.buildSharing.wrongLinkData(result.error), 'error');
             return;
@@ -243,19 +254,20 @@ export class BuildSharing {
           if (result.warning) this.toast.show(result.warning, 'warn');
           data = result.data;
         } else {
-          data = oldLinkToData(parsed, (goal) => formulaToString(formulaByGoal[goal]));
+          data = oldLinkToData(parsed as OldLink, (goal) => formulaToString(formulaByGoal[goal]));
         }
       }
       await this.loadData(data, nextTab);
       // the link is not kept in the address: a reload starts from an empty page
       this.router.navigate([], { fragment: undefined, queryParamsHandling: 'preserve', replaceUrl: true });
-    } catch {
-      this.toast.show(STRINGS.buildSharing.thisBuildLinkDoes, 'error');
+    } catch (error) {
+      const reason = formulaErrorReason(error);
+      this.toast.show(reason ? STRINGS.buildSharing.theGoalFormulaOf(reason) : STRINGS.buildSharing.thisBuildLinkDoes, 'error');
     }
   }
 
   /** Opens the data of a link: its first unit in this tab, the others in the tabs `nextTab` gives. */
-  async loadData(data: any, nextTab: () => BuildSharing | null): Promise<void> {
+  async loadData(data: LinkData, nextTab: () => BuildSharing | null): Promise<void> {
     await this.loadState(data, 0);
     for (let i = 1; i < (data.units?.length ?? 0); i++) {
       const tab = nextTab();
@@ -265,7 +277,7 @@ export class BuildSharing {
   }
 
   /** Fills the page with the data of a link (the old `loadStateHashAndBuild`). */
-  private async loadState(data: any, index: number): Promise<void> {
+  private async loadState(data: LinkData, index: number): Promise<void> {
     const version = data.version ?? 0;
     this.s.leader.set((data.leader ?? 0) === index);
     this.s.morale.set(!!data.morale);
@@ -305,9 +317,9 @@ export class BuildSharing {
       this.s.monsterImperils.set(imperils);
     }
     if (selector) {
-      this.s.source.set(selector.mainSelector ?? 'all');
+      this.s.source.set((selector.mainSelector ?? 'all') as EquipmentSource);
       for (const name of selector.additionalFilters ?? []) {
-        (this.filters as any)[name]?.set?.(true);
+        (this.filters as Partial<Record<string, WritableSignal<boolean>>>)[name]?.set(true);
       }
     }
     const unit = data.units?.[index];
@@ -330,12 +342,15 @@ export class BuildSharing {
       this.loader.braveShift();
       this.applyUnitState(state.braveShiftedUnit, version);
       this.loader.braveShift();
+      // the page has one goal for both forms: the form shown gets its own back (a BS goal never chosen reads as P_DAMAGE)
+      this.customGoal.applyFormula(parseFormula(state.goal, this.s.unitWithSkills() ?? null));
+      this.s.refresh();
     }
   }
 
-  private applyUnitState(state: any, version: number): void {
+  private applyUnitState(state: LinkUnit, version: number): void {
     const build = this.s.build();
-    this.customGoal.applyFormula(parseFormula(state.goal, this.s.unitWithSkills()));
+    this.customGoal.applyFormula(parseFormula(state.goal, this.s.unitWithSkills() ?? null));
     if (state.level) {
       build.level = state.level;
       this.s.level.set(String(state.level));
@@ -349,18 +364,20 @@ export class BuildSharing {
     }
     this.s.innateElements.set(state.innateElements ?? []);
     this.s.recalculateApplicableSkills();
-    (state.items ?? []).forEach((entry: any, index: number) => {
+    (state.items ?? []).forEach((entry, index) => {
       if (!entry) return;
-      let id = version >= 1 ? entry.id : entry;
-      const slot = version >= 1 ? entry.slot : -1;
-      if (slot === VISION_CARD_SLOT && entry.level) id = `${id}-${entry.level}`;
+      // version 0: the id alone
+      const linked = entry as LinkItem;
+      let id = version >= 1 ? linked.id : (entry as string);
+      const slot = version >= 1 ? linked.slot : -1;
+      if (slot === VISION_CARD_SLOT && linked.level) id = `${id}-${linked.level}`;
       const enhancements = state.itemEnchantments?.[index] ?? undefined;
       const item = this.itemFromKey(id, enhancements);
       if (!item) return;
       const target = linkedItemSlot(item, slot, build.equipable, build.fixedItems);
       // -1 from a slot: an EX ability of an old link with no free EX ability slot, dropped
       if (target === -1 && slot !== -1) return;
-      this.items.fixItem(item, target, version >= 2 ? entry.pinned : true);
+      this.items.fixItem(item, target, version >= 2 ? linked.pinned : true);
     });
     if (state.esperId) {
       const pinned = version >= 2 ? state.esperPinned : true;
@@ -379,7 +396,7 @@ export class BuildSharing {
       if (state.buffs.lbFillRate) this.s.lbFillRate.set(String(state.buffs.lbFillRate));
       this.s.killerBuffs.set(
         Object.fromEntries(
-          (state.buffs.killers ?? []).map((k: any) => [
+          (state.buffs.killers ?? []).map((k) => [
             k.name,
             { physical: String(k.physical ?? ''), magical: String(k.magical ?? '') },
           ]),
@@ -406,7 +423,7 @@ export class BuildSharing {
   }
 
   /** An item from its id (the old `fixItem` with a key): a placeholder, an Esper, or the best version of an item. */
-  private itemFromKey(key: string, enhancements?: any[]): any {
+  private itemFromKey(key: string, enhancements?: (string | number)[]): BuildItem | null {
     const build = this.s.build();
     if (typeList.includes(key)) return getPlaceHolder(key);
     if (key === 'unavailable') return { name: STRINGS.slots.unavailable, type: 'unavailable', placeHolder: true };

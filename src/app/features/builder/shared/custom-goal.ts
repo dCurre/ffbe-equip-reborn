@@ -3,13 +3,12 @@ import { elementList } from '../../../../core/constants/base-lists';
 import { formulaToString } from '../../../../core/formula/formula-text';
 import { getChainMultiplier, getSimpleConditions, isSimpleFormula } from '../../../../core/formula/formula-conditions';
 import { parseFormula } from '../../../../core/formula/formula-parser';
+import { cannotBeReadText } from './formula-error';
 import type { Toast } from '../../../shared/services/toast';
 import { chooseGoal, updateGoal } from './build-inputs';
 import type { BuilderState } from './builder-state';
 import { choiceFromFormula } from './goal';
-import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
+import type { Formula } from '../../../../core/builder/build-types';
 
 /** A goal written as a formula. */
 export class CustomGoal {
@@ -30,13 +29,13 @@ export class CustomGoal {
   apply(): void {
     const { formula, condition } = this.text();
     try {
-      const parsed = parseFormula(condition ? `${formula};${condition}` : formula, this.s.unitWithSkills());
+      const parsed = parseFormula(condition ? `${formula};${condition}` : formula, this.s.unitWithSkills() ?? null);
       if (!parsed) throw new Error('empty');
       this.applyFormula(parsed);
       this.open.set(false);
       this.s.refresh();
-    } catch {
-      this.toast.show(STRINGS.customGoal.thisFormulaCannotBe, 'error');
+    } catch (error) {
+      this.toast.show(cannotBeReadText(error), 'error');
     }
   }
 
@@ -48,7 +47,7 @@ export class CustomGoal {
   }
 
   /** A formula becomes the goal of the page: the simple ones fill the goal inputs, the others stay as they are. */
-  applyFormula(formula: any): void {
+  applyFormula(formula: Formula): void {
     if (!isSimpleFormula(formula)) {
       this.s.customFormula.set(formula);
       this.s.goalChoice.set('custom');
@@ -56,7 +55,7 @@ export class CustomGoal {
       return;
     }
     this.s.customFormula.set(null);
-    const goal = choiceFromFormula('custom', formula, this.s.unitWithSkills(), { atk: 0, mag: 0 });
+    const goal = choiceFromFormula('custom', formula, this.s.unitWithSkills()!, { atk: 0, mag: 0 });
     this.s.goalChoice.set(goal.choice);
     this.s.multicastSelection.set((goal.multicastSkills ?? []).map((skill) => `SKILL_${skill.id}`));
     const conditions = getSimpleConditions(formula);

@@ -1,19 +1,21 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- the items and units are cut down to what each test needs */
 import { describe, expect, it } from 'vitest';
 import { UnitBuild } from './unit-build.js';
 import { UnitForm } from './unit-form.js';
+import type { BuildItem, CoreUnit, Formula, Slot } from './build-types.js';
 
 const stats = (value: number) => ({ hp: value, mp: value, atk: value, def: value, mag: value, spr: value });
 
-const unit = (extra: any = {}) => ({
-  id: '1',
-  equip: ['sword', 'dagger', 'lightShield', 'hat', 'robe'],
-  skills: [] as any[],
-  stats: { minStats: stats(100), maxStats: stats(1000), pots: stats(10) },
-  ...extra,
-});
+// a unit cut down to what the tests read
+const unit = (extra: Partial<CoreUnit> = {}): CoreUnit =>
+  ({
+    id: '1',
+    equip: ['sword', 'dagger', 'lightShield', 'hat', 'robe'],
+    skills: [] as BuildItem[],
+    stats: { minStats: stats(100), maxStats: stats(1000), pots: stats(10) },
+    ...extra,
+  }) as CoreUnit;
 
-function buildOf(data: any = unit()): UnitBuild {
+function buildOf(data: CoreUnit = unit()): UnitBuild {
   const build = new UnitBuild();
   build.setUnit(data);
   return build;
@@ -116,7 +118,7 @@ describe('UnitBuild equipable types', () => {
 });
 
 describe('UnitBuild.getItemSlotFor', () => {
-  const slotFor = (fixed: Record<number, any>, item: any, forceDoubleHand = false, data = unit()) => {
+  const slotFor = (fixed: Record<number, BuildItem>, item: BuildItem, forceDoubleHand = false, data = unit()) => {
     const build = buildOf(data);
     for (const [slot, value] of Object.entries(fixed)) build.fixItem(value, Number(slot));
     build.prepareEquipable();
@@ -142,7 +144,7 @@ describe('UnitBuild.getItemSlotFor', () => {
       ['accessory', [4, 5]],
       ['materia', [6, 7, 8, 9]],
     ] as [string, number[]][]) {
-      const fixed: Record<number, any> = {};
+      const fixed: Record<number, BuildItem> = {};
       for (const slot of slots) {
         expect(slotFor(fixed, { id: type, type })).toBe(slot);
         fixed[slot] = { id: `${type}${slot}`, type };
@@ -168,12 +170,12 @@ describe('UnitBuild.getItemSlotFor', () => {
 });
 
 describe('UnitBuild involved stats', () => {
-  const involved = (formula: any, data: any = unit()) => {
+  const involved = (formula: Formula, data: CoreUnit = unit()) => {
     const build = buildOf(data);
     build.formula = formula;
     return [...build.involvedStats].sort();
   };
-  const damage = (value: any) => ({ type: 'damage', value });
+  const damage = (value: Record<string, unknown>): Formula => ({ type: 'damage', value });
 
   it('reads the stats of a value, of a sum and of a condition', () => {
     expect(involved({ type: 'value', name: 'atk' })).toEqual(['atk']);
@@ -205,7 +207,7 @@ describe('UnitBuild involved stats', () => {
 
   it('reads the stats of each damage mechanism', () => {
     const base = ['chainMastery', 'meanDamageVariance'];
-    const of = (value: any, ...names: string[]) => expect(involved(damage(value))).toEqual([...base, ...names].sort());
+    const of = (value: Record<string, unknown>, ...names: string[]) => expect(involved(damage(value))).toEqual([...base, ...names].sort());
     of(
       { mechanism: 'physical', damageType: 'body', fixedAttack: true, use: { stat: 'def' }, jump: true },
       'skillEnhancement.allPhysicalAttacks',
@@ -274,10 +276,10 @@ describe('UnitBuild stats', () => {
 
 describe('UnitBuild forms', () => {
   const two = () => {
-    const build = new UnitBuild(unit() as any);
+    const build = new UnitBuild(unit());
     const shift = new UnitForm();
-    shift.setUnit(unit({ id: '2' }) as any);
-    build.setUnit(unit() as any);
+    shift.setUnit(unit({ id: '2' }));
+    build.setUnit(unit());
     build.setBraveShift(shift);
     return { build, shift };
   };
@@ -292,11 +294,11 @@ describe('UnitBuild forms', () => {
     expect(shift.build[0]).toBeNull();
     expect(build.fixedItemsIds).toEqual(['esper', 'sword']);
 
-    build.build = [null, null, null, null, null, null, null, null, null, null, 'a', 'b'] as any;
+    build.build = [null, null, null, null, null, null, null, null, null, null, 'a', 'b'] as unknown as Slot[]; // the ids stand for the items
     expect(shift.build.slice(10, 12)).toEqual(['a', 'b']);
     expect(shift.build[12]).toBeNull(); // each form has its own EX ability slot
     const fixed = build.fixedItems.slice();
-    fixed[10] = { id: 'other' } as any;
+    fixed[10] = { id: 'other' };
     build.fixedItems = fixed;
     expect(shift.fixedItems[10]).toEqual({ id: 'other' });
   });

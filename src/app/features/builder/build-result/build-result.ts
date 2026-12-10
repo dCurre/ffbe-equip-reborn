@@ -18,8 +18,7 @@ import { BuildResultStats } from '../build-result-stats/build-result-stats';
 import { resultStats } from '../shared/result-stats';
 import { StatePanel } from '../shared/state-panel';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
+import { KO_FI_URL } from '../../../layout/site-footer/site-footer';
 
 /** The slots of a build, in the order shown (the EX ability slot after the materia). */
 const SLOTS = [
@@ -47,6 +46,7 @@ const SLOTS = [
 })
 export class BuildResult extends StatePanel {
   protected readonly t = STRINGS.buildResult;
+  protected readonly koFiUrl = KO_FI_URL;
   readonly items = input.required<ItemActions>();
   readonly sharing = input.required<BuildSharing>();
   /** The sharing of every tab: the "all units" link and text. */
@@ -109,4 +109,11 @@ export class BuildResult extends StatePanel {
 
   /** The concise lines show the picture and the name of the items, the detailed ones all their effects. */
   protected readonly concise = signal(true);
+
+  /** Enter/Space on the row itself opens the slot; keys pressed on a link or button inside it keep their own job. */
+  protected slotKey(event: Event, index: number): void {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.items().openSlot(index);
+  }
 }

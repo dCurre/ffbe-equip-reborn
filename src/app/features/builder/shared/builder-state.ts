@@ -2,7 +2,9 @@ import { EQUIPPED_SLOT_COUNT } from '../../../../core/builder/slots';
 import { computed, signal, type WritableSignal } from '@angular/core';
 import { areConditionOK } from '../../../../core/builder/item-conditions';
 import { UnitBuild } from '../../../../core/builder/unit-build';
-import type { StatValues } from '../../../../core/builder/build-types';
+import type { BuildItem, Formula, StatValues } from '../../../../core/builder/build-types';
+import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
+import type { SkillUnit } from '../../unit-search/unit-search-model';
 import type { LeaderSkill } from '../../../../core/builder/leader-skill';
 import { typeList } from '../../../../core/constants/item-types';
 import { is7StarOrNV, maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
@@ -14,26 +16,25 @@ import { ServerContext } from '../../../shared/services/server-context';
 import { readGoal, syncBaseValues } from './build-inputs';
 import { defaultMonsterAttackFormula, GoalOption, goalOptions, multicastChoices, multicastEffect } from './goal';
 import { OptimizerRunner } from './optimizer-runner';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
+import { savedUnitFilters } from './unit-list-filters';
 
 export type EquipmentSource = 'all' | 'global' | 'owned' | 'shop';
 
 /** A unit of `unitsWithPassives.json` (the data the builder works on). */
 export interface BuilderUnit extends UnitData {
-  skills: any[];
-  enhancements?: { name: string; levels: any[][] }[];
+  skills: BuildItem[];
+  enhancements?: { name: string; levels: BuildItem[][] }[];
   enhancementLevels?: number[];
   /** the unit at a lower rarity (`1_form` … `7_form`), chosen in the list with the `-<rarity>` suffix */
   [form: `${number}_form`]: BuilderUnit | undefined;
   /** on a form: the LB of its rarity (the unit file has the one of the max rarity) */
-  lb?: { name: string; minEffects: any[]; maxEffects: any[] };
+  lb?: LimitBurst;
   /** set on those forms */
   sixStarForm?: boolean;
   sevenStarForm?: boolean;
   exAwakening?: StatValues[];
   materiaSlots?: number;
-  mitigation?: Record<string, number>;
+  mitigation?: { physical: number; magical: number };
   categories?: string[];
   /** what the unit gives to the team as its leader */
   leaderSkill?: LeaderSkill;
@@ -43,16 +44,53 @@ export interface BuilderUnit extends UnitData {
  * Everything the page shows about ONE unit being built: the build, the inputs of the unit, the goal, the enemy and the options.
  * The core object `build` changes in place: `tick` tells the signals that it did.
  */
+/**
+ * The skills of a unit learned at a rarity (a number) and a level. A skill another one gives (`unlockedBy`, no rarity of its
+ * own, e.g. Double Gestalt of Lightning from Lightning Fast) is learned when a skill of the unit that gives it is.
+ */
+export function learnedSkills(
+  skills: Pick<SkillUnit, 'actives' | 'magics' | 'passives'>,
+  rarity: number,
+  level: number,
+): Pick<SkillUnit, 'actives' | 'magics' | 'passives'> {
+  const byId = new Map<string, OwnSkill>();
+  for (const skill of [...skills.actives, ...skills.magics, ...skills.passives]) byId.set(String(skill.id), skill);
+  const learned = (skill: OwnSkill, seen: Set<OwnSkill> = new Set()): boolean => {
+    if (skill.rarity === undefined && skill.unlockedBy) {
+      seen.add(skill);
+      return skill.unlockedBy.some((id) => {
+        const giver = byId.get(String(id));
+        return !!giver && !seen.has(giver) && learned(giver, seen);
+      });
+    }
+    // the rarity is a number here ('NV' is left out first), compared as the data gives it
+    return (
+      skill.rarity !== 'NV' &&
+      (skill.rarity as number) <= rarity &&
+      skill.level! <= maxLevelByRarity[skill.rarity!] &&
+      ((skill.rarity as number) < rarity || rarity > 6 || skill.level! <= level)
+    );
+  };
+  return {
+    actives: skills.actives.filter((s) => learned(s)),
+    magics: skills.magics.filter((s) => learned(s)),
+    passives: skills.passives.filter((s) => learned(s)),
+  };
+}
+
 export class BuilderState {
   /** The data of the game: the tabs of the page share it. */
   readonly units: WritableSignal<Record<string, BuilderUnit>>;
-  readonly unitsWithSkills: Map<string, any>;
+  readonly unitsWithSkills: Map<string, SkillUnit>;
 
   readonly build = signal<UnitBuild>(new UnitBuild());
   readonly tick = signal(0);
   readonly unitId = signal('');
-  readonly onlyNvUnits = signal(true);
-  readonly onlyOwnedUnits = signal(false);
+  private readonly savedFilters = savedUnitFilters();
+  readonly onlyNvUnits = signal(this.savedFilters.onlyNvUnits);
+  /** Only the NV+ units (the ones with the EX slot): a unit list of its own, without the plain NV copy of each. */
+  readonly onlyNvPlusUnits = signal(this.savedFilters.onlyNvPlusUnits);
+  readonly onlyOwnedUnits = signal(this.savedFilters.onlyOwnedUnits);
   readonly level = signal('120');
   readonly exLevel = signal('3');
   readonly overLevel = signal('0');
@@ -77,7 +115,7 @@ export class BuilderState {
   readonly goalResists = signal<Record<string, string>>({});
   readonly various = signal<readonly string[]>([]);
   readonly goalVariation = signal('avg');
-  readonly customFormula = signal<any>(null);
+  readonly customFormula = signal<Formula | null>(null);
 
   // --- The enemy: one for the whole page, shared by every tab (set in the constructor) ---
   readonly races: WritableSignal<readonly string[]>;
@@ -93,7 +131,7 @@ export class BuilderState {
   readonly monsterResists: WritableSignal<Record<string, string>>;
   /** The imperils of the elements and of the weapons (they share the record of the core). */
   readonly monsterImperils: WritableSignal<Record<string, string>>;
-  readonly monsterAttackFormula: WritableSignal<any>;
+  readonly monsterAttackFormula: WritableSignal<Formula>;
 
   // --- The options ---
   readonly source = signal<EquipmentSource>('all');
@@ -146,29 +184,20 @@ export class BuilderState {
     // a form under the max rarity or a unit up to 6★: the LB of its rarity, and only the skills learned up to it and
     // its level (some files tag NV skills 5★ at level 120: never learned at 5★)
     const level = this.current()?.level || maxLevelByRarity[unit.max_rarity];
-    const learned = (skill: any): boolean =>
-      skill.rarity !== 'NV' &&
-      skill.rarity <= rarity &&
-      skill.level <= maxLevelByRarity[skill.rarity] &&
-      (skill.rarity < rarity || rarity > 6 || skill.level <= level);
-    return {
-      ...skills,
-      lb: unit.lb ?? skills.lb,
-      actives: skills.actives.filter(learned),
-      magics: skills.magics.filter(learned),
-      passives: skills.passives.filter(learned),
-    };
+    return { ...skills, lb: unit.lb ?? skills.lb, ...learnedSkills(skills, rarity, level) };
   });
   readonly goalOptions = computed<GoalOption[]>(() => {
+    this.tick();
     const unit = this.unitWithSkills();
-    return unit ? goalOptions(unit) : [];
+    // the level says which LB the unit has (a passive learned at a level replaces it)
+    return unit ? goalOptions(unit, this.current()?.level || Infinity) : [];
   });
   readonly multicastTimes = computed(() => {
     const choice = this.goalChoice();
     const unit = this.unitWithSkills();
     if (!unit || !choice.startsWith('MULTICAST_')) return [];
     const times =
-      multicastEffect(unit.actives.concat(unit.passives).find((s: any) => s.id === choice.substring(10)))?.time ?? 0;
+      multicastEffect(unit.actives.concat(unit.passives).find((s) => s.id === choice.substring(10))!)?.time ?? 0;
     return Array.from({ length: times }, (_, i) => i);
   });
   readonly multicastOptions = computed(() => {
@@ -194,7 +223,7 @@ export class BuilderState {
     const banned = this.build().bannedEquipableTypes ?? [];
     // all the slots of the old page; the ones the unit can't use stay dimmed
     // the arrow of the old page: a skill of the unit that works when equipped with that type
-    const boosted: unknown[] = (this.build().unit?.skills ?? []).flatMap((skill: any) => skill.equipedConditions ?? []);
+    const boosted: unknown[] = (this.build().unit?.skills ?? []).flatMap((skill) => skill.equipedConditions ?? []);
     return unit
       ? typeList
           .filter((type) => type !== 'accessory' && type !== 'visionCard')
@@ -232,10 +261,11 @@ export class BuilderState {
     this.unitsWithSkills = sharedWith?.unitsWithSkills ?? new Map();
     this.hasOwnedUnits = computed(() => !!this.ownedUnits());
     this.unitOptions = computed(() => {
-      const nvOnly = this.onlyNvUnits();
+      const nvPlusOnly = this.onlyNvPlusUnits();
+      const nvOnly = this.onlyNvUnits() || nvPlusOnly;
       const owned = this.onlyOwnedUnits() ? this.ownedUnits() : null;
       return Object.entries(this.units())
-        .filter(([, unit]) => !nvOnly || unit.max_rarity === 'NV')
+        .filter(([, unit]) => (!nvOnly || unit.max_rarity === 'NV') && (!nvPlusOnly || unit.nvPlus))
         .sort(([, a], [, b]) => compareUnitNames(a, b))
         .flatMap(([id, unit]) => {
           // the lower forms, highest first (the 7★ one only on an NV unit)
@@ -253,7 +283,7 @@ export class BuilderState {
             [(mine) => hasCopy(mine, unit.nvPlus ? 'NV+' : unit.max_rarity), { id, label, alias }],
           ];
           // an NV+ unit is also there as plain NV (level 120, no EX ability slot)
-          if (unit.nvPlus)
+          if (unit.nvPlus && !nvPlusOnly)
             options.push([(mine) => hasCopy(mine, 'NV'), { id: `${id}-NV`, label: `${unit.name} NV`, alias }]);
           for (const rarity of lower)
             options.push([

@@ -5,7 +5,7 @@ import type { DataStorage } from '../../../../core/builder/data-storage';
 import type { ServerContext } from '../../../shared/services/server-context';
 import type { StaticData } from '../../../shared/services/static-data';
 import type { Toast } from '../../../shared/services/toast';
-import { BuilderState } from './builder-state';
+import { BuilderState, type BuilderUnit } from './builder-state';
 import { UnitLoader } from './unit-loader';
 
 const BASE = '401013807';
@@ -13,8 +13,8 @@ const SHIFTED = '401013817';
 
 /** 2B -Neo Vision- as the game data has it: the base form and its Brave Shift form (`public/ALL/unitsWithPassives.json`). */
 function setup(ids: string[] = [BASE, SHIFTED]) {
-  const all = JSON.parse(readFileSync(join(process.cwd(), 'public/ALL/unitsWithPassives.json'), 'utf8'));
-  const s = new BuilderState({ server: () => 'GL' } as unknown as ServerContext);
+  const all: Record<string, BuilderUnit> = JSON.parse(readFileSync(join(process.cwd(), 'public/ALL/unitsWithPassives.json'), 'utf8'));
+  const s = new BuilderState({} as unknown as ServerContext);
   s.units.set(Object.fromEntries(ids.map((id) => [id, all[id]])));
   // the skills are not part of this test: a unit without any
   const staticData = { get: async () => ({ skills: [], actives: [], magics: [], passives: [], lb: { name: 'LB', effects: [] } }) } as unknown as StaticData;
@@ -116,9 +116,9 @@ describe('UnitLoader.braveShift', () => {
     expect(s.unit()?.stats.maxStats.atk).toBe(92);
     expect(s.unit()?.skills).toEqual([{ 'atk%': 20, levelCondition: 6 }]);
     expect(s.level()).toBe('60');
-    expect(s.unitWithSkills().lb.name).toBe('Skysplitter'); // the 4★ LB, not Phantom Blade
-    expect(s.unitWithSkills().lb.maxEffects[0].effect.damage.coef).toBe(3.3);
-    const names = s.unitWithSkills().actives.map((a: any) => a.name);
+    expect(s.unitWithSkills()!.lb.name).toBe('Skysplitter'); // the 4★ LB, not Phantom Blade
+    expect(s.unitWithSkills()!.lb.maxEffects[0].effect!.damage!.coef).toBe(3.3);
+    const names = s.unitWithSkills()!.actives.map((a) => a.name);
     expect(names).toContain('Light Shell'); // 4★, level 31
     expect(names).not.toContain('Nonpareil'); // 5★
     expect(names).not.toContain('Phantom Shadow'); // 6★
@@ -126,7 +126,7 @@ describe('UnitLoader.braveShift', () => {
     s.build().level = 20;
     s.tick.update((n) => n + 1);
     expect(s.build().stats.atk).toBe(49);
-    expect(s.unitWithSkills().actives.map((a: any) => a.name)).not.toContain('Light Shell');
+    expect(s.unitWithSkills()!.actives.map((a) => a.name)).not.toContain('Light Shell');
     await loader.choose('100004604-5');
     expect(s.unit()?.stats.maxStats.atk).toBe(120);
     expect(s.unit()?.enhancementLevels).toEqual([2]); // High Tide is a 5★ passive

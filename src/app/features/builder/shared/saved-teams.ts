@@ -2,12 +2,12 @@ import { computed, signal } from '@angular/core';
 import type { Toast, ToastAction } from '../../../shared/services/toast';
 import type { UserData } from '../../../shared/services/user-data';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- a team is the data of a build link */
+import type { SharedData } from './state-hash';
 
 export interface SavedTeam {
   name: string;
-  team: any;
+  /** the data of a build link, as the page writes it */
+  team: SharedData;
 }
 
 /** The teams the user saved in the Drive (the `savedTeams` file), and which one is open in the builder. */
@@ -43,13 +43,13 @@ export class SavedTeams {
   }
 
   /** Saves over the team being edited. */
-  async save(team: any): Promise<void> {
+  async save(team: SharedData): Promise<void> {
     const index = this.current();
     await this.write(this.teams().map((saved, i) => (i === index ? { ...saved, team } : saved)));
   }
 
   /** Saves a new team, which becomes the one being edited. */
-  async saveAs(name: string, team: any): Promise<void> {
+  async saveAs(name: string, team: SharedData): Promise<void> {
     if (!(await this.load())) return;
     if (await this.write([...this.teams(), { name, team }])) this.current.set(this.teams().length - 1);
   }

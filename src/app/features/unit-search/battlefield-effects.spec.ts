@@ -1,19 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { SkillUnit } from './unit-search-model';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the skill data of the units has no fixed shape */
-
-const units: Record<string, any> = JSON.parse(readFileSync('public/ALL/unitsWithSkill.json', 'utf8'));
+const units: Record<string, SkillUnit> = JSON.parse(readFileSync('public/ALL/unitsWithSkill.json', 'utf8'));
 const descriptions = (id: string, skill: string): string[] =>
   [...units[id].passives, ...units[id].actives]
-    .filter((entry: any) => entry.name.includes(skill))
-    .flatMap((entry: any) => entry.effects.map((effect: any) => effect.desc as string));
+    .filter((entry) => entry.name.includes(skill))
+    .flatMap((entry) => entry.effects.map((effect) => effect.desc as string));
 
 describe('the battlefield effects of the Unleashed Evocation skills', () => {
   it('say the resistance they change, not 0%', () => {
-    const wrong = Object.values(units).flatMap((unit: any) =>
+    const wrong = Object.values(units).flatMap((unit) =>
       [...unit.actives, ...unit.magics, ...unit.passives]
-        .flatMap((skill: any) => skill.effects.map((effect: any) => effect.desc as string))
+        .flatMap((skill) => skill.effects.map((effect) => effect.desc as string))
         .filter((desc) => /battlefield effect.* resistance to \w+ by 0%/.test(desc)),
     );
     expect(wrong).toEqual([]);

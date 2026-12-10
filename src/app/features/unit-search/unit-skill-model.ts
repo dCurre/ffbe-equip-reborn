@@ -2,7 +2,7 @@ import { chainFamilySkillName } from '../../../core/constants/game-ids';
 import { elementList } from '../../../core/constants/base-lists';
 import { typeList } from '../../../core/constants/item-types';
 import type { SkillUnit } from './unit-search-model';
-import type { Effect, SkillEntry, SkillId, SkillRef, Skill } from './unit-skill-data';
+import type { Effect, SkillEntry, SkillId, SkillRef, Skill } from '../../../core/skill-data';
 import { STRINGS } from '../../strings/en';
 
 /** The items by id, to name the items a skill needs to be equipped. */

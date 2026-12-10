@@ -43,7 +43,7 @@ export function innerFormulaToString(formula: Formula, useParentheses = false): 
   } else if (formula.type == 'chainMultiplier') {
     return 'CHAIN_MULT(' + formula.value + ')';
   } else if (formula.type == 'elementCondition') {
-    return 'E_' + formula.element.replace('lightning', 'thunder').toUpperCase();
+    return 'E_' + formula.element!.replace('lightning', 'thunder').toUpperCase();
   } else if (formula.type == 'condition') {
     var result: string = innerFormulaToString(formula.formula!) + ' with ' + innerFormulaToString(formula.condition!);
     for (var abbreviation in abbreviations) {

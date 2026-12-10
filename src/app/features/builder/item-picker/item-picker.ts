@@ -12,8 +12,10 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { areConditionOK, isApplicable } from '../../../../core/builder/item-conditions';
+import type { ItemEnchantments as CoreItemEnchantments } from '../../../../core/builder/build-types';
+import type { UnitBuild } from '../../../../core/builder/unit-build';
 import { fitsMateriaSlot } from '../../../../core/builder/slots';
-import { baseStats } from '../../../../core/constants/base-lists';
+import { isBaseStat } from '../../../../core/constants/base-lists';
 import { trustUnitIds } from '../../../../core/builder/trust-units';
 import { typeList, weaponList } from '../../../../core/constants/item-types';
 import { filterItems, Item, searchTokens, sortItems } from '../../../game/helpers/item';
@@ -27,8 +29,6 @@ import { showMoreOnScroll } from '../../../shared/helpers/infinite-scroll';
 import { Icon } from '../../../shared/components/icon/icon';
 import { STRINGS } from '../../../strings/en';
 import { OwnedEnhancements, withOwnedCopies } from './owned-copies';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 export type PickerBehavior = 'equip' | 'exclude' | 'include';
 
@@ -44,9 +44,9 @@ export interface PickerContext {
   items: readonly Item[];
   espers: readonly Item[];
   /** the build being edited */
-  build: any;
+  build: UnitBuild;
   units: Readonly<Record<string, { name: string }>>;
-  enchantments: Readonly<Record<string, { effects: string }>>;
+  enchantments: CoreItemEnchantments;
   /** how many of an item the user owns: `total`, and `available` for this build (null: not logged in) */
   owned(item: Item): { total: number; available: number } | null;
   ownedEnhancements: OwnedEnhancements;
@@ -104,7 +104,7 @@ export class ItemPicker {
 
   /** The unit and, after it, the other form of a Brave Shift unit: the form shares the TMR and the STMR of the unit. */
   private readonly unitIds = computed(() => {
-    const { own, other } = trustUnitIds(this.context().build.unit);
+    const { own, other } = trustUnitIds(this.context().build.unit!);
     return [...own, ...other];
   });
 
@@ -114,13 +114,13 @@ export class ItemPicker {
     const { items, espers, build, owned, ownedEnhancements, enchantments } = this.context();
     const types = this.selectedTypes().length ? [...this.selectedTypes()] : [...build.getCurrentUnitEquip(), 'esper'];
     const stat = this.stat().split('-')[0];
-    const unit = build.unit;
+    const unit = build.unit!; // the picker opens only with a unit
     const candidates: Item[] = [...espers];
     const slot = this.slot();
     for (const item of items) {
       if (!isApplicable(item, unit)) continue;
       if (slot >= 0 && item.type === 'materia' && !fitsMateriaSlot(item, slot)) continue;
-      if (item.type === 'visionCard' && item['level'] < item['levels']?.length) continue;
+      if (item.type === 'visionCard' && item['level']! < item['levels']?.length!) continue;
       const last = candidates[candidates.length - 1];
       if (last && last.id === item.id) {
         if (last['equipedConditions']) {
@@ -138,7 +138,7 @@ export class ItemPicker {
         candidates.push(item);
       }
     }
-    const baseStat = baseStats.includes(stat) ? (build.baseValues[stat]?.total ?? 0) : 0;
+    const baseStat = isBaseStat(stat) ? (build.baseValues[stat]?.total ?? 0) : 0;
     // the enhanced copies are only to equip: the exclusions and inclusions go by item
     const ownedTotal = this.onlyOwned() ? (item: Item) => owned(item)?.total ?? 0 : undefined;
     const choices =

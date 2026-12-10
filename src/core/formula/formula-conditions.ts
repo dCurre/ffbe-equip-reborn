@@ -2,8 +2,16 @@ import type { Formula } from '../builder/build-types.js';
 import { ailmentList, elementList } from '../constants/base-lists.js';
 import { simpleImunityValues, simpleResistValues, simpleVariousValues } from './formula-data.js';
 
+/** What a condition of a goal says in simple terms: the elements to force, the ailments to resist, the resist to have, the other cases. */
+export interface SimpleConditions {
+  forcedElements: string[];
+  ailmentImunity: string[];
+  elementalResist: Record<string, number>;
+  various: string[];
+}
+
 export function getSimpleConditions(formula: Formula) {
-  var simpleConditions: any = {
+  var simpleConditions: SimpleConditions = {
     forcedElements: [],
     ailmentImunity: [],
     elementalResist: {},
@@ -29,7 +37,7 @@ export function getChainMultiplier(formula: Formula) {
   return chainMultiplier;
 }
 
-export function innerGetSimpleConditions(formula: Formula, simpleConditions: any) {
+export function innerGetSimpleConditions(formula: Formula, simpleConditions: SimpleConditions) {
   switch (formula.type) {
     case '>':
       if (formula.value1!.type == 'value' && formula.value2!.type == 'constant') {
@@ -63,8 +71,8 @@ export function innerGetSimpleConditions(formula: Formula, simpleConditions: any
       }
       break;
     case 'elementCondition':
-      if (!simpleConditions.forcedElements.includes(formula.element)) {
-        simpleConditions.forcedElements.push(formula.element);
+      if (!simpleConditions.forcedElements.includes(formula.element!)) {
+        simpleConditions.forcedElements.push(formula.element!);
       }
       break;
     case 'AND':
@@ -74,7 +82,7 @@ export function innerGetSimpleConditions(formula: Formula, simpleConditions: any
   }
 }
 
-export function makeSureFormulaHaveSimpleConditions(formula: Formula, simpleConditions: any) {
+export function makeSureFormulaHaveSimpleConditions(formula: Formula, simpleConditions: SimpleConditions) {
   var currentSimpleConditions = getSimpleConditions(formula);
   for (var i = simpleConditions.forcedElements.length; i--;) {
     if (!currentSimpleConditions.forcedElements.includes(simpleConditions.forcedElements[i])) {

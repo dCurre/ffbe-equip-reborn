@@ -12,7 +12,7 @@ import type {
 import { addInvolvedStats } from './involved-stats.js';
 import { hasDualWield } from './item-values.js';
 import { isDualWieldItem, UnitForm } from './unit-form.js';
-import { baseStats } from '../constants/base-lists.js';
+import { baseStats, type BaseStat } from '../constants/base-lists.js';
 import { bodyList, headList, shieldList, weaponList } from '../constants/item-types.js';
 import { statGrowth } from '../constants/unit-growth.js';
 import { maxLevelByRarity } from '../constants/unit-restrictions.js';
@@ -140,17 +140,17 @@ export class UnitBuild {
     this.form.baseValues = baseValues;
     if (this.otherForm) {
       for (const stat of baseStats) {
-        const other: StatInput = this.otherForm.baseValues[stat];
-        other.pots = baseValues[stat].pots;
-        other.total = baseValues[stat].pots + other.base!;
+        const other: StatInput = this.otherForm.baseValues[stat]!;
+        other.pots = baseValues[stat]!.pots;
+        other.total = baseValues[stat]!.pots! + other.base!;
         other.buff = other.buff || 0;
       }
     }
   }
 
-  setPot(stat: string, value: number): void {
-    this.form.baseValues[stat].pots = value;
-    if (this.otherForm) this.otherForm.baseValues[stat].pots = value;
+  setPot(stat: BaseStat, value: number): void {
+    this.form.baseValues[stat]!.pots = value;
+    if (this.otherForm) this.otherForm.baseValues[stat]!.pots = value;
   }
 
   get innateElements(): string[] {

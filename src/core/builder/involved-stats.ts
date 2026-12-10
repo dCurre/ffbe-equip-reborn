@@ -154,11 +154,12 @@ interface Damage {
   jump?: boolean;
   magSplit?: number;
   sprSplit?: number;
+  mpCoef?: number;
 }
 
 /** The stats of one damage node, by mechanism. */
 function addDamageStats(damage: Damage, add: (...stats: string[]) => void): void {
-  const { mechanism, damageType, fixedAttack, use, jump, magSplit, sprSplit } = damage;
+  const { mechanism, damageType, fixedAttack, use, jump, magSplit, sprSplit, mpCoef } = damage;
   const weaponStats = ['weaponElement', 'physicalKiller', 'meanDamageVariance'];
   const mindStat = () => (use ? use.stat : 'mag');
 
@@ -176,6 +177,7 @@ function addDamageStats(damage: Damage, add: (...stats: string[]) => void): void
       add(mindStat());
     }
     if (jump) add('jumpDamage', 'skillEnhancement.jumpDamage');
+    if (mpCoef !== undefined) add('mp');
   } else if (mechanism === 'magical') {
     const always = ['meanDamageVariance', 'skillEnhancement.allMagicalAttacks'];
     add(...(fixedAttack ? always : ['magicalKiller', ...always]));

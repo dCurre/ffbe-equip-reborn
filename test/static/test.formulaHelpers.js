@@ -241,7 +241,7 @@ describe('parseConstant', () => {
     });
 
     it('throws a FormulaError for a non number', () => {
-        assert.throws(() => ctx.parseConstant('abc', 4), { name: 'FormulaError', message: 'Error at position 4. Expected constant.' });
+        assert.throws(() => ctx.parseConstant('abc', 4), { name: 'FormulaError', code: 'expectedConstant', params: { position: 4 } });
     });
 });
 

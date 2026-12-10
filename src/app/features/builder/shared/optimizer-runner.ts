@@ -1,6 +1,15 @@
 import { ITEM_AND_VISION_CARD_SLOTS } from '../../../../core/builder/slots';
 import { signal } from '@angular/core';
-import type { Formula, GoalValues, GoalVariance } from '../../../../core/builder/build-types';
+import type {
+  BuildItem,
+  Formula,
+  GoalValues,
+  GoalVariance,
+  ItemEnchantments,
+  Slot,
+  TypeCombination,
+} from '../../../../core/builder/build-types';
+import type { EnemyStats } from '../../../../core/builder/enemy-stats';
 import { DataStorage } from '../../../../core/builder/data-storage';
 import { OptimizerRequest, OptimizerResponse } from '../../../../core/builder/optimizer-session';
 import { TypeCombinationGenerator } from '../../../../core/builder/type-combination-generator';
@@ -10,18 +19,16 @@ import { calculateStatValue, getEquipmentStatBonus, getStatBonusCap } from '../.
 import { baseStats } from '../../../../core/constants/base-lists';
 import { percentValues } from '../../../../core/constants/stat-values';
 import { weaponList } from '../../../../core/constants/item-types';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
+import { jsonCopy } from '../../../../core/json-copy';
 
 export interface RunOptions {
   forceDoubleHand: boolean;
   forceDualWield: boolean;
   tryEquipSources: boolean;
   forceTmrAbility: boolean;
-  server: string;
-  espers: Record<string, any>;
-  enemyStats: any;
-  monsterAttackFormula: any;
+  espers: Record<string, BuildItem>;
+  enemyStats: EnemyStats;
+  monsterAttackFormula: Formula | null;
   goalVariation: GoalVariance;
   /** after the search, tries again to free the overcap in favor of this stat (null: no second search) */
   reduceOvercapStat: string | null;
@@ -52,19 +59,19 @@ export class OptimizerRunner {
   private workers: Worker[] = [];
   private workerWorkingCount = 0;
   /** the work not sent yet: one type combination each, whole or a part of it */
-  private remaining: { typeCombinations: any[]; part: number; parts: number }[] = [];
+  private remaining: { typeCombinations: TypeCombination[]; part: number; parts: number }[] = [];
   private total = 0;
-  private boundChunks: any[][] = [];
+  private boundChunks: TypeCombination[][] = [];
   private boundsByWorker: number[][] = [];
   private boundsLeft = 0;
   private processed = 0;
   private build: UnitBuild | null = null;
   private callbacks: RunCallbacks | null = null;
   private options: RunOptions | null = null;
-  private pinnedWeapons: any[] = [];
+  private pinnedWeapons: Slot[] = [];
   private itemsToExclude: string[] = [];
   /** the fixed items and the goal of the first search, while the search to reduce the overcap runs */
-  private saved: { fixedItems: any[]; formula: any } | null = null;
+  private saved: { fixedItems: Slot[]; formula: Formula | null } | null = null;
 
   constructor(private readonly dataStorage: DataStorage) {}
 
@@ -74,7 +81,7 @@ export class OptimizerRunner {
   }
 
   /** Starts `count` new workers (the previous ones are stopped) that know every version of the items. */
-  init(count: number, itemEnchantments: unknown): void {
+  init(count: number, itemEnchantments: ItemEnchantments | null): void {
     this.terminate();
     for (let i = 0; i < count; i++) {
       const worker = new Worker(new URL('../../../../core/builder/optimizer.worker', import.meta.url), {
@@ -123,13 +130,12 @@ export class OptimizerRunner {
     this.dataStorage.itemsToExclude = itemsToExclude;
     this.dataStorage.prepareData(itemsToExclude, options.enemyStats, build.baseValues.elementBuffs!, build.formula);
 
-    const espers: Record<string, any> = {};
+    const espers: Record<string, BuildItem> = {};
     for (const [name, esper] of Object.entries(options.espers))
       if (!itemsToExclude.includes(name)) espers[name] = esper;
     for (const worker of this.workers) {
       this.send(worker, {
         type: 'setData',
-        server: options.server,
         espers,
         unit: build.unit,
         level: build.level,
@@ -156,7 +162,7 @@ export class OptimizerRunner {
       options.forceDualWield,
       options.tryEquipSources,
       build,
-      this.dataStorage.dualWieldSources,
+      this.dataStorage.dualWieldSources as BuildItem[],
       this.dataStorage.equipSources,
       this.dataStorage.dataByType,
       this.dataStorage.weaponsByTypeAndHands,
@@ -171,7 +177,7 @@ export class OptimizerRunner {
     }
     // fewer than 4 combinations per worker: each one goes in parts, so every worker has work and the bar moves
     const parts = Math.ceil((4 * this.workers.length) / combinations.length);
-    this.remaining = combinations.flatMap((combination: any) =>
+    this.remaining = combinations.flatMap((combination) =>
       Array.from({ length: parts }, (_, part) => ({ typeCombinations: [combination], part, parts })),
     );
     this.pinnedWeapons = [build.fixedItems[0], build.fixedItems[1]];
@@ -187,7 +193,7 @@ export class OptimizerRunner {
 
   /** The best combinations first (a good value is found early and the workers skip more), every part of one together. */
   private startSearch(): void {
-    const bound = new Map<any, number>();
+    const bound = new Map<TypeCombination, number>();
     this.boundChunks.forEach((chunk, i) =>
       chunk.forEach((combination, j) => bound.set(combination, this.boundsByWorker[i][j])),
     );
@@ -226,10 +232,11 @@ export class OptimizerRunner {
         break;
       case 'betterBuildFound': {
         const current = (build.buildValue as GoalValues)?.[goal];
+        const value = message.value as GoalValues;
         const better =
           !current ||
-          current < message.value[goal] ||
-          (current === message.value[goal] &&
+          current < value[goal] ||
+          (current === value[goal] &&
             (message.freeSlots > build.freeSlots ||
               calculateStatValue(message.build, 'hp', build).total >
                 calculateStatValue(build.build, 'hp', build).total));
@@ -321,7 +328,7 @@ export class OptimizerRunner {
     if (!options.reduceOvercapStat || !build.buildValue) return false;
     const overcapped = this.overcappedStats(build);
     if (overcapped.length === 0) return false;
-    this.saved = { fixedItems: build.fixedItems.slice(), formula: JSON.parse(JSON.stringify(build.formula)) };
+    this.saved = { fixedItems: build.fixedItems.slice(), formula: jsonCopy(build.formula) };
     for (const i of ITEM_AND_VISION_CARD_SLOTS) {
       if (build.build[i] && !build.fixedItems[i] && !overcapped.some((stat) => getValue(build.build[i]!, stat) > 0)) {
         build.fixedItems[i] = build.build[i];

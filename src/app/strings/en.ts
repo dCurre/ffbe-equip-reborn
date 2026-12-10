@@ -217,6 +217,8 @@ export const STRINGS = {
   },
   buildResult: {
     buildProgress: 'Build progress',
+    wasItUseful: 'Was this build useful?',
+    supportTheSite: COMMON.supportTheSite,
     shareThisBuild: 'Share this build',
     clearItems: 'Clear items',
     unpinThisItem: 'Unpin this item',
@@ -255,7 +257,11 @@ export const STRINGS = {
     ailments: 'Ailments',
     physicalKillers: 'Physical killers',
     magicalKillers: 'Magical killers',
-    increaseEquipped: (stat: string) => `${stat} increase % - Equipped ${stat} (DH) increase %, capped individually.`,
+    increaseEquipped: (kind: string) =>
+      kind === 'TDW'
+        ? 'Stat increase % that applies only when dual wielding (TDW), with a cap of its own.'
+        : 'Stat increase % that applies only with a single weapon (TDH), with a cap of its own.',
+    max: (amount: string) => `max ${amount}`,
     increaseModifier: (stat: string) => `${stat} increase % modifier.`,
     onlyTakenIntoAccount: (amount: string) => `Only ${amount} taken into account`,
     resistOf: (name: string) => `${name} resist`,
@@ -269,6 +275,7 @@ export const STRINGS = {
     copied: 'Copied',
     thisLinkWasMade: 'This link was made by FFBE Equip Next and its data is no longer available.',
     thisBuildLinkDoes: 'This build link does not exist or could not be loaded.',
+    theGoalFormulaOf: (reason: string) => `The goal formula of this build link cannot be read: ${reason}.`,
     thisBuildUsesYour: 'This build uses your owned equipments: log in to open it',
     wrongLinkData: (error: unknown) => `Wrong link data: ${error}`,
   },
@@ -379,6 +386,28 @@ export const STRINGS = {
   },
   customGoal: {
     thisFormulaCannotBe: COMMON.thisFormulaCannotBeRead,
+  },
+  /** Why a formula cannot be read, by `FormulaError` code (`params` are what the core gives: a token, an operator, a position). */
+  formulaErrors: {
+    goalNotValue: () => 'The goal must result in a value, not in a boolean',
+    skillNotUnderstood: (params: Record<string, unknown>) => `Skill not understood: ${params['token']}`,
+    mismatchedParentheses: () => 'Mismatched parentheses',
+    invalidVariable: (params: Record<string, unknown>) =>
+      `${params['token']} (position ${params['position']}) is not a valid variable`,
+    malformedExpression: () => 'Malformed expression',
+    leftMustBeBoolean: (params: Record<string, unknown>) =>
+      `The left part of a ${params['operator']} must evaluate to a boolean`,
+    rightMustBeBoolean: (params: Record<string, unknown>) =>
+      `The right part of a ${params['operator']} must evaluate to a boolean`,
+    leftMustBeValue: (params: Record<string, unknown>) =>
+      `The left part of a ${params['operator']} must evaluate to a value`,
+    rightMustBeConstant: (params: Record<string, unknown>) =>
+      `The right part of a ${params['operator']} must evaluate to a constant`,
+    leftMustNotBeBoolean: (params: Record<string, unknown>) =>
+      `The left part of a ${params['operator']} must not evaluate to a boolean`,
+    rightMustNotBeBoolean: (params: Record<string, unknown>) =>
+      `The right part of a ${params['operator']} must not evaluate to a boolean`,
+    expectedConstant: (params: Record<string, unknown>) => `Expected a constant at position ${params['position']}`,
   },
   customGoalModal: {
     customFormula: 'Custom Formula',
@@ -728,6 +757,7 @@ export const STRINGS = {
   esperGrid: {
     sp: COMMON.sp,
     toggleEsperTrainingGrid: 'Toggle Esper training grid',
+    wikiPage: 'Wiki page',
     if: COMMON.if,
   },
   esperHeader: {
@@ -766,6 +796,7 @@ export const STRINGS = {
     yourEspers: 'your Espers',
     changesWontBeSaved: "Changes made won't be saved.",
     thisLinkShowsYourEspers: 'This link will allow anyone to visualize your Esper build',
+    linkWithoutEsper: 'This link holds no Esper the page can show: it may have been cut or edited.',
   },
   fileDrop: {
     orDropTheFile: 'or drop the file here',
@@ -981,6 +1012,35 @@ export const STRINGS = {
     excludedItems: 'Excluded items',
     includedItems: 'Included items',
   },
+  /** The names of the equipment types, by type id. */
+  itemTypeNames: {
+    dagger: 'Dagger',
+    sword: 'Sword',
+    greatSword: 'Great Sword',
+    katana: 'Katana',
+    staff: 'Staff',
+    rod: 'Rod',
+    bow: 'Bow',
+    axe: 'Axe',
+    hammer: 'Hammer',
+    spear: 'Spear',
+    harp: 'Harp',
+    whip: 'Whip',
+    throwing: 'Throwing',
+    gun: 'Gun',
+    mace: 'Mace',
+    fist: 'Fist',
+    lightShield: 'Light Shield',
+    heavyShield: 'Heavy Shield',
+    hat: 'Hat',
+    helm: 'Helm',
+    clothes: 'Clothes',
+    lightArmor: 'Light Armor',
+    heavyArmor: 'Heavy Armor',
+    robe: 'Robe',
+    accessory: 'Accessory',
+    materia: 'Materia',
+  },
   itemName: {
     level: 'level',
     itemAddedBy: 'item added by',
@@ -1192,6 +1252,7 @@ export const STRINGS = {
     linkCopiedToYour: 'Link copied to your clipboard.',
   },
   siteHeader: {
+    support: COMMON.supportTheSite,
     events: 'Events',
     language: 'Language',
     server: 'Server',
@@ -1317,6 +1378,7 @@ export const STRINGS = {
     braveShift: 'Brave Shift',
     unit: COMMON.unit,
     onlyNvUnits: 'Only NV units',
+    onlyNvPlusUnits: 'Only NV+ units',
     onlyOwnedUnits: 'Only owned units',
     findInUnitSearch: 'Find a unit',
     unitInfo: 'Unit info',
@@ -1404,6 +1466,7 @@ export const STRINGS = {
     baseRarityChip: (what: string) => `Base ${what}`,
     maxRarityChip: (what: string) => `Max ${what}`,
     chainChip: (what: string) => `Chain: ${what}`,
+    chainByItselfChip: 'by itself',
     atLeast: 'At least',
     showOrHide: COMMON.showOrHide,
     target: 'Target',
@@ -1469,6 +1532,7 @@ export const STRINGS = {
   },
   collectionTools: {
     undoAddAll: 'Undo Add All',
+    undoRemoveAll: 'Undo Remove All',
   },
   units: {
     unitTools: 'Unit Tools',
@@ -1481,11 +1545,11 @@ export const STRINGS = {
     removeAllUnits: 'Remove All Units',
     removeAllUnitsFrom: 'Remove all units from your collection?',
     thisWillEmptyYour:
-      'This will remove every unit from your collection (on this site), with its favourites and TMR moogles. Your inventory stays as it is.',
+      'This will remove every unit from your collection (on this site), with its favourites and TMR moogles. Your inventory stays as it is. You can undo it until you leave this page.',
     emptyCollection: 'Empty collection',
     collectionEmptied: 'Unit collection emptied',
+    collectionRestored: 'Unit collection restored',
     areYouSureYou: COMMON.areYouSureYou,
-    thisIsNotReversible: COMMON.thisIsNotReversible,
     shareUnitCollection: 'Share unit collection',
     importUnitCollection: 'Import unit collection',
     importConsumables: 'Import consumables',

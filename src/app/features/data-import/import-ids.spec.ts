@@ -40,7 +40,7 @@ function rows<T extends object>(candidates: Iterable<string>, table: IdTable, me
 
 function unitRows() {
   const releasedUnits = Object.values(units).filter((unit) => !unit.braveShifted && released[unit.id]);
-  const copyOf = unitIdReader({ server: 'GL', releasedUnits, units });
+  const copyOf = unitIdReader({ releasedUnits, units });
   const meaning = (id: string) => {
     const copy = id.startsWith('9') ? undefined : copyOf(id);
     if (!copy) return undefined;
@@ -79,7 +79,6 @@ function itemRows() {
     cards,
     read<Enchantments>('itemEnchants'),
     itemEnhancementBySkillId,
-    'GL',
   );
   return rows(candidates, ids.items, (id) =>
     typeof (inventory as Record<string, unknown>)[id] === 'number' ? { ...entries.get(id)!, siteId: id } : undefined,

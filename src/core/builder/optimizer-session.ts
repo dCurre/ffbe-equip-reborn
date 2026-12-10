@@ -1,45 +1,56 @@
-import type { Slot, BuildValue } from './build-types.js';
+import type {
+  BaseValues,
+  BuildItem,
+  BuildValue,
+  CoreUnit,
+  Formula,
+  GoalVariance,
+  ItemEnchantments,
+  ItemEntry,
+  Slot,
+  TypeCombination,
+} from './build-types.js';
+import type { EnemyStats } from './enemy-stats.js';
 import { BuildOptimizer } from './build-optimizer.js';
 import { UnitBuild } from './unit-build.js';
 
 /** Messages the page sends to an optimizer worker. They are sent as JSON strings, so everything in them is plain data. */
 export type OptimizerRequest =
-  | { type: 'init'; allItemVersions: any; number: number; itemEnchantments?: any }
+  | { type: 'init'; allItemVersions: Record<string, BuildItem[]>; number: number; itemEnchantments?: ItemEnchantments | null }
   | {
       type: 'setData';
-      unit: any;
-      fixedItems: any;
-      baseValues: any;
+      unit: CoreUnit | null;
+      fixedItems: Slot[];
+      baseValues: BaseValues;
       level: number;
       overLevel?: number;
       leaderBoost?: Record<string, number>;
       exAwakeningLevel: number;
       innateElements: string[];
-      monsterAttackFormula: any;
-      formula: any;
-      dataByType: any;
-      dataWithCondition: any;
-      dualWieldSources?: any /* sent by the page, not used by the optimizer */;
-      enemyStats: any;
+      monsterAttackFormula: Formula | null;
+      formula: Formula | null;
+      dataByType: Record<string, ItemEntry[]>;
+      dataWithCondition: ItemEntry[];
+      dualWieldSources?: unknown /* sent by the page, not used by the optimizer */;
+      enemyStats: EnemyStats;
       useEspers: boolean;
-      espers: any;
-      alreadyUsedEspers: any;
-      goalVariation: string;
+      espers: Record<string, BuildItem>;
+      alreadyUsedEspers: (string | undefined)[];
+      goalVariation: GoalVariance;
       desirableElements: string[];
-      server?: string;
     }
   /**
    * `part` of `parts` (default 0 of 1: the whole combinations): see `BuildOptimizer.findSplitSlot`. `valueToBeat`: the
    * best value found so far by any worker (`BuildOptimizer.upperBound` skips the branches below it).
    */
-  | { type: 'optimize'; typeCombinations: any[]; part?: number; parts?: number; valueToBeat?: number }
+  | { type: 'optimize'; typeCombinations: TypeCombination[]; part?: number; parts?: number; valueToBeat?: number }
   /** The best value each combination can reach (`BuildOptimizer.optimizeFor` with `bounds`), to start with the best ones. */
-  | { type: 'bounds'; typeCombinations: any[] };
+  | { type: 'bounds'; typeCombinations: TypeCombination[] };
 
 /** What a worker answers. */
 export type OptimizerResponse =
   | { type: 'buildCounterUpdate'; counter: number }
-  | { type: 'betterBuildFound'; build: any; value: any; freeSlots: number }
+  | { type: 'betterBuildFound'; build: Slot[]; value: BuildValue; freeSlots: number }
   | { type: 'finished'; number: number }
   | { type: 'bounds'; number: number; bounds: number[] };
 

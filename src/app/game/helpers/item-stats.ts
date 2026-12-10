@@ -1,4 +1,4 @@
-import { baseStats } from '../../../core/constants/base-lists';
+import { baseStats, type BaseStat } from '../../../core/constants/base-lists';
 import { Item } from '../models/item.model';
 import { STRINGS } from '../../strings/en';
 
@@ -7,7 +7,7 @@ import { STRINGS } from '../../strings/en';
  * with a comma, so they read as one list. An Esper's stats grow with its bonus (up to x3).
  */
 export function itemStats(item: Item): { stat: string; text: string }[] {
-  const stats = item.type === 'monster' ? ['def', 'spr'] : baseStats;
+  const stats: BaseStat[] = item.type === 'monster' ? ['def', 'spr'] : baseStats;
   let coefficient = 1;
   if (item.type === 'esper' && item['esperStatsBonus']) {
     if (item['esperStatsBonus'].all) coefficient += item['esperStatsBonus'].all['hp'] / 100;
@@ -17,8 +17,8 @@ export function itemStats(item: Item): { stat: string; text: string }[] {
   let started = false;
   return stats.map((stat) => {
     const texts: string[] = [];
-    if (item[stat]) texts.push(`${stat}+${Math.floor(item[stat] * coefficient)}`);
-    if (item[stat + '%']) texts.push(`${stat}+${item[stat + '%']}%`);
+    if (item[stat]) texts.push(`${stat}+${Math.floor(item[stat]! * coefficient)}`);
+    if (item[`${stat}%`]) texts.push(`${stat}+${item[`${stat}%`]}%`);
     if (item['staticStats']?.[stat]) texts.push(STRINGS.itemEffects.totalStat(stat, item['staticStats'][stat]));
     const text = texts
       .map((value) => {

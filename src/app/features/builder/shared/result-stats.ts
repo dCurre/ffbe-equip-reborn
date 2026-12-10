@@ -1,13 +1,13 @@
 import { ailmentList, baseStats, elementList } from '../../../../core/constants/base-lists';
-import { weaponList } from '../../../../core/constants/item-types';
 import { calculateBuildValueWithFormula } from '../../../../core/builder/damage-calculation';
 import { calculateMonsterDamage } from '../../../../core/builder/damage/damage-monster';
 import { EnemyStats } from '../../../../core/builder/enemy-stats';
 import { calculateStatValue, getEquipmentStatBonus, getStatBonusCap } from '../../../../core/builder/stat-calculation';
+import type { CalculatedValue, Formula, Slot } from '../../../../core/builder/build-types';
+import type { UnitBuild } from '../../../../core/builder/unit-build';
+import { weaponList } from '../../../../core/constants/item-types';
 import { formulaByGoal, goalQuickSelect } from './goal';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 export interface Variation {
   min: number;
@@ -25,6 +25,8 @@ export interface StatTotal {
   flat: number;
   flatOver: boolean;
   flatCap: number;
+  /** TDW with two weapons equipped, TDH otherwise: only one of the two counts */
+  flatKind: 'TDH' | 'TDW';
   /** the stat is what the goal maximizes */
   involved: boolean;
 }
@@ -100,7 +102,7 @@ export interface SummedKiller {
   limitMagical: number;
 }
 
-export function sumKillers(items: any[]): SummedKiller[] {
+export function sumKillers(items: readonly Slot[]): SummedKiller[] {
   const byName = new Map<string, SummedKiller>();
   const entryOf = (name: string): SummedKiller => {
     const entry = byName.get(name) ?? { name, physical: 0, magical: 0, limitPhysical: 0, limitMagical: 0 };
@@ -123,42 +125,45 @@ export function sumKillers(items: any[]): SummedKiller[] {
 }
 
 /** The mitigation the unit has: its own, and the one entered in the page. */
-function mitigation(build: any, kind: 'physical' | 'magical'): number {
+function mitigation(build: UnitBuild, kind: 'physical' | 'magical'): number {
   let value = 1;
-  if (build.unit.mitigation?.[kind]) value = 1 - build.unit.mitigation[kind] / 100;
+  if (build.unit!.mitigation?.[kind]) value = 1 - build.unit!.mitigation[kind] / 100;
   const entered = build.baseValues?.mitigation;
   if (entered) value *= (1 - entered.global / 100) * (1 - entered[kind] / 100);
   return value;
 }
 
 /** The name of the skill when the goal is a single skill (its result is the one to show, not a damage per kind). */
-function singleSkillName(formula: any): string | null {
+function singleSkillName(formula: Formula | null): string | null {
   if (!formula) return null;
   // a goal of the list (`value`) carries its id: show its name
-  if (formula.type === 'value') return goalQuickSelect.find(([id]) => id === formula.name)?.[1] ?? formula.name;
-  if (formula.type === 'skill') return formula.name;
-  if (formula.type === 'condition' && formula.formula.type === 'skill') return formula.formula.name;
-  if (formula.type === '*' && formula.value1.type === 'chainMultiplier') {
+  if (formula.type === 'value') return goalQuickSelect.find(([id]) => id === formula.name)?.[1] ?? formula.name ?? null;
+  if (formula.type === 'condition') return skillLabel(formula.formula!);
+  if (formula.type === '*' && formula.value1!.type === 'chainMultiplier') {
     const label =
-      formula.value1.value === 'MAX' ? STRINGS.resultStats.maxChain : STRINGS.resultStats.chain(formula.value1.value);
-    if (formula.value2.type === 'value' || formula.value2.type === 'skill') return `${label} ${formula.value2.name}`;
+      formula.value1!.value === 'MAX' ? STRINGS.resultStats.maxChain : STRINGS.resultStats.chain(formula.value1!.value);
+    const name = formula.value2!.type === 'value' ? formula.value2!.name : skillLabel(formula.value2!);
+    if (name) return `${label} ${name}`;
   }
+  return skillLabel(formula);
+}
+
+/** A skill's name; a multicast's skills joined (it is one goal too: no 1x damage line next to it). */
+function skillLabel(formula: Formula): string | null {
+  if (formula.type === 'skill') return formula.name ?? null;
+  if (formula.type === 'multicast') return formula.skills!.map((skill) => skill.name).join(' + ');
   return null;
 }
 
-/** The cap shown with two weapons (the calculation caps the dual wield masteries at `getStatBonusCap('tdw')`). */
-const DUAL_WIELD_SHOWN_CAP = 600;
-
 /** Everything the page shows about a build: the stats, the resists and killers, and the damage on the enemy (the old `logBuild`). */
-export function resultStats(build: any, enemy: EnemyStats, variation: 'min' | 'avg' | 'max'): ResultStats {
+export function resultStats(build: UnitBuild, enemy: EnemyStats, variation: 'min' | 'avg' | 'max'): ResultStats {
   const items = build.build;
   const involved: string[] = build.involvedStats ?? [];
+  const flatKind = items[1] && weaponList.includes(items[1].type!) ? 'TDW' : 'TDH';
   const totals: StatTotal[] = baseStats.map((stat) => {
     const result = calculateStatValue(items, stat, build);
     const flat = Math.round((getEquipmentStatBonus(items, stat, false) - 1) * 100);
-    let flatCap = getStatBonusCap('tdh', build);
-    if (items[0] && items[1] && weaponList.includes(items[0].type) && weaponList.includes(items[1].type))
-      flatCap = DUAL_WIELD_SHOWN_CAP;
+    const flatCap = getStatBonusCap('tdh', build);
     const bonusCap = getStatBonusCap(stat, build);
     return {
       stat,
@@ -169,6 +174,7 @@ export function resultStats(build: any, enemy: EnemyStats, variation: 'min' | 'a
       flat,
       flatOver: flat > flatCap,
       flatCap,
+      flatKind,
       involved: involved.includes(stat),
     };
   });
@@ -261,7 +267,7 @@ export function resultStats(build: any, enemy: EnemyStats, variation: 'min' | 'a
     hybrid: STRINGS.resultStats.hybridOnEnemy(enemy.def, enemy.spr),
     heal: STRINGS.resultStats.healingCoef,
   };
-  const perKind: any[] = [];
+  const perKind: CalculatedValue[] = [];
   if (!skillName) {
     for (const [kind, goalName, shown] of kinds) {
       if (!shown) continue;
@@ -280,7 +286,7 @@ export function resultStats(build: any, enemy: EnemyStats, variation: 'min' | 'a
     });
     for (const line of damage) if (line.kind !== 'build') line.secondary = true;
   }
-  const damageTaken = Math.floor(calculateMonsterDamage(enemy.monsterAttack, items, build, enemy)?.max ?? 0);
+  const damageTaken = Math.floor(calculateMonsterDamage(enemy.monsterAttack!, items, build, enemy)?.max ?? 0);
 
   return {
     totals,

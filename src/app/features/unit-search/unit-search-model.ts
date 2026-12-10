@@ -1,5 +1,5 @@
 import type { Rarity } from '../../../core/constants/unit-restrictions';
-import { containsText, searchTokens } from '../../game/helpers/item';
+import { containsText, searchTokens, tokenRegExp } from '../../game/helpers/item';
 import type { UnitData } from '../../game/models/unit.model';
 import type { RarityPair } from '../../shared/components/rarity-filter/rarity-filter';
 import { searchName } from '../../shared/helpers/search-name';
@@ -14,7 +14,8 @@ import type {
   Skill,
   SkillEntry,
   SkillId,
-} from './unit-skill-data';
+} from '../../../core/skill-data';
+import { bool, fields, finite, text, textsOr } from '../../shared/helpers/unknown-values';
 
 /** The kinds of skill a filter looks into, and where the skill acts. */
 export type SkillType = 'actives' | 'passives' | 'lb' | 'counter';
@@ -451,9 +452,7 @@ export function sameSearch(a: UnitSearchState, b: UnitSearchState): boolean {
 // --- Which skills of a unit are shown ---
 
 const matchesOneToken = (text: string, skillText: string): boolean =>
-  searchTokens(text).some((token) =>
-    new RegExp(token.replace(/[-[\]/{}()*+?.\\^$|]/g, '\\$&').replace('\\*', '\\d+(-\\d+)?'), 'i').test(skillText),
-  );
+  searchTokens(text).some((token) => tokenRegExp(token).test(skillText));
 
 /** A line of a skill that has an effect. */
 type FilledEntry = SkillEntry & { effect: Effect };
@@ -710,29 +709,45 @@ export function stateToHash(state: UnitSearchState): string {
 
 export function stateFromHash(hash: string): UnitSearchState {
   const state = defaultState();
-  // the URL can hold anything
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let saved: any;
+  // what `stateToHash` writes; an edited URL can hold anything: a value of another kind is left out
+  let saved: Record<string, unknown>;
   try {
-    const text = window.atob(hash);
+    const decoded = window.atob(hash);
     try {
-      saved = JSON.parse(decodeURIComponent(escape(text)));
+      saved = fields(JSON.parse(decodeURIComponent(escape(decoded))));
     } catch {
-      saved = JSON.parse(text); // older links: Latin-1 text without the UTF-8 step
+      saved = fields(JSON.parse(decoded)); // older links: Latin-1 text without the UTF-8 step
     }
   } catch {
     return state;
   }
-  if (saved.searchText) state.searchText = saved.searchText;
-  if (saved.skillFilter) state.skillFilter = { ...state.skillFilter, ...saved.skillFilter };
-  if (saved.baseRarity) state.baseRarity = saved.baseRarity.map(String);
-  if (saved.maxRarity) state.maxRarity = saved.maxRarity.map(String);
-  if (saved.equipmentTypes) state.types = saved.equipmentTypes;
-  if (saved.roles) state.roles = saved.roles;
-  if (saved.fullyDisplayedUnits) state.fullyDisplayedUnits = saved.fullyDisplayedUnits;
-  if (saved.series?.values) state.series = saved.series.values;
+  const rarities = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((v) => typeof v === 'string' || typeof v === 'number').map(String) : [];
+  state.searchText = text(saved['searchText']) ?? state.searchText;
+  const filter = fields(saved['skillFilter']);
+  state.skillFilter = {
+    chainFamily: text(filter['chainFamily']) ?? state.skillFilter.chainFamily,
+    multicastCount: finite(filter['multicastCount']) ?? state.skillFilter.multicastCount,
+    excludeUnlockedMulticast: bool(filter['excludeUnlockedMulticast']) ?? state.skillFilter.excludeUnlockedMulticast,
+    targetAreaTypes: textsOr(filter['targetAreaTypes'], state.skillFilter.targetAreaTypes),
+    skillTypes: textsOr(filter['skillTypes'], state.skillFilter.skillTypes),
+  };
+  if (saved['baseRarity']) state.baseRarity = rarities(saved['baseRarity']);
+  if (saved['maxRarity']) state.maxRarity = rarities(saved['maxRarity']);
+  state.types = textsOr(saved['equipmentTypes'], state.types);
+  state.roles = textsOr(saved['roles'], state.roles);
+  state.fullyDisplayedUnits = textsOr(saved['fullyDisplayedUnits'], state.fullyDisplayedUnits);
+  state.series = textsOr(fields(saved['series'])['values'], state.series);
   for (const key of Object.keys(state.criteria) as CriteriaKey[]) {
-    if (saved[key]) state.criteria[key] = { ...state.criteria[key], ...saved[key] };
+    const current = state.criteria[key];
+    const value = fields(saved[key]);
+    const threshold = value['threshold'];
+    state.criteria[key] = {
+      values: textsOr(value['values'], current.values),
+      skillTypes: textsOr(value['skillTypes'], current.skillTypes),
+      targetAreaTypes: textsOr(value['targetAreaTypes'], current.targetAreaTypes),
+      threshold: threshold === null || Number.isFinite(threshold) ? (threshold as number | null) : current.threshold,
+    };
   }
   return state;
 }

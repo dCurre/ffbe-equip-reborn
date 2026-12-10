@@ -66,7 +66,6 @@ const OTHER_NVA: Record<string, string> = { '100000367': '100000302', '253000227
 
 /** What the importer knows about the game data, to turn the game ids into the ids of this site. */
 export interface ImportContext {
-  server: 'GL' | 'JP';
   releasedUnits: readonly GameUnit[];
   /** every unit by id (to read the rarity of the one imported) */
   units: Readonly<Record<string, GameUnit>>;
@@ -87,7 +86,6 @@ export interface UnitCopy {
 
 /** Reads the ids of the game (each rarity of a unit has its own): undefined for an id the data does not know. */
 export function unitIdReader({
-  server,
   releasedUnits,
   units,
 }: Omit<ImportContext, 'items'>): (id: string) => UnitCopy | undefined {
@@ -117,7 +115,7 @@ export function unitIdReader({
         base = OTHER_NVA[id];
         nva = true;
       }
-      if (server === 'GL' && id === '100000327') {
+      if (id === '100000327') {
         base = '100000315'; // the GL Dark Fina NVA does not follow the id standard
         nva = true;
       }

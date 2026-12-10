@@ -2,9 +2,6 @@ import { computed, inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 
-/** The Global and Japan data are one set now (`ALL`); the data the users saved keeps the `GL` name (`inventory_GL.json`). */
-export type GameServer = 'GL';
-
 export const LANGUAGES = ['en', 'zh', 'ko', 'fr', 'de', 'es'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
@@ -13,7 +10,6 @@ export type Language = (typeof LANGUAGES)[number];
 export class ServerContext {
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
 
-  readonly server = computed<GameServer>(() => 'GL');
   readonly language = computed<Language>(() => {
     const l = this.params()?.get('l') as Language | null;
     return l && LANGUAGES.includes(l) ? l : 'en';

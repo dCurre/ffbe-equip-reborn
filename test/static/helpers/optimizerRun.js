@@ -8,6 +8,8 @@ const readJson = (name) => JSON.parse(fs.readFileSync(new URL(name, DATA), 'utf8
 const passives = readJson('unitsWithPassives.json');
 const withSkills = readJson('unitsWithSkill.json');
 const items = readJson('data.json');
+const ESPERS = {};
+for (const esper of readJson('defaultBuilderEspers.json')) ESPERS[esper.id] = core.getEsperItem(esper);
 
 // Keeps the first N items of each type by raw stat sum (ids stay grouped, as DataStorage expects): a smaller pool makes the full search fast.
 function pruneItems(all, perType) {
@@ -26,7 +28,7 @@ function pruneItems(all, perType) {
 }
 
 // Same sequence as optimize() in builder.js + optimizerWebWorker.js, run in one thread.
-export function runOptimizer(unitId, skillId, { enemy = {}, maxCombos = Infinity, itemsPerType = Infinity, part = 0, parts = 1, useUpperBound = true, valueToBeat } = {}) {
+export function runOptimizer(unitId, skillId, { enemy = {}, maxCombos = Infinity, itemsPerType = Infinity, part = 0, parts = 1, useUpperBound = true, valueToBeat, inventory = null, forceTmrAbility = false, useEspers = false } = {}) {
     const ctx = loadOptimizerEnv();
     const unit = passives[unitId];
     const stats = {};
@@ -46,16 +48,21 @@ export function runOptimizer(unitId, skillId, { enemy = {}, maxCombos = Infinity
     dataStorage.setData(structuredClone(pruneItems(items, itemsPerType)));
     dataStorage.setUnitBuild(unitBuild);
     dataStorage.itemsToExclude = [];
+    // `inventory` (item id -> copies owned): the owned items only
+    if (inventory) {
+        dataStorage.itemInventory = { visionCardsLevels: {}, ...inventory };
+        dataStorage.onlyUseOwnedItems = true;
+    }
     dataStorage.prepareData([], enemyStats, {}, formula);
 
-    const combos = new ctx.TypeCombinationGenerator(false, false, false, unitBuild, dataStorage.dualWieldSources, dataStorage.equipSources, dataStorage.dataByType, dataStorage.weaponsByTypeAndHands, false, dataStorage).generateTypeCombinations();
+    const combos = new ctx.TypeCombinationGenerator(false, false, false, unitBuild, dataStorage.dualWieldSources, dataStorage.equipSources, dataStorage.dataByType, dataStorage.weaponsByTypeAndHands, forceTmrAbility, dataStorage).generateTypeCombinations();
 
     const optimizer = new ctx.BuildOptimizer(dataStorage.itemWithVariation, () => {});
     optimizer.unitBuild = unitBuild;
     optimizer.useUpperBound = useUpperBound;
     Object.assign(optimizer, {
         dataByType: dataStorage.dataByType, dataWithCondition: dataStorage.dataWithCondition, dualWieldSources: dataStorage.dualWieldSources,
-        enemyStats, useEspers: false, espers: {}, alreadyUsedEspers: [], goalVariation: 'avg', desirableElements: dataStorage.desirableElements,
+        enemyStats, useEspers, espers: useEspers ? ESPERS : {}, alreadyUsedEspers: [], goalVariation: 'avg', desirableElements: dataStorage.desirableElements,
     });
     let best = null;
     optimizer.optimizeFor(JSON.parse(JSON.stringify(combos.slice(0, maxCombos))), (build, value, freeSlots) => {

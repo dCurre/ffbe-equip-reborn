@@ -4,7 +4,7 @@ import { resistGroups, turnsAndTargets } from '../unit-skill-model';
 import { Icon } from '../../../shared/components/icon/icon';
 
 /** The text of an effect; the resistances it gives are written with pictures. */
-import type { SkillEntry } from '../unit-skill-data';
+import type { SkillEntry } from '../../../../core/skill-data';
 
 @Component({
   selector: 'app-unit-effect-description',

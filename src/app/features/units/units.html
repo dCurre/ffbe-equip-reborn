@@ -130,6 +130,8 @@
               (addAll)="addAllOpen.set(true)"
               (undo)="undoAddAll()"
               (removeAll)="removeAllOpen.set(true)"
+              [canUndoRemove]="removedUnits() !== null"
+              (undoRemove)="undoRemoveAll()"
             />
           } @else {
             <div #results class="results">
@@ -196,12 +198,7 @@
   [(open)]="removeAllOpen"
   (confirmed)="removeAllUnits()"
 >
-  <!-- a copy to keep, before emptying -->
-  <button app-button modalFooter type="button" (click)="exportCsv()">{{ t.exportAsCsv }}</button>
   <p>{{ t.thisWillEmptyYour }}</p>
-  <p>
-    <strong>{{ t.thisIsNotReversible }}</strong>
-  </p>
   <p>
     <strong>{{ t.areYouSureYou }}</strong>
   </p>

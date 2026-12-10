@@ -18,7 +18,7 @@ import { STRINGS } from '../../../strings/en';
 export class UnitStats extends StatePanel {
   protected readonly t = STRINGS.unitStats;
   /** The order of the old page: two by line. */
-  protected readonly mainStats = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'].filter((stat) => baseStats.includes(stat));
+  protected readonly mainStats = baseStats;
 
   /** The values of the unit that are not a stat: the LB rates, the mitigations, draw attacks and LB damage. */
   protected readonly rows = [

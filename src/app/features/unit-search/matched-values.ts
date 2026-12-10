@@ -1,5 +1,5 @@
 import { CriteriaKey, SearchUnit, SkillType, TargetArea, UNIT_PROPERTY, UnitSearchState } from './unit-search-model';
-import type { Amounts, SkillEntry } from './unit-skill-data';
+import type { Amounts, SkillEntry } from '../../../core/skill-data';
 import { STRINGS } from '../../strings/en';
 
 /** The filters whose matches are an amount, in the order they are shown (tank abilities, imbues and racial mitigations are not). */

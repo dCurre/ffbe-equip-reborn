@@ -6,7 +6,7 @@ import { BuilderState, BuilderUnit } from './builder-state';
 const unit = (id: string, name: string, rarity: BuilderUnit['max_rarity'] = 'NV') => ({ id, name, max_rarity: rarity }) as BuilderUnit;
 
 function setup(owned: Record<string, OwnedUnit> | null) {
-  const s = new BuilderState({ server: () => 'GL' } as unknown as ServerContext, undefined, () => owned);
+  const s = new BuilderState({} as unknown as ServerContext, undefined, () => owned);
   s.units.set({ a: unit('a', 'Alpha'), b: unit('b', 'Beta'), c: unit('c', 'Gamma', '5') });
   s.onlyNvUnits.set(false);
   return s;
@@ -27,6 +27,20 @@ describe('the filters of the unit list', () => {
     expect(s.unitOptions().map((o) => o.id)).toEqual(['a']);
     expect(s.hasOwnedUnits()).toBe(true);
     expect(setup(null).hasOwnedUnits()).toBe(false);
+  });
+
+  it('keeps only the NV+ units, without the plain NV copy of each', () => {
+    const s = setup({ a: { number: 0, farmable: 0, nv: 1, nvPlus: 1 }, b: { number: 0, farmable: 0, nv: 1 } });
+    s.units.set({
+      a: { ...unit('a', 'Alpha'), nvPlus: true } as BuilderUnit,
+      b: unit('b', 'Beta'),
+      c: unit('c', 'Gamma', '5'),
+    });
+    expect(s.unitOptions().map((o) => o.id)).toEqual(['a', 'a-NV', 'b', 'c']);
+    s.onlyNvPlusUnits.set(true);
+    expect(s.unitOptions().map((o) => o.id)).toEqual(['a']);
+    s.onlyOwnedUnits.set(true);
+    expect(s.unitOptions().map((o) => o.id)).toEqual(['a']);
   });
 
   it('lists only the rarities owned of a unit with 6★ and 7★ forms', () => {

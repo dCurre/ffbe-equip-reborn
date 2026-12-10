@@ -46,9 +46,12 @@ describe('calculateMonsterDamage', () => {
         assert.equal(damage(skill('magicalDamage'), { buildMitigation: { global: 10, magical: 50 } }).avg, 800 * 0.9 * 0.5);
     });
 
+    // the goal keeps a stat it calculated as { min, avg, max } (damage-value.ts)
+    const calculated = (value) => ({ min: value, avg: value, max: value, switchWeapons: false });
+
     it('uses the already calculated DEF / SPR when given', () => {
-        assert.equal(damage(skill('physicalDamage'), {}, { alreadyCalculatedValues: { def: 1000 } }).avg, 1000);
-        assert.equal(damage(skill('magicalDamage'), {}, { alreadyCalculatedValues: { spr: 400 } }).avg, 400);
+        assert.equal(damage(skill('physicalDamage'), {}, { alreadyCalculatedValues: { def: calculated(1000) } }).avg, 1000);
+        assert.equal(damage(skill('magicalDamage'), {}, { alreadyCalculatedValues: { spr: calculated(400) } }).avg, 400);
     });
 
     it('fixed physical mechanism does 1 damage; ATK with fixed mechanism ignores the unit mitigation', () => {
@@ -60,7 +63,7 @@ describe('calculateMonsterDamage', () => {
     it('atkDamageWithFixedMechanism works without context, like the other formulas (builder.js calls it so)', () => {
         const formula = skill('atkDamageWithFixedMechanism');
         assert.equal(damage(formula).avg, 2000);
-        assert.equal(damage(formula).avg, damage(formula, {}, { alreadyCalculatedValues: { def: 500 } }).avg);
+        assert.equal(damage(formula).avg, damage(formula, {}, { alreadyCalculatedValues: { def: calculated(500) } }).avg);
     });
 
     it('combines constants, sums and products', () => {

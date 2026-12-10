@@ -1,4 +1,5 @@
 import { applyEnhancements } from '../../../../core/builder/item-combination';
+import type { ItemEnchantments } from '../../../../core/builder/build-types';
 import { Item } from '../../../game/helpers/item';
 
 /** The enhancements of each enhanced copy the user owns of an item. */
@@ -11,7 +12,7 @@ export type OwnedEnhancements = (itemId: string) => readonly (readonly (string |
 export function withOwnedCopies(
   items: readonly Item[],
   owned: OwnedEnhancements,
-  enchantments: Readonly<Record<string, unknown>>,
+  enchantments: ItemEnchantments,
   ownedTotal?: (item: Item) => number,
 ): Item[] {
   return items.flatMap((item) => {

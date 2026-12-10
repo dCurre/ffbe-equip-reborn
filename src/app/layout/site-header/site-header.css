@@ -133,6 +133,37 @@ header {
   padding-right: var(--side-padding);
 }
 
+/* flex: the icon and the text centred in the 24px row (as a block the 6px padding pushed the text below the border) */
+.support {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding-block: 0;
+  padding-inline: 10px;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 700;
+  border-color: var(--color-support-border);
+}
+
+/* a finger: as tall as the theme menu beside it (40px, styles.css); the row grows with them, or their top was cut off */
+@media (pointer: coarse) {
+  .top-buttons {
+    height: 40px;
+  }
+
+  .support {
+    min-height: 40px;
+  }
+}
+
+/* a phone keeps the icon only: the top row has no room for the text */
+@media (max-width: 600px) {
+  .support-label {
+    display: none;
+  }
+}
+
 select {
   height: 24px;
   padding: 0 12px;
@@ -369,6 +400,11 @@ select {
     padding-left: 85px;
   }
 
+  /* closer together: with 12px the Ko-fi button reached the site picture on the left */
+  .top-buttons {
+    gap: 8px;
+  }
+
   .banner-picture {
     --banner-height: 70px;
     top: 12px;
@@ -451,6 +487,13 @@ select {
     flex-direction: column;
     gap: 0;
     line-height: 1.25;
+  }
+}
+
+/* a very small phone: no room for the theme menu, the Ko-fi button reached the site picture (owner, 2026-12-10) */
+@media (max-width: 359px) {
+  .top-buttons select {
+    display: none;
   }
 }
 

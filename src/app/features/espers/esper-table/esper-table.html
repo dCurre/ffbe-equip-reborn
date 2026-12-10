@@ -16,9 +16,10 @@
                 [class]="col.column"
                 [class.active]="sort().column === col.column"
                 [class.desc]="sort().column === col.column && sort().descending"
+                [attr.aria-sort]="sort().column !== col.column ? null : sort().descending ? 'descending' : 'ascending'"
                 (click)="sorted.emit(col.column)"
               >
-                {{ col.label }}
+                <button type="button">{{ col.label }}</button>
               </th>
             }
           </tr>
@@ -28,9 +29,9 @@
             <tr>
               <td class="esper-desc" (click)="opened.emit(row.info.name)">
                 <app-icon [name]="icon(row.info.name, row.esper.rarity)" size="var(--esper-icon-size)" />
-                <div class="name">
-                  {{ row.info.name }} <span class="rarity">{{ stars(row.esper.rarity) }}</span>
-                </div>
+                <button type="button" class="name">
+                  {{ row.info.name }} <span class="rarity"><app-rarity-stars [rarity]="'' + row.esper.rarity" /></span>
+                </button>
                 <div class="sp">{{ row.sp.used }} / {{ row.sp.available }}</div>
               </td>
               <td>{{ row.esper.level }}</td>

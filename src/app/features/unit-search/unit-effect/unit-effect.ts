@@ -3,7 +3,7 @@ import { UnitContext } from '../unit-context';
 import { UnitEffectDescription } from '../unit-effect-description/unit-effect-description';
 import { UnitSkill } from '../unit-skill/unit-skill';
 import { Icon } from '../../../shared/components/icon/icon';
-import type { Skill, SkillEntry, SkillId } from '../unit-skill-data';
+import type { Skill, SkillEntry, SkillId } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
 
 /** One effect of a skill: its text, or the skills it uses, counters, casts or gives (shown as skills of their own). */

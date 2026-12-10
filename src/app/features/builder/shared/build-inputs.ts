@@ -3,10 +3,9 @@ import { weaponList } from '../../../../core/constants/item-types';
 import { EnemyStats } from '../../../../core/builder/enemy-stats';
 import type { BuilderState } from './builder-state';
 import type { DataStorage } from '../../../../core/builder/data-storage';
+import type { BaseValues } from '../../../../core/builder/build-types';
 import type { Inventory } from '../../../shared/services/inventory';
 import { resolveGoal, SimpleConditions, withConditions, parseChainMultiplier } from './goal';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 /** The inputs of the page, read into the build and the enemy. */
 
@@ -15,7 +14,7 @@ export const int = (text: string | undefined): number => parseInt(text ?? '', 10
 /** The base values of the build, from the inputs (the old `readStatsValues`). */
 export function syncBaseValues(s: BuilderState): void {
   const build = s.build();
-  const base: any = {};
+  const base: BaseValues = {};
   for (const stat of baseStats) {
     const unitBase = build.getStat ? build.getStat(stat) : 0;
     const pots = int(s.pots()[stat]);
@@ -98,14 +97,18 @@ export function readGoal(s: BuilderState): void {
     ),
     various: [...s.various()],
   };
-  build.formula = withConditions(resolved.formula, conditions, parseChainMultiplier(s.chainMultiplier()));
+  build.formula = withConditions(resolved.formula, conditions, parseChainMultiplier(s.chainMultiplier())) ?? null;
 }
 
 /** Keeps the goal choice valid for the unit, and the multicast skills in step with it. */
 export function updateGoal(s: BuilderState): void {
   const options = s.goalOptions();
   const isCustom = s.goalChoice() === 'custom' && s.customFormula();
-  if (!isCustom && !options.some((o) => o.value === s.goalChoice())) s.goalChoice.set('physicalDamage');
+  if (!isCustom && !options.some((o) => o.value === s.goalChoice())) {
+    // the LB the unit has at its level: the base one, or the one a passive puts in its place (a link or a level change)
+    const otherLb = ({ LB: 'LB_REPLACED', LB_REPLACED: 'LB' } as Record<string, string>)[s.goalChoice()];
+    s.goalChoice.set(otherLb && options.some((o) => o.value === otherLb) ? otherLb : 'physicalDamage');
+  }
   const times = s.multicastTimes();
   const first = s.multicastOptions()[0]?.id ?? '';
   s.multicastSelection.update((selection) => times.map((i) => selection[i] ?? first));

@@ -48,6 +48,12 @@ declare global {
   }
 }
 
+/** A token given by the login and the renewal of the auth server. */
+interface AccessToken {
+  accessToken: string;
+  expiresIn: number;
+}
+
 interface DriveFile {
   id: string;
   name: string;
@@ -94,7 +100,7 @@ export class GoogleDrive {
       throw new Error(STRINGS.googleDrive.noLongSession);
     }
     if (!response.ok) throw new Error(STRINGS.googleDrive.loginFailed);
-    const { sessionId, accessToken, expiresIn } = await response.json();
+    const { sessionId, accessToken, expiresIn } = (await response.json()) as { sessionId: string } & AccessToken;
     localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
     this.storeAccessToken(accessToken, expiresIn);
     this.loggedIn.set(true);
@@ -151,8 +157,8 @@ export class GoogleDrive {
 
   private getToken(): string | null {
     try {
-      const stored = JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) ?? 'null');
-      if (stored?.accessToken && stored.expiresAt > Date.now() + EXPIRY_MARGIN_MS) return stored.accessToken;
+      const stored = JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) ?? 'null') as { accessToken?: string; expiresAt?: number } | null;
+      if (stored?.accessToken && (stored.expiresAt ?? 0) > Date.now() + EXPIRY_MARGIN_MS) return stored.accessToken;
     } catch {
       // missing or malformed: renew it
     }
@@ -203,7 +209,7 @@ export class GoogleDrive {
         throw new DriveError(STRINGS.googleDrive.notLoggedIn, 401);
       }
       if (!response.ok) throw new DriveError(STRINGS.googleDrive.renewalFailed(response.status), response.status);
-      const { accessToken, expiresIn } = await response.json();
+      const { accessToken, expiresIn } = (await response.json()) as AccessToken;
       this.storeAccessToken(accessToken, expiresIn);
     })().finally(() => (this.pendingRefresh = null));
     return this.pendingRefresh;
@@ -250,8 +256,8 @@ export class GoogleDrive {
 
   private listAppFiles(): Promise<DriveFile[]> {
     this.appFiles ??= this.driveRequest(`${FILES_API}?spaces=appDataFolder&fields=files(id,name)&pageSize=1000`)
-      .then((response) => response.json())
-      .then((result: { files?: DriveFile[] }) => result.files ?? [])
+      .then((response) => response.json() as Promise<{ files?: DriveFile[] }>)
+      .then((result) => result.files ?? [])
       .catch((error) => {
         this.appFiles = null;
         throw error;

@@ -1,6 +1,12 @@
-import type { BuildItem } from './build-types.js';
-export function getValue(item: BuildItem, valuePath: string, defaultValue = 0) {
-  var value: any = item[valuePath];
+import type { BuildItem, Slot } from './build-types.js';
+/** A value an item gives for a path: a number or a range, such as `lbPerTurn`. */
+type Range = { min: number; max: number };
+type PathValue = number | Range;
+
+/** The value of the field or dotted path (`evade.physical`, `killers|human.physical`), kept on the item under the path; a range gives its mean. */
+export function getValue(item: BuildItem, valuePath: string, defaultValue = 0): number {
+  const values = item as Partial<Record<string, PathValue>>;
+  var value = values[valuePath];
 
   if (value === undefined) {
     if (valuePath.indexOf('.') > -1) {
@@ -8,26 +14,27 @@ export function getValue(item: BuildItem, valuePath: string, defaultValue = 0) {
     } else {
       value = defaultValue;
     }
-    item[valuePath] = value;
+    values[valuePath] = value;
   }
 
-  if (value && value.min && value.max) {
-    value = (value.min + value.max) / 2;
+  if (value && (value as Range).min && (value as Range).max) {
+    value = ((value as Range).min + (value as Range).max) / 2;
   }
 
-  return value;
+  return value as number;
 }
 
-export function getValueFromPath(item: BuildItem, valuePath: string) {
-  var pathTokens: any = valuePath.split('.');
+export function getValueFromPath(item: BuildItem, valuePath: string): PathValue {
+  var pathTokens = valuePath.split('.');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the path goes through any field of the game data
   var currentItem: any = item;
   for (var index = 0, len = pathTokens.length; index < len; index++) {
     if (currentItem[pathTokens[index]]) {
       currentItem = currentItem[pathTokens[index]];
     } else if (pathTokens[index].indexOf('|') > -1) {
-      var tmpToken: any = pathTokens[index].split('|');
-      var property: any = tmpToken[0];
-      var name: any = tmpToken[1];
+      var tmpToken = pathTokens[index].split('|');
+      var property = tmpToken[0];
+      var name = tmpToken[1];
       if (currentItem[property]) {
         for (var listIndex = currentItem[property].length; listIndex--;) {
           if (currentItem[property][listIndex].name == name) {
@@ -47,6 +54,17 @@ export function getValueFromPath(item: BuildItem, valuePath: string) {
 
 export function isStackable(item: BuildItem) {
   return !(item.special && item.special.includes('notStackable'));
+}
+
+/**
+ * The build without its "Any <type>" slots: they hold no item, so their type counts for nothing (weapon variance, dual wield,
+ * conditions). `slots`: how many slots to look at from the first; the stats and the damage read the type of the hands only.
+ */
+export function withoutPlaceholders(build: Slot[], slots = build.length): Slot[] {
+  for (let i = slots; i--; ) {
+    if (build[i]?.placeHolder) return build.map((item) => (item?.placeHolder ? null : item));
+  }
+  return build;
 }
 
 export function isTwoHanded(item: BuildItem) {

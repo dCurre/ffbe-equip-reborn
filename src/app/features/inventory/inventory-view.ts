@@ -1,3 +1,5 @@
+import { texts } from '../../shared/helpers/unknown-values';
+
 /** What the Inventory page shows (the tab and its filters), remembered in the browser. */
 export const SAVED_TABS = ['equipment', 'materia', 'farmableStmr', 'history'] as const;
 export const SORTS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr', 'name'];
@@ -20,9 +22,6 @@ export interface InventoryView {
 }
 
 const VIEW_KEY = 'inventoryView';
-
-const texts = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 
 /** What the user chose last; whatever is missing or cannot be read is as on a first visit. */
 export function savedView(): InventoryView {

@@ -9,6 +9,7 @@ import { Inventory } from '../../shared/services/inventory';
 import { Language, LANGUAGES, ServerContext } from '../../shared/services/server-context';
 import { Theme, themeName, THEMES } from '../../shared/services/theme';
 import { STRINGS } from '../../strings/en';
+import { KO_FI_URL } from '../site-footer/site-footer';
 
 export type BannerName =
   'Sakura' | 'Lasswell' | 'Jake' | 'Rain' | 'Nichol' | 'Lid' | 'Fina' | 'MogChocobo' | 'Charlotte' | 'Sol';
@@ -42,6 +43,7 @@ export class SiteHeader {
   readonly title = input.required<string>();
   readonly banner = input.required<BannerName>();
 
+  protected readonly koFiUrl = KO_FI_URL;
   protected readonly menu = MENU;
   /** the page alone marks its link: the tab or the row opened in it adds parameters to the address */
   protected readonly activeOptions: IsActiveMatchOptions = {

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { addItemKillers, emptyKillerByRace } from './damage-helpers.js';
+import type { BuildItem } from '../build-types.js';
+import type { EnemyStats } from '../enemy-stats.js';
 
-const enemy = { races: ['beast'] };
-const item = (killers: object[], limitKillers?: object[]) => ({ killers, limitKillers });
-const total = (items: object[]) => {
+const enemy = { races: ['beast'] } as EnemyStats;
+const item = (killers: BuildItem['killers'], limitKillers?: BuildItem['limitKillers']): BuildItem => ({
+  killers,
+  limitKillers,
+});
+const total = (items: BuildItem[]) => {
   const byRace = emptyKillerByRace();
   addItemKillers(byRace, items, enemy, 'physical');
   return byRace['beast'];

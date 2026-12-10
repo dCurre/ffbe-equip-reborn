@@ -18,7 +18,13 @@ import { filter } from 'rxjs';
 import { LinkStore } from '../../shared/services/link-store';
 import { buildSearchString, Item } from '../../game/helpers/item';
 import { cardsAsItems, VisionCard } from '../../game/helpers/vision-cards';
-import type { GoalVariance } from '../../../core/builder/build-types';
+import type {
+  BuildItem,
+  CoreEsper,
+  GoalVariance,
+  ItemEnchantments,
+  StatValues,
+} from '../../../core/builder/build-types';
 import { PageContent } from '../../layout/page-content/page-content';
 import { BusyOverlay } from '../../shared/components/busy-overlay/busy-overlay';
 import { Inventory } from '../../shared/services/inventory';
@@ -62,17 +68,19 @@ import { SavedTeamsPanel } from './saved-teams/saved-teams';
 import { SavedTeams } from './shared/saved-teams';
 import { BuilderState, BuilderUnit } from './shared/builder-state';
 import { UnitLoader } from './shared/unit-loader';
+import type { LinkData } from './shared/state-hash';
 import { UnitPanel } from './unit-panel/unit-panel';
 import { STRINGS } from '../../strings/en';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
-
-/** An Esper with the text the search of the item picker looks into. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the Esper items of the core are open
-function searchable(esper: any, units: Record<string, BuilderUnit>): any {
-  esper.searchString = buildSearchString(esper, units);
-  return esper;
+/** An Esper with the text the search of the item picker looks into: `getEsperItem` gives it the fields of every item. */
+function searchable(esper: BuildItem, units: Record<string, BuilderUnit>): Item {
+  const item = esper as Item;
+  item.searchString = buildSearchString(item, units);
+  return item;
 }
+
+/** An Esper of `defaultBuilderEspers.json`: `global` holds the values of its older Global board. */
+type DefaultEsper = CoreEsper & { jpOnly?: boolean; global?: Omit<CoreEsper, 'id' | 'name'> };
 
 type SettingsTab = 'rules' | 'monster' | 'equipments' | 'challenge';
 
@@ -228,7 +236,6 @@ export class Builder {
       this.linkStore,
       this.router,
       this.route,
-      this.serverContext,
       this.inventory,
       loader,
       items,
@@ -283,7 +290,7 @@ export class Builder {
     });
   }
 
-  private async replaceUnits(team: any): Promise<void> {
+  private async replaceUnits(team: LinkData): Promise<void> {
     while (this.tabs().length > 1) this.closeTab(this.tabs().length - 1);
     this.active.set(0);
     await this.tab.sharing.loadData(team, () => this.addTab()?.sharing ?? null);
@@ -349,6 +356,10 @@ export class Builder {
 
   constructor() {
     this.start();
+    // a link pasted while the page is open (only the # changes): it opens as at start; the empty # the page leaves is skipped
+    this.route.fragment.pipe(filter(Boolean), takeUntilDestroyed()).subscribe(() => {
+      if (this.ready()) void this.sharing.loadFromFragment(() => this.addTab()?.sharing ?? null);
+    });
     // the saved teams are read as soon as the Drive is: the list opens at once and the bar knows how many there are
     effect(() => {
       if (this.inventory.status() === 'loaded') void this.savedTeams.load();
@@ -381,9 +392,9 @@ export class Builder {
     const [data, cards, enchantments, units, espers] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
-      this.staticData.get<Record<string, any>>('itemEnchants'),
+      this.staticData.get<ItemEnchantments>('itemEnchants'),
       this.staticData.get<Record<string, BuilderUnit>>('unitsWithPassives', true),
-      this.staticData.get<any[]>('defaultBuilderEspers'),
+      this.staticData.get<DefaultEsper[]>('defaultBuilderEspers'),
     ]);
     this.game.data = [...data, ...cardsAsItems(cards)];
     this.game.globalData = this.game.data.filter((item) => item['server'] !== 'JP');
@@ -467,10 +478,10 @@ export class Builder {
   /** With owned Espers saved in the Esper page, those are the ones the builder uses instead of the default ones. */
   private async useOwnedEspers(): Promise<void> {
     try {
-      const owned = Object.values(await this.userData.read<Record<string, any>>('espers'));
+      const owned = Object.values(await this.userData.read<Record<string, CoreEsper>>('espers'));
       for (const esper of owned) {
         // old saves kept the ST Reflection Boost without the `all` level
-        if (esper.esperStatsBonus && !esper.esperStatsBonus.all) esper.esperStatsBonus = { all: esper.esperStatsBonus };
+        if (esper.esperStatsBonus && !esper.esperStatsBonus.all) esper.esperStatsBonus = { all: esper.esperStatsBonus as unknown as StatValues };
       }
       const ownedItems = owned.map((esper) => searchable(getEsperItem(esper), this.s.units()));
       // set even when empty: a save without Espers means no Esper in an "owned only" build
@@ -517,7 +528,7 @@ export class Builder {
     this.dataStorage.calculateAlreadyUsedItems([build], 0);
     readItemOptions(this.s, this.dataStorage, this.inventory);
     this.dataStorage.useElementConditionedMateria = this.s.useElementConditionedMateria();
-    const espers: Record<string, any> = {};
+    const espers: Record<string, Item> = {};
     for (const esper of this.game.espersFor(this.s.source())) espers[esper.id] = esper;
     try {
       this.runner.run(
@@ -527,7 +538,6 @@ export class Builder {
           forceDualWield: this.s.forceDualWield(),
           tryEquipSources: this.s.tryEquipSources(),
           forceTmrAbility: this.s.forceTmrAbility(),
-          server: this.serverContext.server(),
           espers,
           enemyStats: enemy(this.s),
           monsterAttackFormula: this.s.monsterAttackFormula(),

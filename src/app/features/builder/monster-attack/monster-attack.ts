@@ -3,6 +3,7 @@ import type { Formula } from '../../../../core/builder/build-types';
 import { formulaToString } from '../../../../core/formula/formula-text';
 import { isAttackFormula } from '../../../../core/formula/formula-queries';
 import { parseFormula } from '../../../../core/formula/formula-parser';
+import { cannotBeReadText } from '../shared/formula-error';
 import { Toast } from '../../../shared/services/toast';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -33,13 +34,15 @@ export class MonsterAttack extends StatePanel {
 
   protected apply(): void {
     let formula;
+    let error: unknown;
     try {
       formula = parseFormula(this.text(), null);
-    } catch {
+    } catch (caught) {
       formula = null;
+      error = caught;
     }
     if (!formula) {
-      this.toast.show(STRINGS.monsterAttack.thisFormulaCannotBe, 'error');
+      this.toast.show(cannotBeReadText(error), 'error');
     } else if (!isAttackFormula(formula)) {
       this.toast.show(STRINGS.monsterAttack.theInputedFormulaIs, 'error');
     } else {

@@ -28,11 +28,17 @@
 
   <div class="columns">
     <!-- the six base stats with their bonus -->
-    <div class="column">
+    <div class="column" [class.with-flat]="flatKind()">
+      <!-- the caps are the same for the six stats: once, under the column name -->
       <div class="column-head">
         <span>{{ t.stat }}</span
         ><span>{{ t.total }}</span
-        ><span>{{ t.bonus }}</span>
+        ><span>{{ t.bonus }}<small class="cap">{{ t.max(totals()[0]?.bonusCap + '%') }}</small></span>
+        @if (flatKind(); as kind) {
+          <span [title]="t.increaseEquipped(kind)"
+            >{{ kind }}<small class="cap">{{ t.max(totals()[0]?.flatCap + '%') }}</small></span
+          >
+        }
       </div>
       @for (total of totals(); track total.stat) {
         <div class="total" [class.involved]="total.involved">
@@ -40,26 +46,22 @@
           <span class="stat-value">{{ total.total }}</span>
           <span
             class="bonus"
+            [class.over]="total.bonusOver"
             [title]="
-              total.flat > 0
-                ? t.increaseEquipped(total.stat.toUpperCase())
+              total.bonusOver
+                ? t.onlyTakenIntoAccount(total.bonusCap + '%')
                 : t.increaseModifier(total.stat.toUpperCase())
             "
+            >{{ total.bonus }}%</span
           >
+          @if (flatKind(); as kind) {
             <span
-              [class.over]="total.bonusOver"
-              [title]="total.bonusOver ? t.onlyTakenIntoAccount(total.bonusCap + '%') : ''"
-              >{{ total.bonus }}%</span
+              class="bonus"
+              [class.over]="total.flatOver"
+              [title]="total.flatOver ? t.onlyTakenIntoAccount(total.flatCap + '%') : t.increaseEquipped(kind)"
+              >{{ total.flat > 0 ? total.flat + '%' : '' }}</span
             >
-            @if (total.flat > 0) {
-              ·
-              <span
-                [class.over]="total.flatOver"
-                [title]="total.flatOver ? t.onlyTakenIntoAccount(total.flatCap + '%') : ''"
-                >{{ total.flat }}%</span
-              >
-            }
-          </span>
+          }
         </div>
       }
     </div>
@@ -73,7 +75,7 @@
             class="stat-value"
             [class.over]="extra.over"
             [title]="extra.over ? t.onlyTakenIntoAccount(extra.cap + extra.suffix) : ''"
-            >{{ extra.value }}{{ extra.suffix }}</span
+            >{{ extra.value }}{{ extra.suffix }}@if (extra.cap) {<small class="cap">/{{ extra.cap }}{{ extra.suffix }}</small>}</span
           >
         </div>
       }

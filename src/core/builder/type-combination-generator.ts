@@ -6,16 +6,17 @@ import { isTwoHanded } from './item-values.js';
 import { bodyList, headList, shieldList, weaponList } from '../constants/item-types.js';
 
 export class TypeCombinationGenerator {
-  forceDoubleHand: any;
-  forceDualWield: any;
-  unitBuild: any;
-  dualWieldSources: any;
-  equipSourcesByType: any;
-  forceTmrAbility: any;
-  dataStorage: any;
-  dataByType: any;
-  weaponsByTypeAndHands: any;
-  tryEquipSources: any;
+  forceDoubleHand: boolean;
+  forceDualWield: boolean;
+  unitBuild: UnitBuild;
+  dualWieldSources: BuildItem[];
+  /** the items that allow the use of a type of equipment, by that type */
+  equipSourcesByType: Record<string, BuildItem[]>;
+  forceTmrAbility: boolean;
+  dataStorage: Pick<DataStorage, 'availableTmr' | 'availableStmr'>;
+  dataByType: Record<string, ItemEntry[]>;
+  weaponsByTypeAndHands: Record<string, Record<number, number>>;
+  tryEquipSources: boolean;
 
   /** `dataStorage` is read lazily (its available TMR/STMR are set by prepareData, after this object is created). */
   constructor(
@@ -23,12 +24,12 @@ export class TypeCombinationGenerator {
     forceDualWield: boolean,
     tryEquipSources: boolean,
     unitBuild: UnitBuild,
-    dualWieldSources: Slot[],
+    dualWieldSources: BuildItem[],
     equipSources: BuildItem[],
     dataByType: Record<string, ItemEntry[]>,
-    weaponsByTypeAndHands: Record<string, any>,
+    weaponsByTypeAndHands: Record<string, Record<number, number>>,
     forceTmrAbility = false,
-    dataStorage?: Pick<DataStorage, 'availableTmr' | 'availableStmr'>,
+    dataStorage: Pick<DataStorage, 'availableTmr' | 'availableStmr'>,
   ) {
     this.forceDoubleHand = forceDoubleHand;
     this.forceDualWield = forceDualWield;
@@ -37,9 +38,9 @@ export class TypeCombinationGenerator {
     this.equipSourcesByType = {};
     this.forceTmrAbility = forceTmrAbility;
     this.dataStorage = dataStorage;
-    for (var index: any = equipSources.length; index--;) {
-      let allowUseOfs: any = equipSources[index].allowUseOf;
-      if (!Array.isArray(equipSources[index].allowUseOf)) {
+    for (var index = equipSources.length; index--;) {
+      let allowUseOfs: string | string[] = equipSources[index].allowUseOf!;
+      if (!Array.isArray(allowUseOfs)) {
         allowUseOfs = [allowUseOfs];
       }
       allowUseOfs.forEach((allowUseOf: string) => {
@@ -57,27 +58,27 @@ export class TypeCombinationGenerator {
   }
 
   generateTypeCombinations(forcedItem?: BuildItem | null) {
-    var combinations: any = [];
+    var combinations: TypeCombination[] = [];
     const baseForcedItems = forcedItem ? [forcedItem] : [];
 
     if (this.forceTmrAbility && !forcedItem) {
       let tmrPinned =
         this.dataStorage.availableTmr &&
-        this.unitBuild.fixedItems.some((i: BuildItem) => i && i.id === this.dataStorage.availableTmr.id);
+        this.unitBuild.fixedItems.some((i) => i && i.id === this.dataStorage.availableTmr!.id);
       let stmrPinned =
         this.dataStorage.availableStmr &&
-        this.unitBuild.fixedItems.some((i: BuildItem) => i && i.id === this.dataStorage.availableStmr.id);
+        this.unitBuild.fixedItems.some((i) => i && i.id === this.dataStorage.availableStmr!.id);
 
       if (!tmrPinned && !stmrPinned) {
         if (
           this.dataStorage.availableTmr &&
-          !this.unitBuild.bannedEquipableTypes.includes(this.dataStorage.availableTmr.type)
+          !this.unitBuild.bannedEquipableTypes.includes(this.dataStorage.availableTmr.type!)
         ) {
           combinations = combinations.concat(this.generateTypeCombinations(this.dataStorage.availableTmr));
         }
         if (
           this.dataStorage.availableStmr &&
-          !this.unitBuild.bannedEquipableTypes.includes(this.dataStorage.availableStmr.type)
+          !this.unitBuild.bannedEquipableTypes.includes(this.dataStorage.availableStmr.type!)
         ) {
           combinations = combinations.concat(this.generateTypeCombinations(this.dataStorage.availableStmr));
         }
@@ -95,25 +96,25 @@ export class TypeCombinationGenerator {
       this.unitBuild.fixedItems[forcedItemSlot] = forcedItem;
     }
 
-    var typeCombination: any = Array(VISION_CARD_SLOT + 1).fill(null);
+    var typeCombination = Array(VISION_CARD_SLOT + 1).fill(null);
     this.buildTypeCombination(0, typeCombination, combinations, baseForcedItems);
     this.unitBuild.build.splice(0, EQUIPPED_SLOT_COUNT, ...this.unitBuild.fixedItems);
 
     if (
       !this.unitBuild.build[0] &&
       !this.unitBuild.build[1] &&
-      this.unitBuild.unit.skills.some(
-        (skill: BuildItem) => skill.equipedConditions && skill.equipedConditions.includes('unarmed'),
+      this.unitBuild.unit!.skills.some(
+        (skill) => skill.equipedConditions && skill.equipedConditions.includes('unarmed'),
       )
     ) {
       // If no weapons are pinned and the unit has an "unarmed" passive, try combinations without weapons
       this.buildTypeCombination(2, Array(VISION_CARD_SLOT + 1).fill(null), combinations, baseForcedItems);
     }
 
-    var unitPartialDualWield: any = this.unitBuild.getPartialDualWield();
+    var unitPartialDualWield = this.unitBuild.getPartialDualWield();
     if (unitPartialDualWield) {
       unitPartialDualWield = unitPartialDualWield.filter(
-        (type: string | null) => !this.unitBuild.bannedEquipableTypes.includes(type),
+        (type: string | null) => !this.unitBuild.bannedEquipableTypes.includes(type!),
       );
       if (!unitPartialDualWield.length) {
         unitPartialDualWield = null;
@@ -122,11 +123,11 @@ export class TypeCombinationGenerator {
     if (
       !this.forceDoubleHand &&
       unitPartialDualWield &&
-      (!this.unitBuild.fixedItems[0] || unitPartialDualWield.includes(this.unitBuild.fixedItems[0].type))
+      (!this.unitBuild.fixedItems[0] || unitPartialDualWield.includes(this.unitBuild.fixedItems[0].type!))
     ) {
       // Only try partial dual wield if no weapon fixed, or one weapon fixed of the partial dual wield type
-      var savedEquipable0: any = this.unitBuild.equipable[0];
-      var savedEquipable1: any = this.unitBuild.equipable[1];
+      var savedEquipable0 = this.unitBuild.equipable[0];
+      var savedEquipable1 = this.unitBuild.equipable[1];
 
       this.unitBuild.equipable[0] = unitPartialDualWield;
       this.unitBuild.equipable[1] = unitPartialDualWield;
@@ -141,25 +142,25 @@ export class TypeCombinationGenerator {
       !(this.unitBuild.fixedItems[0] && isTwoHanded(this.unitBuild.fixedItems[0]))
     ) {
       // If TMR grants DW
-      var tmr: any = this.dataStorage.availableTmr;
-      if (tmr && this.unitBuild.hasDualWieldIfItemEquiped(tmr.id)) {
+      var tmr = this.dataStorage.availableTmr;
+      if (tmr && this.unitBuild.hasDualWieldIfItemEquiped(tmr.id!)) {
         this.buildWithDualWieldGrantingItem(tmr, typeCombination, combinations, baseForcedItems);
       }
 
       // If STMR grants DW
-      var stmr: any = this.dataStorage.availableStmr;
-      if (stmr && this.unitBuild.hasDualWieldIfItemEquiped(stmr.id)) {
+      var stmr = this.dataStorage.availableStmr;
+      if (stmr && this.unitBuild.hasDualWieldIfItemEquiped(stmr.id!)) {
         this.buildWithDualWieldGrantingItem(stmr, typeCombination, combinations, baseForcedItems);
       }
 
       if (this.dualWieldSources.length > 0) {
-        var savedForceDualWield: any = this.forceDualWield;
+        var savedForceDualWield = this.forceDualWield;
         this.forceDualWield = true;
-        var equipableList: any = this.unitBuild.getCurrentUnitEquip();
-        for (var dualWieldSourceIndex: any = this.dualWieldSources.length; dualWieldSourceIndex--;) {
-          var item: any = this.dualWieldSources[dualWieldSourceIndex];
-          if (equipableList.includes(item.type)) {
-            var slot: any = this.unitBuild.getItemSlotFor(item, this.forceDoubleHand);
+        var equipableList = this.unitBuild.getCurrentUnitEquip();
+        for (var dualWieldSourceIndex = this.dualWieldSources.length; dualWieldSourceIndex--;) {
+          var item = this.dualWieldSources[dualWieldSourceIndex];
+          if (equipableList.includes(item.type!)) {
+            var slot = this.unitBuild.getItemSlotFor(item, this.forceDoubleHand);
             if (slot != -1) {
               this.buildWithFixedItem(
                 item,
@@ -190,9 +191,9 @@ export class TypeCombinationGenerator {
     combinations: TypeCombination[],
     baseForcedItems: BuildItem[],
   ) {
-    var savedForceDualWield: any = this.forceDualWield;
+    var savedForceDualWield = this.forceDualWield;
     this.forceDualWield = true;
-    var slot: any = this.unitBuild.getItemSlotFor(item, this.forceDoubleHand);
+    var slot = this.unitBuild.getItemSlotFor(item, this.forceDoubleHand);
     if (slot != -1) {
       this.dataByType[item.type!]
         .filter((entry: ItemEntry) => entry.item.id == item.id)
@@ -213,11 +214,11 @@ export class TypeCombinationGenerator {
     combinations: TypeCombination[],
     baseForcedItems: BuildItem[],
   ) {
-    var savedFixedItems: any = this.unitBuild.fixedItems;
+    var savedFixedItems = this.unitBuild.fixedItems;
     this.unitBuild.fixedItems = this.unitBuild.fixedItems.slice();
     this.unitBuild.fixedItems[slot] = fixedItem;
-    var savedEquipable0: any = this.unitBuild.equipable[0];
-    var savedEquipable1: any = this.unitBuild.equipable[1];
+    var savedEquipable0 = this.unitBuild.equipable[0];
+    var savedEquipable1 = this.unitBuild.equipable[1];
     if (partialDualWield) {
       this.unitBuild.equipable[0] = partialDualWield;
       this.unitBuild.equipable[1] = partialDualWield;
@@ -229,7 +230,7 @@ export class TypeCombinationGenerator {
     if (baseForcedItems.map((i: BuildItem) => i.id).includes(forcedItem!.id)) {
       forcedItems = baseForcedItems;
     } else {
-      forcedItems = baseForcedItems.concat([forcedItem]);
+      forcedItems = baseForcedItems.concat([forcedItem!]);
     }
 
     this.buildTypeCombination(0, typeCombination, combinations, forcedItems);
@@ -245,13 +246,13 @@ export class TypeCombinationGenerator {
     forcedItems: BuildItem[],
   ) {
     if (this.unitBuild.fixedItems[index]) {
-      if (this.unitBuild.fixedItems[index].type == 'unavailable') {
+      if (this.unitBuild.fixedItems[index]!.type == 'unavailable') {
         this.tryType(index, typeCombination, null, combinations, forcedItems);
       } else if (
         this.unitBuild.equipable[index].length > 0 &&
-        this.unitBuild.equipable[index].includes(this.unitBuild.fixedItems[index].type)
+        this.unitBuild.equipable[index].includes(this.unitBuild.fixedItems[index]!.type!)
       ) {
-        this.tryType(index, typeCombination, this.unitBuild.fixedItems[index].type, combinations, forcedItems);
+        this.tryType(index, typeCombination, this.unitBuild.fixedItems[index]!.type!, combinations, forcedItems);
       } else {
         return;
       }
@@ -264,9 +265,9 @@ export class TypeCombinationGenerator {
           // if a two-handed weapon was fixed, no need to try smething in the second hand
           this.tryType(index, typeCombination, null, combinations, forcedItems);
         } else {
-          var found: any = false;
-          for (var typeIndex: any = 0, len = this.unitBuild.equipable[index].length; typeIndex < len; typeIndex++) {
-            var type: any = this.unitBuild.equipable[index][typeIndex];
+          var found = false;
+          for (var typeIndex = 0, len = this.unitBuild.equipable[index].length; typeIndex < len; typeIndex++) {
+            var type = this.unitBuild.equipable[index][typeIndex];
             if (
               index == 1 &&
               !this.unitBuild.fixedItems[0] &&
@@ -289,42 +290,42 @@ export class TypeCombinationGenerator {
         this.tryType(index, typeCombination, null, combinations, forcedItems);
       }
       if (this.tryEquipSources && index < 4) {
-        var typesToTry: any = this.getEquipSourceToTry(index);
-        for (var typeIndex: any = 0, lenType = typesToTry.length; typeIndex < lenType; typeIndex++) {
-          var typeToTry: any = typesToTry[typeIndex];
+        var typesToTry = this.getEquipSourceToTry(index);
+        for (var typeIndex = 0, lenType = typesToTry.length; typeIndex < lenType; typeIndex++) {
+          var typeToTry = typesToTry[typeIndex];
           if (this.equipSourcesByType[typeToTry] && !this.unitBuild.bannedEquipableTypes.includes(typeToTry)) {
             for (
-              var equipSourceIndex: any = 0, lenEquipSources = this.equipSourcesByType[typeToTry].length;
+              var equipSourceIndex = 0, lenEquipSources = this.equipSourcesByType[typeToTry].length;
               equipSourceIndex < lenEquipSources;
               equipSourceIndex++
             ) {
-              var equipSource: any = this.equipSourcesByType[typeToTry][equipSourceIndex];
-              var slot: any = this.unitBuild.getItemSlotFor(equipSource, this.forceDoubleHand);
+              var equipSource = this.equipSourcesByType[typeToTry][equipSourceIndex];
+              var slot = this.unitBuild.getItemSlotFor(equipSource, this.forceDoubleHand);
               if (slot >= 0) {
                 let savedEquipable = this.unitBuild.equipable.slice();
-                let allowUseOfs = equipSource.allowUseOf;
+                let allowUseOfs: string | string[] = equipSource.allowUseOf!;
                 if (!Array.isArray(allowUseOfs)) {
                   allowUseOfs = [allowUseOfs];
                 }
-                allowUseOfs.forEach((type: string | null) => {
+                allowUseOfs.forEach((type) => {
                   if (type != typeToTry) {
                     if (
                       index == 0 &&
-                      weaponList.includes(type!) &&
+                      weaponList.includes(type) &&
                       !this.unitBuild.equipable[1].includes(type) &&
                       this.unitBuild.hasDualWield()
                     ) {
                       this.unitBuild.equipable[1] = this.unitBuild.equipable[1].concat([type]);
-                    } else if (shieldList.includes(type!) && !this.unitBuild.equipable[1].includes(type)) {
+                    } else if (shieldList.includes(type) && !this.unitBuild.equipable[1].includes(type)) {
                       this.unitBuild.equipable[1] = this.unitBuild.equipable[1].concat([type]);
-                    } else if (headList.includes(type!) && !this.unitBuild.equipable[2].includes(type)) {
+                    } else if (headList.includes(type) && !this.unitBuild.equipable[2].includes(type)) {
                       this.unitBuild.equipable[2] = this.unitBuild.equipable[2].concat([type]);
-                    } else if (bodyList.includes(type!) && !this.unitBuild.equipable[3].includes(type)) {
+                    } else if (bodyList.includes(type) && !this.unitBuild.equipable[3].includes(type)) {
                       this.unitBuild.equipable[3] = this.unitBuild.equipable[3].concat([type]);
                     }
                   }
                 });
-                var savedFixedItems: any = this.unitBuild.fixedItems;
+                var savedFixedItems = this.unitBuild.fixedItems;
                 this.unitBuild.fixedItems = this.unitBuild.fixedItems.slice();
                 this.unitBuild.fixedItems[slot] = equipSource;
                 this.unitBuild.equipable[index] = this.unitBuild.equipable[index].concat([typeToTry]);
@@ -340,8 +341,8 @@ export class TypeCombinationGenerator {
   }
 
   getEquipSourceToTry(index: number) {
-    var typesToTry: any;
-    var self: any = this;
+    var typesToTry: string[] = [];
+    var self = this;
     if (index == 0) {
       typesToTry = weaponList.filter(function (type) {
         return !self.unitBuild.equipable[index].includes(type);
@@ -374,9 +375,9 @@ export class TypeCombinationGenerator {
     if (type == typeSlot0) {
       return false;
     }
-    var indexOfTypeSlot0: any = equipableSlot0.indexOf(typeSlot0!);
+    var indexOfTypeSlot0 = equipableSlot0.indexOf(typeSlot0!);
     if (indexOfTypeSlot0 >= 0) {
-      for (var index: any = 0; index <= indexOfTypeSlot0; index++) {
+      for (var index = 0; index <= indexOfTypeSlot0; index++) {
         if (equipableSlot0[index] == type) {
           return true;
         }
@@ -417,7 +418,7 @@ export class TypeCombinationGenerator {
     if (index == 2 && forcedItems.length > 0) {
       let forcedHeadGear = forcedItems
         .map((i: BuildItem) => i.type)
-        .filter((t: any) => headList.includes(t))
+        .filter((t) => headList.includes(t!))
         .filter(this.onlyUnique);
       if (forcedHeadGear.length > 1) {
         return; // impossible to have more that one type of forced head gear;
@@ -430,7 +431,7 @@ export class TypeCombinationGenerator {
     if (index == 3 && forcedItems.length > 0) {
       let forcedBodyGear = forcedItems
         .map((i: BuildItem) => i.type)
-        .filter((t: any) => bodyList.includes(t))
+        .filter((t) => bodyList.includes(t!))
         .filter(this.onlyUnique);
       if (forcedBodyGear.length > 1) {
         return; // impossible to have more that one type of forced body gear;
@@ -451,7 +452,7 @@ export class TypeCombinationGenerator {
     }
   }
 
-  onlyUnique(value: any, index: number, self: any[]) {
+  onlyUnique(value: unknown, index: number, self: unknown[]) {
     return self.indexOf(value) === index;
   }
 }

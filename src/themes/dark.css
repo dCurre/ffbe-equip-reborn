@@ -12,7 +12,7 @@
   /* the frame of the button that supports the site (Ko-fi) */
   --color-support-border: #7a6228;
   --color-modal-header: #464545;
-  --color-accent: #2a9fd6;
+  --color-accent: #2dabe4;
   /* a value raised by a passive */
   --color-buff: #5fd35f;
   --color-scrollbar-track: #222222;
@@ -55,7 +55,7 @@
 
   /* shared by several parts of the site */
   --color-on-accent: #ffffff;
-  --color-danger: red;
+  --color-danger: #ff6b6b;
   --color-primary: #337ab7;
   --color-neutral: #808080;
   /* secondary text: labels, legends */

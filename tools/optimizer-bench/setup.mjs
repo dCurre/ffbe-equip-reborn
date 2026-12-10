@@ -37,9 +37,9 @@ function prune(items, perType) {
 
 /**
  * A fresh search: `goal` is a skill id of the unit, a page goal (`physicalDamage`, `heal`...) or `stat:<name>`. Options: items per type
- * (Infinity: all), enemy races, a fire resist condition (`resist`: percent), `useUpperBound`.
+ * (Infinity: all), enemy races, a fire resist condition (`resist`: percent), `useUpperBound`, `tryEquipSources` (the "Allow use of" option).
  */
-export function makeSearch(unitId, goal, { itemsPerType = Infinity, races = [], resist = 0, useUpperBound = true } = {}) {
+export function makeSearch(unitId, goal, { itemsPerType = Infinity, races = [], resist = 0, useUpperBound = true, tryEquipSources = false } = {}) {
   const unit = unitsWithPassives[unitId];
   const skills = unitsWithSkill[unitId];
   const stats = {};
@@ -66,7 +66,7 @@ export function makeSearch(unitId, goal, { itemsPerType = Infinity, races = [], 
   ds.setUnitBuild(unitBuild);
   ds.itemsToExclude = [];
   ds.prepareData([], enemyStats, {}, formula);
-  const combos = new ctx.TypeCombinationGenerator(false, false, false, unitBuild, ds.dualWieldSources, ds.equipSources, ds.dataByType, ds.weaponsByTypeAndHands, false, ds).generateTypeCombinations();
+  const combos = new ctx.TypeCombinationGenerator(false, false, tryEquipSources, unitBuild, ds.dualWieldSources, ds.equipSources, ds.dataByType, ds.weaponsByTypeAndHands, false, ds).generateTypeCombinations();
   const optimizer = new ctx.BuildOptimizer(ds.itemWithVariation, () => {});
   optimizer.unitBuild = unitBuild;
   optimizer.useUpperBound = useUpperBound;

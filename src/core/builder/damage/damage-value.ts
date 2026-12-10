@@ -30,9 +30,9 @@ export function calculateValue(
     return context.alreadyCalculatedValues[formula.name!];
   }
   if (damageFormulaNames.includes(formula.name!)) {
-    var cumulatedKillerByRace: any = emptyKillerByRace();
-    var cumulatedKiller: any = 0;
-    var applicableKillerType: any = null;
+    var cumulatedKillerByRace = emptyKillerByRace();
+    var cumulatedKiller = 0;
+    var applicableKillerType: 'physical' | 'magical' | null = null;
     if (unitBuild.involvedStats.includes('physicalKiller')) {
       applicableKillerType = 'physical';
     } else if (unitBuild.involvedStats.includes('magicalKiller')) {
@@ -48,30 +48,30 @@ export function calculateValue(
     }
 
     // Element weakness/resistance
-    var elements: any = unitBuild.innateElements.slice();
+    var elements = unitBuild.innateElements.slice();
     if (unitBuild.involvedStats.includes('weaponElement')) {
       addWeaponElements(elements, itemAndPassives);
     }
-    var resistModifier: any = getElementCoef(elements, enemyStats);
+    var resistModifier = getElementCoef(elements, enemyStats);
 
     const elementBoostModifier = getElementBoostModifier(elements, unitBuild.baseValues.elementBuffs!);
 
     // Killers
-    var killerMultiplicator: any = 1;
+    var killerMultiplicator = 1;
     if (enemyStats.races.length > 0) {
       killerMultiplicator += cumulatedKiller / 100 / enemyStats.races.length;
     }
 
-    var jumpMultiplier: any = 1;
+    var jumpMultiplier = 1;
     if (unitBuild.involvedStats.includes('jumpDamage')) {
       jumpMultiplier += calculateStatValue(itemAndPassives, 'jumpDamage', unitBuild).total / 100;
     }
 
-    var evoMagMultiplier: any = 1;
+    var evoMagMultiplier = 1;
     if (unitBuild.involvedStats.includes('evoMag')) {
       evoMagMultiplier += calculateStatValue(itemAndPassives, 'evoMag', unitBuild).total / 100;
     }
-    var evokeDamageBoostMultiplier: any = 1;
+    var evokeDamageBoostMultiplier = 1;
     if (unitBuild.involvedStats.includes('evokeDamageBoost.all')) {
       evokeDamageBoostMultiplier +=
         getStatCalculatedValue(context, itemAndPassives, 'evokeDamageBoost.all', unitBuild).total / 100;
@@ -82,17 +82,17 @@ export function calculateValue(
       lbMultiplier += getStatCalculatedValue(context, itemAndPassives, 'lbDamage', unitBuild).total / 100;
     }
 
-    var damageMultiplier: any = getDamageMultiplier(unitBuild);
+    var damageMultiplier = getDamageMultiplier(unitBuild);
 
-    var total: any = {
+    var total = {
       min: 0,
       avg: 0,
       max: 0,
       switchWeapons: false,
     };
-    var value: any;
+    var value;
     if (formula.name == 'fixedDamageWithPhysicalMechanism') {
-      var damage: any = 1000 * (1 - resistModifier) * killerMultiplicator;
+      var damage = 1000 * (1 - resistModifier) * killerMultiplicator;
       value = {
         min: damage,
         avg: damage,
@@ -101,12 +101,12 @@ export function calculateValue(
       };
     } else {
       for (var statIndex = goalValuesCaract[formula.name!].statsToMaximize.length; statIndex--;) {
-        var stat: any = goalValuesCaract[formula.name!].statsToMaximize[statIndex];
-        var calculatedValue: any = calculateStatValue(itemAndPassives, stat, unitBuild, context.berserk);
+        var stat = goalValuesCaract[formula.name!].statsToMaximize[statIndex];
+        var calculatedValue = calculateStatValue(itemAndPassives, stat, unitBuild, context.berserk);
 
         if ('atk' == stat || 'def' == stat) {
-          var variance: any;
-          var switchWeapons: any = false;
+          var variance;
+          var switchWeapons = false;
           variance = getWeaponVariance(itemAndPassives[0]);
           if (
             unitBuild.involvedStats.includes('jumpDamage') &&
@@ -123,7 +123,7 @@ export function calculateValue(
             itemAndPassives[1] &&
             weaponList.includes(itemAndPassives[1].type!)
           ) {
-            var variance1: any;
+            var variance1;
             variance1 = getWeaponVariance(itemAndPassives[1]);
 
             if (goalValuesCaract[formula.name!].type == 'none' || formula.name == 'physicalDamageMultiCast') {
@@ -142,10 +142,10 @@ export function calculateValue(
                 (variance[goalVariance] < variance1[goalVariance] ||
                   (stat == 'atk' &&
                     variance[goalVariance] == variance1[goalVariance] &&
-                    itemAndPassives[0].atk > itemAndPassives[1].atk));
+                    itemAndPassives[0].atk! > itemAndPassives[1].atk!));
               if (switchWeapons) {
                 variance = variance1;
-                var tmp: any = calculatedValue.left;
+                var tmp = calculatedValue.left;
                 calculatedValue.left = calculatedValue.right;
                 calculatedValue.right = tmp;
               }
@@ -156,7 +156,7 @@ export function calculateValue(
             }
           }
 
-          var enemyResistanceStat: any = enemyStats.def * (1 - enemyStats.breaks.def / 100);
+          var enemyResistanceStat = enemyStats.def * (1 - enemyStats.breaks.def / 100);
           let base =
             ((calculatedValue.right * calculatedValue.right + calculatedValue.left * calculatedValue.left) *
               (1 - resistModifier) *
@@ -170,8 +170,8 @@ export function calculateValue(
           total.max += base * damageMultiplier.max * variance.max;
           total.switchWeapons = total.switchWeapons || switchWeapons;
         } else {
-          var enemyResistanceStat: any = enemyStats.spr * (1 - enemyStats.breaks.spr / 100);
-          var dualWieldCoef: any = 1;
+          var enemyResistanceStat = enemyStats.spr * (1 - enemyStats.breaks.spr / 100);
+          var dualWieldCoef = 1;
           if (
             goalValuesCaract[formula.name!].type == 'physical' &&
             !goalValuesCaract[formula.name!].multicast &&
@@ -182,7 +182,7 @@ export function calculateValue(
           ) {
             dualWieldCoef = 2;
           }
-          var base: any =
+          var base =
             (calculatedValue.total *
               calculatedValue.total *
               (1 - resistModifier) *
@@ -209,16 +209,16 @@ export function calculateValue(
     context.alreadyCalculatedValues[formula.name!] = value;
     return value;
   } else if (formula.name === 'monsterDamage') {
-    return calculateMonsterDamage(enemyStats.monsterAttack, itemAndPassives, unitBuild, enemyStats, context);
+    return calculateMonsterDamage(enemyStats.monsterAttack!, itemAndPassives, unitBuild, enemyStats, context);
   } else {
-    var value: any = calculateStatValue(itemAndPassives, formula.name!, unitBuild, context.berserk).total;
+    var statValue = calculateStatValue(itemAndPassives, formula.name!, unitBuild, context.berserk).total;
     if (formula.name == 'mpRefresh') {
-      value /= 100;
+      statValue /= 100;
     }
-    var result: any = {
-      min: value,
-      avg: value,
-      max: value,
+    var result = {
+      min: statValue,
+      avg: statValue,
+      max: statValue,
       switchWeapons: false,
     };
     context.alreadyCalculatedValues[formula.name!] = result;

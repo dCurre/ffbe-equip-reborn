@@ -4,7 +4,7 @@ import { UnitSkillTags } from '../unit-skill-tags/unit-skill-tags';
 import { UnitStrangeStats } from '../unit-strange-stats/unit-strange-stats';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
-import type { LimitBurst, SkillEntry } from '../unit-skill-data';
+import type { LimitBurst, SkillEntry } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
 
 /** The limit burst of a unit, with the effects of its minimum and maximum level. */

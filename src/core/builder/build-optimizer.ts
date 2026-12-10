@@ -1,5 +1,16 @@
 import { EQUIPPED_SLOT_COUNT, ESPER_SLOT, EX_ABILITY_SLOT, MATERIA_SLOTS, VISION_CARD_SLOT } from './slots.js';
-import type { BuildItem, Slot, BuildValue, ItemEntry, TypeCombination } from './build-types.js';
+import type {
+  BuildItem,
+  Slot,
+  BuildValue,
+  ItemEntry,
+  ItemEnchantments,
+  TypeCombination,
+  GoalVariance,
+  TreeNode,
+  GoalValues,
+  CalculatedValue,
+} from './build-types.js';
 import type { UnitBuild } from './unit-build.js';
 import type { EnemyStats } from './enemy-stats.js';
 import { calculateBuildValueWithFormula } from './damage-calculation.js';
@@ -13,26 +24,27 @@ import { calculateStatValue } from './stat-calculation.js';
 import { baseStats, elementList } from '../constants/base-lists.js';
 import { typeList, weaponList } from '../constants/item-types.js';
 import { getSkillIds } from '../formula/formula-queries.js';
+import { jsonCopy } from '../json-copy.js';
 
 export class BuildOptimizer {
-  itemEnchantments: any;
-  allItemVersions: any;
-  goalVariation: any;
-  _alreadyUsedEspers: any;
-  buildCounter: any;
-  buildCounterUpdateCallback: any;
-  _unitBuild: any;
-  desirableElements: any;
-  desirableItemIds: any;
-  elementalConditionItemsByType: any;
-  betterBuildFoundCallback: any;
-  itemConditionalElements: any;
-  selectedEspers: any;
-  dataWithCondition: any;
-  useEspers: any;
-  enemyStats: any;
-  espers: any;
-  dataByType: any;
+  itemEnchantments: ItemEnchantments | null;
+  allItemVersions!: Record<string, BuildItem[]>;
+  goalVariation!: GoalVariance;
+  _alreadyUsedEspers!: (string | undefined)[];
+  buildCounter!: number;
+  buildCounterUpdateCallback!: (count: number) => void;
+  _unitBuild!: UnitBuild;
+  desirableElements!: string[];
+  desirableItemIds!: string[];
+  elementalConditionItemsByType!: Record<string, ItemEntry[]>;
+  betterBuildFoundCallback!: (build: Slot[], value: BuildValue, freeSlots: number) => void;
+  itemConditionalElements!: Record<string, ItemEntry[]>;
+  selectedEspers!: BuildItem[];
+  dataWithCondition!: ItemEntry[];
+  useEspers!: boolean;
+  enemyStats!: EnemyStats;
+  espers!: Record<string, BuildItem>;
+  dataByType!: Record<string, ItemEntry[]>;
   /** This worker tries only the nodes of `splitSlot` whose number (in search order) % `parts` is `part`. */
   part = 0;
   parts = 1;
@@ -46,9 +58,9 @@ export class BuildOptimizer {
   firstCutSlot = Infinity;
 
   constructor(
-    allItemVersions: Record<string, any>,
+    allItemVersions: Record<string, BuildItem[]>,
     buildCounterUpdateCallback: (count: number) => void,
-    itemEnchantments = null,
+    itemEnchantments: ItemEnchantments | null = null,
   ) {
     this.allItemVersions = allItemVersions;
     this.itemEnchantments = itemEnchantments;
@@ -62,19 +74,20 @@ export class BuildOptimizer {
     this._unitBuild = unitBuild;
     this.desirableElements = [];
     this.desirableItemIds = [];
-    for (var index: any = 0, len = this._unitBuild.unit.skills.length; index < len; index++) {
-      var skill: any = this._unitBuild.unit.skills[index];
+    for (var index = 0, len = this._unitBuild.unit!.skills.length; index < len; index++) {
+      var skill = this._unitBuild.unit!.skills[index];
       if (skill.equipedConditions) {
-        for (var i: any = skill.equipedConditions.length; i--;) {
-          if (!elementList.includes(skill.equipedConditions[i]) && !typeList.includes(skill.equipedConditions[i])) {
+        for (var i = skill.equipedConditions.length; i--;) {
+          const condition = skill.equipedConditions[i];
+          if (!elementList.includes(condition as string) && !typeList.includes(condition as string)) {
             if (
-              !this._unitBuild.fixedItemsIds.includes(skill.equipedConditions[i]) &&
-              !this.desirableItemIds.includes(skill.equipedConditions[i])
+              !this._unitBuild.fixedItemsIds.includes(condition as string) &&
+              !this.desirableItemIds.includes(condition as string)
             ) {
-              if (Array.isArray(skill.equipedConditions[i])) {
-                this.desirableItemIds = this.desirableItemIds.concat(skill.equipedConditions[i]);
+              if (Array.isArray(condition)) {
+                this.desirableItemIds = this.desirableItemIds.concat(condition);
               } else {
-                this.desirableItemIds.push(skill.equipedConditions[i]);
+                this.desirableItemIds.push(condition);
               }
             }
           }
@@ -83,7 +96,7 @@ export class BuildOptimizer {
     }
   }
 
-  set alreadyUsedEspers(alreadyUsedEspers: string[]) {
+  set alreadyUsedEspers(alreadyUsedEspers: (string | undefined)[]) {
     this._alreadyUsedEspers = alreadyUsedEspers;
   }
 
@@ -103,8 +116,8 @@ export class BuildOptimizer {
     this.betterBuildFoundCallback = betterBuildFoundCallback;
     this.itemConditionalElements = {};
     this.dataWithCondition.forEach((entry: ItemEntry) => {
-      entry.item.equipedConditions!.forEach((condition: any) => {
-        if (elementList.includes(condition)) {
+      entry.item.equipedConditions!.forEach((condition) => {
+        if (typeof condition === 'string' && elementList.includes(condition)) {
           if (!this.itemConditionalElements[condition]) {
             this.itemConditionalElements[condition] = [];
           }
@@ -112,10 +125,10 @@ export class BuildOptimizer {
         }
       });
     });
-    var combinationsNumber: any = typeCombinations.length;
-    for (var index: any = 0, len = combinationsNumber; index < len; index++) {
-      var dataWithdConditionItems: any = {};
-      for (var slotIndex: any = 0; slotIndex < typeCombinations[index].combination.length; slotIndex++) {
+    var combinationsNumber = typeCombinations.length;
+    for (var index = 0, len = combinationsNumber; index < len; index++) {
+      var dataWithdConditionItems: Record<string, ItemPool> = {};
+      for (var slotIndex = 0; slotIndex < typeCombinations[index].combination.length; slotIndex++) {
         if (
           typeCombinations[index].combination[slotIndex] &&
           !dataWithdConditionItems[typeCombinations[index].combination[slotIndex]!]
@@ -129,9 +142,9 @@ export class BuildOptimizer {
           );
         }
       }
-      var applicableSkills: any = [];
-      for (var skillIndex: any = this._unitBuild.unit.skills.length; skillIndex--;) {
-        var skill: any = this._unitBuild.unit.skills[skillIndex];
+      var applicableSkills = [];
+      for (var skillIndex = this._unitBuild.unit!.skills.length; skillIndex--;) {
+        var skill = this._unitBuild.unit!.skills[skillIndex];
         if (
           this.areConditionOKBasedOnTypeCombination(
             skill,
@@ -159,7 +172,7 @@ export class BuildOptimizer {
       // nothing to split (every slot pinned): the first part does the whole combination
       if (this.parts > 1 && this.splitSlot === -1 && this.part !== 0) continue;
       this.firstCutSlot = this.findFirstCutSlot(typeCombinations[index].fixedItems);
-      var build: any = Array(EQUIPPED_SLOT_COUNT).fill(null).concat(applicableSkills);
+      var build = Array(EQUIPPED_SLOT_COUNT).fill(null).concat(applicableSkills);
       if (bounds) {
         // `bounds` given: only the best value each combination can reach (0 when the bound is not sure), nothing is searched
         bounds.push(
@@ -214,7 +227,7 @@ export class BuildOptimizer {
    * (`growsWithItems`), a pinned item whose version depends on the build (`findBestItemVersion`).
    */
   findFirstCutSlot(fixedItems: Slot[]): number {
-    if (!this.useUpperBound || !growsWithItems(this._unitBuild.formula)) return Infinity;
+    if (!this.useUpperBound || !growsWithItems(this._unitBuild.formula!)) return Infinity;
     for (let slot = 0; slot <= VISION_CARD_SLOT; slot++) if (this.needsBestVersion(fixedItems[slot])) return Infinity;
     return Math.max(3, this.parts > 1 ? this.splitSlot + 1 : 0);
   }
@@ -226,13 +239,13 @@ export class BuildOptimizer {
       fixedItem.type != 'unavailable' &&
       (!this.allItemVersions[fixedItem.id!] ||
         this.allItemVersions[fixedItem.id!].length > 1 ||
-        fixedItem.access.includes('Conditions not met'))
+        fixedItem.access!.includes('Conditions not met'))
     );
   }
 
   /** The best value so far, of this worker or of another one; -Infinity: none yet. */
   bestValue(): number {
-    const own = this._unitBuild.buildValue?.[this.goalVariation];
+    const own = (this._unitBuild.buildValue as GoalValues | undefined)?.[this.goalVariation];
     return Math.max(typeof own === 'number' && own !== -1 ? own : -Infinity, this.valueToBeat);
   }
 
@@ -246,7 +259,7 @@ export class BuildOptimizer {
     index: number,
     build: Slot[],
     typeCombination: (string | null)[],
-    dataWithConditionItems: Record<string, any>,
+    dataWithConditionItems: Record<string, ItemPool>,
     fixedItems: Slot[],
     elementBasedSkills: Slot[],
     itemBasedSkills: Slot[],
@@ -294,11 +307,11 @@ export class BuildOptimizer {
       optimistic[VISION_CARD_SLOT] = card;
       for (const esper of espers) {
         optimistic[ESPER_SLOT] = esper;
-        const value: any = calculateBuildValueWithFormula(
+        const value = calculateBuildValueWithFormula(
           optimistic,
           this._unitBuild,
           this.enemyStats,
-          this._unitBuild.formula,
+          this._unitBuild.formula!,
           this.goalVariation,
         );
         // a condition the optimistic build misses: every build of the branch misses it (-1)
@@ -308,43 +321,43 @@ export class BuildOptimizer {
     return bound;
   }
 
-  selectEspers(alreadyUsedEspers: string[], enemyStats: EnemyStats, typeCombination: (string | null)[]) {
-    var selectedEspers: any = [];
-    let espersToUse: Record<string, any> = {};
+  selectEspers(alreadyUsedEspers: (string | undefined)[], enemyStats: EnemyStats, typeCombination: (string | null)[]) {
+    var selectedEspers: BuildItem[] = [];
+    let espersToUse: Record<string, BuildItem> = {};
     Object.keys(this.espers).forEach((name) => {
       let e = this.espers[name];
-      if (e.conditional && e.conditional.some((c: any) => typeCombination.includes(c.equipedCondition))) {
-        e = JSON.parse(JSON.stringify(e));
-        e.conditional
-          .filter((c: any) => typeCombination.includes(c.equipedCondition))
-          .forEach((c: any) => {
+      if (e.conditional && e.conditional.some((c) => typeCombination.includes(c.equipedCondition))) {
+        e = jsonCopy(e);
+        e.conditional!
+          .filter((c) => typeCombination.includes(c.equipedCondition))
+          .forEach((c) => {
             baseStats.forEach((s) => {
-              if (c[s + '%']) {
-                addToStat(e, s + '%', c[s + '%']);
+              if (c[`${s}%`]) {
+                addToStat(e, s + '%', c[`${s}%`]!);
               }
             });
           });
       }
       espersToUse[name] = e;
     });
-    var keptEsperRoot: any = EsperTreeComparator.sort(
+    var keptEsperRoot: TreeNode = EsperTreeComparator.sort(
       espersToUse,
       alreadyUsedEspers,
       this._unitBuild.involvedStats,
       enemyStats,
     );
-    for (var index: any = keptEsperRoot.children.length; index--;) {
-      if (!selectedEspers.includes(keptEsperRoot.children[index])) {
-        selectedEspers.push(keptEsperRoot.children[index].esper);
+    for (var index = keptEsperRoot.children.length; index--;) {
+      if (!selectedEspers.includes(keptEsperRoot.children[index].esper!)) {
+        selectedEspers.push(keptEsperRoot.children[index].esper!);
       }
     }
-    this._unitBuild.unit.skills
+    this._unitBuild.unit!.skills
       .filter(
         (skill: BuildItem) =>
           skill.esperStatsBonus && Object.keys(skill.esperStatsBonus).some((esper) => esper != 'all'),
       )
       .forEach((skill: BuildItem) => {
-        Object.keys(skill.esperStatsBonus)
+        Object.keys(skill.esperStatsBonus!)
           .filter((esper) => esper != 'all')
           .filter((esperName) => !alreadyUsedEspers.includes(esperName))
           .forEach((esperName) => {
@@ -357,12 +370,12 @@ export class BuildOptimizer {
   }
 
   preprocessDataWithCondition() {
-    var result: any = {};
+    var result: Record<string, { owned: ItemEntry[]; notOwned: ItemEntry[] }> = {};
 
-    for (var index: any = 0, len = this.dataWithCondition.length; index < len; index++) {
-      var entry: any = this.dataWithCondition[index];
-      var item: any = entry.item;
-      var type: any = item.type;
+    for (var index = 0, len = this.dataWithCondition.length; index < len; index++) {
+      var entry = this.dataWithCondition[index];
+      var item = entry.item;
+      var type = item.type!;
 
       if (!result[type]) {
         result[type] = {
@@ -385,40 +398,40 @@ export class BuildOptimizer {
     type: string,
     typeCombination: (string | null)[],
     fixedItems: Slot[],
-    forcedItems: any,
+    forcedItemIds: (string | undefined)[],
     dataWithCondition: ItemEntry[],
   ) {
-    forcedItems = new Set(forcedItems);
-    var itemsOfType: any = this.dataByType[type];
-    var dataWithoutConditionIds: any = new Set();
-    for (var index: any = itemsOfType.length; index--;) {
+    const forcedItems = new Set(forcedItemIds);
+    var itemsOfType = this.dataByType[type];
+    var dataWithoutConditionIds = new Set();
+    for (var index = itemsOfType.length; index--;) {
       if (!dataWithoutConditionIds.has(itemsOfType[index].item.id)) {
         dataWithoutConditionIds.add(itemsOfType[index].item.id);
       }
     }
-    var tempResult: any = itemsOfType.slice();
-    var dataWithConditionKeyAlreadyAddedOwned: any = new Set();
-    var dataWithConditionKeyAlreadyAddedNotOwned: any = new Set();
+    var tempResult = itemsOfType.slice();
+    var dataWithConditionKeyAlreadyAddedOwned = new Set<string>();
+    var dataWithConditionKeyAlreadyAddedNotOwned = new Set<string>();
 
     // Preprocess the dataWithCondition array
-    var preprocessedDataWithCondition: any = this.preprocessDataWithCondition();
-    var dataWithConditionForType: any = preprocessedDataWithCondition[type] || { owned: [], notOwned: [] };
+    var preprocessedDataWithCondition = this.preprocessDataWithCondition();
+    var dataWithConditionForType = preprocessedDataWithCondition[type] || { owned: [], notOwned: [] };
 
-    const addMatchingEntries = (entries: any[], alreadyAdded: Set<any>) => {
-      for (var index: any = 0, len = entries.length; index < len; index++) {
-        var entry: any = entries[index];
-        var item: any = entry.item;
-        var allFound: any = true;
+    const addMatchingEntries = (entries: ItemEntry[], alreadyAdded: Set<string>) => {
+      for (var index = 0, len = entries.length; index < len; index++) {
+        var entry = entries[index];
+        var item = entry.item;
+        var allFound = true;
         for (var conditionIndex in item.equipedConditions) {
-          let condition = item.equipedConditions[conditionIndex];
-          if (!typeCombination.includes(condition)) {
+          let condition = item.equipedConditions![conditionIndex as unknown as number];
+          if (!typeCombination.includes(condition as string)) {
             allFound = false;
             break;
           }
         }
         if (allFound) {
           if (dataWithoutConditionIds && dataWithoutConditionIds.has(entry.item.id)) {
-            for (var alreadyAddedIndex: any = tempResult.length; alreadyAddedIndex--;) {
+            for (var alreadyAddedIndex = tempResult.length; alreadyAddedIndex--;) {
               if (tempResult[alreadyAddedIndex].item.id == entry.item.id) {
                 tempResult.splice(alreadyAddedIndex, 1);
                 break;
@@ -427,27 +440,28 @@ export class BuildOptimizer {
           }
 
           tempResult.push(entry);
-          alreadyAdded.add(item.id);
+          alreadyAdded.add(item.id!);
         }
       }
     };
     addMatchingEntries(dataWithConditionForType.owned, dataWithConditionKeyAlreadyAddedOwned);
     addMatchingEntries(dataWithConditionForType.notOwned, dataWithConditionKeyAlreadyAddedNotOwned);
 
-    var numberNeeded: any = 0;
-    for (var slotIndex: any = typeCombination.length; slotIndex--;) {
+    var numberNeeded = 0;
+    for (var slotIndex = typeCombination.length; slotIndex--;) {
       if (typeCombination[slotIndex] == type && !fixedItems[slotIndex]) {
         numberNeeded++;
       }
     }
-    var includeSingleWielding: any = !typeCombination[0] || !typeCombination[1];
-    var includeDualWielding: any =
+    var includeSingleWielding = !typeCombination[0] || !typeCombination[1];
+    var includeDualWielding = !!(
       typeCombination[0] &&
       typeCombination[1] &&
       weaponList.includes(typeCombination[0]) &&
-      weaponList.includes(typeCombination[1]);
-    var skillsIds: any = getSkillIds(this._unitBuild.formula) || [];
-    var itemPool: any = new ItemPool(
+      weaponList.includes(typeCombination[1])
+    );
+    var skillsIds = getSkillIds(this._unitBuild.formula!) || [];
+    var itemPool = new ItemPool(
       numberNeeded,
       this._unitBuild.involvedStats,
       this.enemyStats,
@@ -458,8 +472,8 @@ export class BuildOptimizer {
       includeDualWielding,
       this._unitBuild.formula,
     );
-    for (var i: any = tempResult.length; i--;) {
-      var entry: any = tempResult[i];
+    for (var i = tempResult.length; i--;) {
+      var entry = tempResult[i];
       if (
         weaponList.includes(type) &&
         (typeCombination[1] || this._unitBuild.fixedItems[0] || this._unitBuild.fixedItems[1]) &&
@@ -478,16 +492,16 @@ export class BuildOptimizer {
     }
 
     itemPool.prepare();
-    /*var resultTree: any =  ItemTreeComparator.sort(tempResult, numberNeeded, this._unitBuild, this.enemyStats, this.desirableElements, this.desirableItemIds, typeCombination, includeSingleWielding, includeDualWielding);
+    /*var resultTree =  ItemTreeComparator.sort(tempResult, numberNeeded, this._unitBuild, this.enemyStats, this.desirableElements, this.desirableItemIds, typeCombination, includeSingleWielding, includeDualWielding);
         return resultTree;*/
     return itemPool;
   }
 
   // The skills of the unit having at least one equiped condition accepted by `accepts`
-  getSkillsWithEquipedCondition(accepts: (condition: any) => boolean) {
-    var skills: any = [];
-    for (var skillIndex: any = this._unitBuild.unit.skills.length; skillIndex--;) {
-      var skill: any = this._unitBuild.unit.skills[skillIndex];
+  getSkillsWithEquipedCondition(accepts: (condition: string | string[]) => boolean) {
+    var skills = [];
+    for (var skillIndex = this._unitBuild.unit!.skills.length; skillIndex--;) {
+      var skill = this._unitBuild.unit!.skills[skillIndex];
       if (skill.equipedConditions) {
         for (var conditionIndex in skill.equipedConditions) {
           if (accepts(skill.equipedConditions[conditionIndex])) {
@@ -501,12 +515,12 @@ export class BuildOptimizer {
   }
 
   getElementBasedSkills() {
-    return this.getSkillsWithEquipedCondition((condition) => elementList.includes(condition));
+    return this.getSkillsWithEquipedCondition((condition) => elementList.includes(condition as string));
   }
 
   getItemBasedSkills() {
     return this.getSkillsWithEquipedCondition(
-      (condition) => !elementList.includes(condition) && !typeList.includes(condition),
+      (condition) => !elementList.includes(condition as string) && !typeList.includes(condition as string),
     );
   }
 
@@ -523,7 +537,7 @@ export class BuildOptimizer {
       return false;
     }
     if (item.equipedConditions) {
-      for (var conditionIndex: any = item.equipedConditions.length; conditionIndex--;) {
+      for (var conditionIndex = item.equipedConditions.length; conditionIndex--;) {
         if (elementList.includes(item.equipedConditions[conditionIndex] as string)) {
           return false;
         } else {
@@ -540,11 +554,11 @@ export class BuildOptimizer {
     index: number,
     build: Slot[],
     typeCombination: (string | null)[],
-    dataWithConditionItems: Record<string, any>,
+    dataWithConditionItems: Record<string, ItemPool>,
     fixedItems: Slot[],
     elementBasedSkills: Slot[],
     itemBasedSkills: Slot[],
-    alreadyTriedGroupIds: any[] = [],
+    alreadyTriedGroupIds: number[] = [],
   ) {
     // no build of this branch can beat the best one (strictly: an equal value could still win with more free slots or HP)
     if (index >= this.firstCutSlot && index < VISION_CARD_SLOT) {
@@ -573,7 +587,7 @@ export class BuildOptimizer {
       savedItemPools.push(dataWithConditionItems[typeCombination[4]!]);
       savedItemPools.push(dataWithConditionItems[typeCombination[MATERIA_SLOTS[0]]!]);
       // weapon set, try elemental based skills
-      for (var skillIndex: any = elementBasedSkills.length; skillIndex--;) {
+      for (var skillIndex = elementBasedSkills.length; skillIndex--;) {
         if (build.includes(elementBasedSkills[skillIndex])) {
           if (!areConditionOK(elementBasedSkills[skillIndex]!, build)) {
             build.splice(build.indexOf(elementBasedSkills[skillIndex]), 1);
@@ -586,18 +600,18 @@ export class BuildOptimizer {
       }
       // Try to see if elemental items are activated
       let activatedItemsByType: Record<string, ItemEntry[]> = {};
-      let activatedItemIds: any[] = [];
+      let activatedItemIds: string[] = [];
       [build[0], build[1]].forEach((buildItem) => {
         if (buildItem && buildItem.element) {
           buildItem.element.forEach((element: string) => {
             if (this.itemConditionalElements[element]) {
               this.itemConditionalElements[element].forEach((entry: ItemEntry) => {
-                if (!activatedItemIds.includes(entry.item.id)) {
+                if (!activatedItemIds.includes(entry.item.id!)) {
                   if (!activatedItemsByType[entry.item.type!]) {
                     activatedItemsByType[entry.item.type!] = [];
                   }
                   activatedItemsByType[entry.item.type!].push(entry);
-                  activatedItemIds.push(entry.item.id);
+                  activatedItemIds.push(entry.item.id!);
                 }
               });
             }
@@ -641,15 +655,15 @@ export class BuildOptimizer {
     } else {
       if (typeCombination[index]) {
         let itemPool = dataWithConditionItems[typeCombination[index]];
-        var foundAnItem: any = false;
-        for (var i: any = itemPool.keptItems.length; i--;) {
+        var foundAnItem = false;
+        for (var i = itemPool.keptItems.length; i--;) {
           if (itemPool.keptItems[i].active && !alreadyTriedGroupIds.includes(itemPool.keptItems[i].id)) {
             foundAnItem = true;
             if (!this.isMyNode(index)) {
               alreadyTriedGroupIds.push(itemPool.keptItems[i].id); // as if tried: the deeper slots skip it the same
               continue;
             }
-            var item: any = itemPool.take(i);
+            var item = itemPool.take(i);
             this.tryItem(
               index,
               build,
@@ -706,7 +720,7 @@ export class BuildOptimizer {
     index: number,
     build: Slot[],
     typeCombination: (string | null)[],
-    dataWithConditionItems: Record<string, any>,
+    dataWithConditionItems: Record<string, ItemPool>,
     item: Slot,
     fixedItems: Slot[],
     elementBasedSkills: Slot[],
@@ -721,13 +735,13 @@ export class BuildOptimizer {
     }
     build[index] = item;
     if (index == VISION_CARD_SLOT) {
-      for (var fixedItemIndex: any = 0; fixedItemIndex <= VISION_CARD_SLOT; fixedItemIndex++) {
+      for (var fixedItemIndex = 0; fixedItemIndex <= VISION_CARD_SLOT; fixedItemIndex++) {
         if (this.needsBestVersion(fixedItems[fixedItemIndex])) {
           build[fixedItemIndex] = findBestItemVersion(
             build,
-            fixedItems[fixedItemIndex],
+            fixedItems[fixedItemIndex]!,
             this.allItemVersions,
-            this._unitBuild.unit,
+            this._unitBuild.unit!,
             this.itemEnchantments,
           );
         }
@@ -755,7 +769,7 @@ export class BuildOptimizer {
    * computed in the Web Worker). */
   exAbilitiesToTry(fixedItems: Slot[]): Slot[] {
     if (fixedItems[EX_ABILITY_SLOT]) return [fixedItems[EX_ABILITY_SLOT]];
-    if (!this._unitBuild.unit.nvPlus) return [null];
+    if (!this._unitBuild.unit!.nvPlus) return [null];
     const kept = (this.dataByType.exAbility ?? [])
       .map((entry: ItemEntry) => entry.item)
       .filter((item: BuildItem) => !item.placeHolder);
@@ -765,7 +779,7 @@ export class BuildOptimizer {
   tryItemBasedSkillsAndEspers(build: Slot[], fixedItems: Slot[], itemBasedSkills: Slot[]) {
     // all set, try item based skills
     if (itemBasedSkills.length > 0) {
-      for (var skillIndex: any = itemBasedSkills.length; skillIndex--;) {
+      for (var skillIndex = itemBasedSkills.length; skillIndex--;) {
         if (build.includes(itemBasedSkills[skillIndex])) {
           if (!areConditionOK(itemBasedSkills[skillIndex]!, build)) {
             build.splice(build.indexOf(itemBasedSkills[skillIndex]), 1);
@@ -779,7 +793,7 @@ export class BuildOptimizer {
       this.tryEsper(build, fixedItems[ESPER_SLOT], fixedItems);
     } else {
       if (this.selectedEspers.length > 0) {
-        for (var esperIndex: any = 0, len = this.selectedEspers.length; esperIndex < len; esperIndex++) {
+        for (var esperIndex = 0, len = this.selectedEspers.length; esperIndex < len; esperIndex++) {
           this.tryEsper(build, this.selectedEspers[esperIndex], fixedItems);
         }
       } else {
@@ -791,36 +805,37 @@ export class BuildOptimizer {
   tryEsper(build: Slot[], esper: Slot, fixedItems: Slot[]) {
     build[ESPER_SLOT] = esper;
 
-    var value: any = calculateBuildValueWithFormula(
+    var value = calculateBuildValueWithFormula(
       build,
       this._unitBuild,
       this.enemyStats,
-      this._unitBuild.formula,
+      this._unitBuild.formula!,
       this.goalVariation,
     );
+    const kept = this._unitBuild.buildValue as GoalValues;
     if (
-      (value != -1 && this._unitBuild.buildValue[this.goalVariation] == -1) ||
-      value[this.goalVariation] > this._unitBuild.buildValue[this.goalVariation]
+      (value != -1 && kept[this.goalVariation] == -1) ||
+      value[this.goalVariation] > kept[this.goalVariation]
     ) {
       const trial = build.slice(); // the slots freed stay out of the build the search goes on with
-      var slotsRemoved: any = this.tryLessSlots(trial, value, this._unitBuild.fixedItems, fixedItems);
+      var slotsRemoved = this.tryLessSlots(trial, value, this._unitBuild.fixedItems, fixedItems);
 
       this.keepBuild(trial, value);
       this._unitBuild.freeSlots = slotsRemoved;
       this.betterBuildFoundCallback(this._unitBuild.build, this._unitBuild.buildValue, slotsRemoved);
     } else if (
-      (value != -1 && this._unitBuild.buildValue[this.goalVariation] == -1) ||
-      value[this.goalVariation] == this._unitBuild.buildValue[this.goalVariation]
+      (value != -1 && kept[this.goalVariation] == -1) ||
+      value[this.goalVariation] == kept[this.goalVariation]
     ) {
       const trial = build.slice();
-      var slotsRemoved: any = this.tryLessSlots(trial, value, this._unitBuild.fixedItems, fixedItems);
+      var slotsRemoved = this.tryLessSlots(trial, value, this._unitBuild.fixedItems, fixedItems);
 
       if (slotsRemoved > this._unitBuild.freeSlots) {
         this.keepBuild(trial, value);
         this.betterBuildFoundCallback(this._unitBuild.build, this._unitBuild.buildValue, slotsRemoved);
       } else {
-        var hpOld: any = calculateStatValue(this._unitBuild.build, 'hp', this._unitBuild);
-        var hpNew: any = calculateStatValue(trial, 'hp', this._unitBuild);
+        var hpOld = calculateStatValue(this._unitBuild.build, 'hp', this._unitBuild);
+        var hpNew = calculateStatValue(trial, 'hp', this._unitBuild);
         if (hpNew.total > hpOld.total) {
           this.keepBuild(trial, value);
           this.betterBuildFoundCallback(this._unitBuild.build, this._unitBuild.buildValue, slotsRemoved);
@@ -835,19 +850,19 @@ export class BuildOptimizer {
   }
 
   // Keeps the build as the best one found, with the weapons swapped when the calculation asks for it
-  keepBuild(build: Slot[], value: any) {
+  keepBuild(build: Slot[], value: CalculatedValue) {
     this._unitBuild.build = build.slice();
     if (value.switchWeapons) {
-      var tmp: any = this._unitBuild.build[0];
+      var tmp = this._unitBuild.build[0];
       this._unitBuild.build[0] = this._unitBuild.build[1];
       this._unitBuild.build[1] = tmp;
     }
     this._unitBuild.buildValue = value;
   }
 
-  tryLessSlots(build: Slot[], value: any, alreadyfixedItems: Slot[], forcedItems: Slot[]) {
-    var slotToRemove: any = MATERIA_SLOTS[MATERIA_SLOTS.length - 1];
-    var slotsRemoved: any = this.freeExAbilitySlot(build, value, alreadyfixedItems, forcedItems) ? 1 : 0;
+  tryLessSlots(build: Slot[], value: CalculatedValue, alreadyfixedItems: Slot[], forcedItems: Slot[]) {
+    var slotToRemove = MATERIA_SLOTS[MATERIA_SLOTS.length - 1];
+    var slotsRemoved = this.freeExAbilitySlot(build, value, alreadyfixedItems, forcedItems) ? 1 : 0;
     slotToRemoveLoop: while (slotToRemove >= MATERIA_SLOTS[0]) {
       if (!build[slotToRemove]) {
         slotToRemove--;
@@ -858,18 +873,18 @@ export class BuildOptimizer {
         slotToRemove--;
         continue;
       }
-      if (this.desirableItemIds.includes(build[slotToRemove]!.id)) {
+      if (this.desirableItemIds.includes(build[slotToRemove]!.id!)) {
         slotToRemove--;
         continue slotToRemoveLoop;
       }
-      var removedItem: any = build[slotToRemove];
+      var removedItem = build[slotToRemove];
       build[slotToRemove] = null;
 
-      var testValue: any = calculateBuildValueWithFormula(
+      var testValue = calculateBuildValueWithFormula(
         build,
         this._unitBuild,
         this.enemyStats,
-        this._unitBuild.formula,
+        this._unitBuild.formula!,
         this.goalVariation,
       );
       if (testValue[this.goalVariation] >= value[this.goalVariation]) {
@@ -884,23 +899,23 @@ export class BuildOptimizer {
   }
 
   /** Whether the EX ability slot is free, or its EX ability can go without lowering the value (it is then removed). */
-  freeExAbilitySlot(build: Slot[], value: any, alreadyfixedItems: Slot[], forcedItems: Slot[]): boolean {
-    if (!this._unitBuild.unit.nvPlus) return false;
+  freeExAbilitySlot(build: Slot[], value: CalculatedValue, alreadyfixedItems: Slot[], forcedItems: Slot[]): boolean {
+    if (!this._unitBuild.unit!.nvPlus) return false;
     const exAbility = build[EX_ABILITY_SLOT];
     if (!exAbility) return true;
     if (
       alreadyfixedItems[EX_ABILITY_SLOT] ||
       forcedItems[EX_ABILITY_SLOT] ||
-      this.desirableItemIds.includes(exAbility.id)
+      this.desirableItemIds.includes(exAbility.id!)
     ) {
       return false;
     }
     build[EX_ABILITY_SLOT] = null;
-    const testValue: any = calculateBuildValueWithFormula(
+    const testValue = calculateBuildValueWithFormula(
       build,
       this._unitBuild,
       this.enemyStats,
-      this._unitBuild.formula,
+      this._unitBuild.formula!,
       this.goalVariation,
     );
     if (testValue[this.goalVariation] >= value[this.goalVariation]) return true;

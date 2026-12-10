@@ -2,10 +2,11 @@ import { itemEnhancementLabels } from '../../../core/constants/item-enhancement-
 import { skillIdByItemEnhancement } from '../../../core/constants/item-enhancement-skills';
 import { typeList } from '../../../core/constants/item-types';
 import { applyEnhancements } from '../../../core/builder/item-combination';
+import type { ItemEnchantments } from '../../../core/builder/build-types';
 import { computeFarmableStmr, getItemEntry } from '../../../core/builder/item-entry';
-import { Item } from '../../game/helpers/item';
+import { Item, statsOf } from '../../game/helpers/item';
 import { cardInstance, VisionCard } from '../../game/helpers/vision-cards';
-import { ItemInventory } from '../../shared/services/inventory';
+import type { ItemInventory, OwnedUnits } from '../../shared/services/inventory';
 import { STRINGS } from '../../strings/en';
 
 /** A line of the inventory: an item (or an enhanced copy of it, or one vision card) and how many of them the user owns. */
@@ -24,7 +25,7 @@ export interface ItemEntry {
   [field: string]: unknown;
 }
 
-export type Enchantments = Readonly<Record<string, { id: number; effects: string; enchant: Record<string, unknown> }>>;
+export type Enchantments = Readonly<ItemEnchantments>;
 
 const entry = (item: Item, number: number, key: string, enhanced = false, pos = 0): ItemEntry => {
   const result = getItemEntry(item, number, enhanced, pos) as unknown as ItemEntry;
@@ -35,10 +36,10 @@ const entry = (item: Item, number: number, key: string, enhanced = false, pos = 
 /** The STMRs that can still be made, one line for each item (the core entries come without a `key`). */
 export function farmableStmrLines(
   data: readonly Item[],
-  units: Readonly<Record<string, unknown>>,
+  units: OwnedUnits,
   inventory: ItemInventory,
 ): ItemEntry[] {
-  const farmable = computeFarmableStmr(data, units, inventory) as Record<string, ItemEntry>;
+  const farmable = computeFarmableStmr(data, units, inventory) as unknown as Record<string, ItemEntry>;
   return Object.entries(farmable).map(([id, line]) => ({ ...line, key: `${id}#stmr` }));
 }
 
@@ -146,7 +147,7 @@ const statOf = (item: Item, stat: string): number =>
     ? typeList.length - typeList.indexOf(item.type)
     : stat === 'id'
       ? parseInt(item.id)
-      : (item[stat] ?? 0);
+      : (statsOf(item)[stat] ?? 0);
 
 /** Is the item limited to this sex or role (it can only be equipped by units that have it)? */
 export function isLimitedTo(item: Item, value: string): boolean {
@@ -345,7 +346,7 @@ export const isItemFile = (data: unknown): data is ImportedItem[] =>
           i.enhancements.every((e: unknown) => typeof e === 'string' && e.length >= 3 && e.length <= 12))),
   );
 
-const IDS_TO_IGNORE: Record<string, string[]> = { GL: ['409026200', '306002600'], JP: [] };
+const IDS_TO_IGNORE = ['409026200', '306002600'];
 
 /** The inventory of the file the game exports, as the inventory of the site (`messages`: what could not be imported). */
 export function importInventory(
@@ -354,7 +355,6 @@ export function importInventory(
   cards: readonly VisionCard[],
   enchantments: Enchantments,
   enhancementBySkillId: Readonly<Record<string, string>>,
-  server: string,
 ): { inventory: ItemInventory; messages: string[] } {
   const inventory: ItemInventory = { enchantments: {}, visionCardsLevels: {} };
   const messages: string[] = [];
@@ -362,7 +362,7 @@ export function importInventory(
   const cardsById = new Map(cards.map((card) => [card.id, card]));
   const counts = inventory as unknown as Record<string, number>;
   for (const imported of file) {
-    if (IDS_TO_IGNORE[server]?.includes(imported.id)) continue;
+    if (IDS_TO_IGNORE.includes(imported.id)) continue;
     if (dataIds.has(imported.id)) {
       counts[imported.id] = (counts[imported.id] ?? 0) + imported.count;
       if (imported.enhancements) {

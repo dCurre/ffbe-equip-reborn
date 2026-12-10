@@ -7,13 +7,14 @@ import { UnitStrangeStats } from '../unit-strange-stats/unit-strange-stats';
 import { ifUsedAfter, unlockLines } from '../unit-skill-model';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
-import type { Skill, SkillEntry, SkillId } from '../unit-skill-data';
+import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
+import type { Skill, SkillEntry, SkillId } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
 
 /** A skill of a unit: its name and costs, what unlocks it, and its effects (which can show other skills). */
 @Component({
   selector: 'app-unit-skill',
-  imports: [UnitEquipedCondition, UnitSkillTags, UnitStrangeStats, forwardRef(() => UnitEffect), Button, Icon],
+  imports: [UnitEquipedCondition, UnitSkillTags, UnitStrangeStats, forwardRef(() => UnitEffect), Button, Icon, RarityStars],
   templateUrl: './unit-skill.html',
   styleUrl: './unit-skill.css',
 })

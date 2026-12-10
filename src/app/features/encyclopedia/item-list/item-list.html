@@ -19,7 +19,7 @@
         <span class="tags">
           <app-icon [name]="'equipment-' + row.item.type" size="20" />
           @if (row.item.rarity) {
-            <span>{{ row.item.rarity }}★</span>
+            <span><app-rarity-stars [rarity]="'' + row.item.rarity" [item]="true" /></span>
           }
           @if (row.item.exAbility) {
             <span class="exAbility" [title]="t.exAbilityTitle">{{ t.exAbility }}</span>

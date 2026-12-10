@@ -47,6 +47,15 @@
 
   @if (result(); as result) {
     <app-build-result-stats [result]="result" [goal]="s.goalVariation()" />
+    <!-- only after a run, finished or stopped: not while it runs, nor for a build from a link or made by hand -->
+    @if (!runner().running() && runner().builds()) {
+      <p class="support-note">
+        {{ t.wasItUseful }}
+        <a app-button class="support small" [href]="koFiUrl" target="_blank" rel="noreferrer">
+          <app-icon name="kofi" height="14" title="" /> {{ t.supportTheSite }}
+        </a>
+      </p>
+    }
   }
 
   <div class="view-switch">
@@ -125,23 +134,27 @@
             }
           </div>
           @if (concise()) {
-            <div class="item-cards" (click)="items().openSlot(line.slot.index)">
+            <div class="item-cards" role="button" tabindex="0" (click)="items().openSlot(line.slot.index)" (keydown.enter)="slotKey($event, line.slot.index)" (keydown.space)="slotKey($event, line.slot.index)">
               <app-item-summary [item]="line.item" [enchantments]="game().enchantments" />
             </div>
           } @else {
-            <div class="items detailed" (click)="items().openSlot(line.slot.index)">
+            <div class="items detailed" role="button" tabindex="0" (click)="items().openSlot(line.slot.index)" (keydown.enter)="slotKey($event, line.slot.index)" (keydown.space)="slotKey($event, line.slot.index)">
               <app-item-line [item]="line.item" [enchantments]="game().enchantments" [units]="s.units()" />
             </div>
           }
           @if (line.hint) {
-            <span class="hint" [title]="line.hint">&#9678;</span>
+            <app-icon class="hint" name="farm-hint" [title]="line.hint" />
           }
         </div>
       } @else {
         <div
           class="slot-line empty"
           [class.own-row]="line.slot.index === exAbilitySlot"
+          role="button"
+          tabindex="0"
           (click)="items().openSlot(line.slot.index)"
+          (keydown.enter)="slotKey($event, line.slot.index)"
+          (keydown.space)="slotKey($event, line.slot.index)"
         >
           <app-icon
             [name]="line.slot.icon"

@@ -4,14 +4,15 @@ import { is7StarOrNV, maxLevelByRarity, type Rarity } from '../../../../core/con
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import { UnitForm } from '../../../../core/builder/unit-form';
+import { jsonCopy } from '../../../../core/json-copy';
 import type { StaticData } from '../../../shared/services/static-data';
 import type { Toast } from '../../../shared/services/toast';
 import { updateGoal } from './build-inputs';
+import { adaptEsperMastery } from './item-actions';
 import type { BuilderState, BuilderUnit } from './builder-state';
 import { choiceFromFormula } from './goal';
+import type { SkillUnit } from '../../unit-search/unit-search-model';
 import { STRINGS } from '../../../strings/en';
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build data of the core is open */
 
 export const MAX_POTS = 1.5;
 
@@ -53,6 +54,7 @@ export class UnitLoader {
     else if (skillsId !== id) data = { ...data, max_rarity: id.slice(-1) as Rarity };
     // a unit the list hides (from a challenge or a link): the list shows it again, not "Custom"
     if (this.s.onlyNvUnits() && data.max_rarity !== 'NV') this.s.onlyNvUnits.set(false);
+    if (this.s.onlyNvPlusUnits() && !data.nvPlus) this.s.onlyNvPlusUnits.set(false);
     try {
       await this.loadSkills(skillsId);
     } catch {
@@ -68,7 +70,7 @@ export class UnitLoader {
     build.monsterAttackFormula = this.s.monsterAttackFormula();
     let unitData = data;
     if (unitData.enhancements) {
-      unitData = JSON.parse(JSON.stringify(unitData));
+      unitData = jsonCopy(unitData);
       this.initEnhancementLevels(
         unitData,
         this.pendingEnhancementLevels ?? (same ? previous.unit?.enhancementLevels : undefined),
@@ -87,7 +89,7 @@ export class UnitLoader {
         ? units[unitData.braveShifted]
         : null;
     // a copy: the enhancements add their skills to it, and the unit of the list must not grow at each choice
-    if (shifted?.enhancements) shifted = JSON.parse(JSON.stringify(shifted)) as BuilderUnit;
+    if (shifted?.enhancements) shifted = jsonCopy(shifted);
     if (shifted) {
       const shift = new UnitForm();
       shift.setUnit(shifted);
@@ -121,7 +123,7 @@ export class UnitLoader {
     this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     this.resetStats(build, !!same);
-    const goal = choiceFromFormula(null, null, this.s.unitWithSkills(), {
+    const goal = choiceFromFormula(null, null, this.s.unitWithSkills()!, {
       atk: unitData.stats.pots.atk,
       mag: unitData.stats.pots.mag,
     });
@@ -145,6 +147,7 @@ export class UnitLoader {
     const build = this.s.build();
     if (!build.hasBraveShift()) return;
     build.braveShift();
+    adaptEsperMastery(build);
     // the old page selected the other form in the unit list too (`loadBuild`)
     const unit = build.unit!;
     this.s.unitId.set(`${unit.id}${unit.sixStarForm ? '-6' : ''}${unit.sevenStarForm ? '-7' : ''}`);
@@ -169,7 +172,7 @@ export class UnitLoader {
 
   private async loadSkills(id: string): Promise<void> {
     if (this.s.unitsWithSkills.has(id)) return;
-    const result = await this.staticData.get<any>(`unit/${id}`);
+    const result = await this.staticData.get<SkillUnit>(`unit/${id}`);
     this.s.unitsWithSkills.set(id, result);
     const unit = this.s.units()[id];
     const other = unit?.braveShift ?? unit?.braveShifted;

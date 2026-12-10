@@ -12,7 +12,7 @@ const open = (url: string, get: (name: string) => Promise<unknown> = async () =>
       provideRouter([{ path: 'events', component: Events }]),
       { provide: StaticData, useValue: { get } },
       { provide: UserData, useValue: { loggedIn: () => false } },
-      { provide: ServerContext, useValue: { server: () => 'GL', linkParams: () => ({}) } },
+      { provide: ServerContext, useValue: { linkParams: () => ({}) } },
     ],
   });
   return RouterTestingHarness.create(url);

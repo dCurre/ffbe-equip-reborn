@@ -3,6 +3,7 @@ import { baseStats } from '../../../../core/constants/base-lists';
 import type { UnitData } from '../../../game/models/unit.model';
 import { Combobox } from '../../../shared/components/combobox/combobox';
 import { Icon } from '../../../shared/components/icon/icon';
+import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { Panel } from '../../../shared/components/panel/panel';
 import { debouncer } from '../../../shared/helpers/search-input';
 import { pictureId } from '../../../shared/helpers/unit-picture';
@@ -20,7 +21,7 @@ const CRYSTALS: Record<string, string> = {
 /** Picks the unit the items are evaluated for and the base stats the % modifiers apply to. */
 @Component({
   selector: 'app-target-unit-panel',
-  imports: [Panel, Combobox, Icon],
+  imports: [Panel, Combobox, Icon, RarityStars],
   templateUrl: './target-unit-panel.html',
   styleUrls: ['../../../shared/styles/search-page.css', './target-unit-panel.css'],
 })

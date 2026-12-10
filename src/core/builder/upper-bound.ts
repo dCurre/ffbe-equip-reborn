@@ -1,4 +1,5 @@
 import type { BuildItem, Formula, Slot } from './build-types.js';
+import type { ItemPool } from './item-pool.js';
 
 // The upper bound of the value of a branch of the search: its free slots hold an "optimistic" item that has, field by
 // field, the best value of every item that can go there. The value only grows with the fields of an item (stats,
@@ -59,6 +60,7 @@ const notMerged = new Set([
   'type',
   'placeHolder',
   'equipedConditions',
+  'equipedAll',
   'access',
   'notStackableSkills',
   'conditional',
@@ -67,7 +69,7 @@ const notMerged = new Set([
   'exclusiveRoles',
 ]);
 
-function mergeValue(a: any, b: any): any {
+function mergeValue(a: unknown, b: unknown): unknown {
   if (a === undefined) return structuredClone(b);
   if (b === undefined) return a;
   if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
@@ -92,9 +94,9 @@ function mergeValue(a: any, b: any): any {
   return a;
 }
 
-function mergeFields(a: any, b: any): any {
-  const merged = { ...a };
-  for (const key of Object.keys(b)) if (!notMerged.has(key)) merged[key] = mergeValue(merged[key], b[key]);
+function mergeFields(a: object, b: object): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...a };
+  for (const [key, value] of Object.entries(b)) if (!notMerged.has(key)) merged[key] = mergeValue(merged[key], value);
   return merged;
 }
 
@@ -103,7 +105,7 @@ function mergeFields(a: any, b: any): any {
  * them once even in two slots, and a not stackable stat zeroes the static stat of its item (`statPart`).
  */
 function withNotStackableAsStatic(item: BuildItem): BuildItem {
-  const skills: any[] = item.notStackableSkills ? Object.values(item.notStackableSkills) : [];
+  const skills = item.notStackableSkills ? Object.values(item.notStackableSkills) : [];
   if (!skills.length) return item;
   const staticStats: Record<string, number> = { ...(item.staticStats || {}) };
   for (const skill of skills) for (const [stat, value] of Object.entries<number>(skill.staticStats || {})) if (value) staticStats[stat] = 0;
@@ -119,7 +121,7 @@ let optimisticItems = 0;
 
 /** An item with, field by field, the best value of the given items (placeholders left out). */
 export function optimisticItem(items: Slot[], type: string): BuildItem {
-  let merged: any = {};
+  let merged: object = {};
   for (const item of items) if (item && !item.placeHolder) merged = mergeFields(merged, withNotStackableAsStatic(item));
   return Object.assign(merged, { id: 'optimistic-' + optimisticItems++, name: 'Optimistic ' + type, type });
 }
@@ -127,10 +129,10 @@ export function optimisticItem(items: Slot[], type: string): BuildItem {
 const itemsByPool = new WeakMap<object, { items: Slot[]; optimistic: BuildItem }>();
 
 /** Every item of an item pool (`ItemPool`, all its groups) and their optimistic item, made once per pool. */
-export function poolItems(pool: any, type: string): { items: Slot[]; optimistic: BuildItem } {
+export function poolItems(pool: ItemPool, type: string): { items: Slot[]; optimistic: BuildItem } {
   let found = itemsByPool.get(pool);
   if (!found) {
-    const items = pool.getEntries().map((entry: any) => entry.item);
+    const items = pool.getEntries().map((entry) => entry.item);
     found = { items, optimistic: optimisticItem(items, type) };
     itemsByPool.set(pool, found);
   }

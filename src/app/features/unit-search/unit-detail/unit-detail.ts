@@ -31,7 +31,7 @@ import { UnitLimitBurst } from '../unit-limit-burst/unit-limit-burst';
 import { showPlaceholder } from '../unit-picture-fallback';
 import { matchesEffect, Result, skillsToDisplay, SkillUnit, UnitSearchState } from '../unit-search-model';
 import { UnitSkill } from '../unit-skill/unit-skill';
-import type { OwnSkill, SkillEntry } from '../unit-skill-data';
+import type { OwnSkill, SkillEntry } from '../../../../core/skill-data';
 import { ItemsById } from '../unit-skill-model';
 
 export type DetailTab = 'skills' | 'traits';
