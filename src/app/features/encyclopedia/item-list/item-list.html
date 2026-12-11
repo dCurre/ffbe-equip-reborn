@@ -24,6 +24,9 @@
           @if (row.item.exAbility) {
             <span class="exAbility" [title]="t.exAbilityTitle">{{ t.exAbility }}</span>
           }
+          @if (row.item['server'] === 'Offline') {
+            <app-offline-badge />
+          }
           @if (row.bonusFor) {
             <span class="exclusiveBonus" [title]="row.bonusFor">{{ t.exclusiveBonus }}</span>
           }

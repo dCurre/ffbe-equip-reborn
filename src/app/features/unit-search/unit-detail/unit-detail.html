@@ -3,7 +3,7 @@
     <header class="head">
       <div class="about">
         <div class="title">
-          <span class="unitName"><app-wiki-link [name]="unit().name" [page]="unit().wikiEntry" /></span>
+          <span class="unitName"><app-wiki-link [name]="unit().name" [page]="unit().wikiEntry" [server]="unit().server" /></span>
           <app-rarity-stars [rarity]="rarity()" />
           @if (forms().length > 1) {
             <select [attr.aria-label]="t.form" [title]="t.form" (change)="form.set($any($event.target).value)">

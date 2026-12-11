@@ -5,10 +5,13 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { parseSchedule } from './parsers.mjs';
-import { eventSlug as norm, FARPLANE_TRIALS, json, ndjson, published, slug, wikiPage } from './sources.mjs';
+import { eventSlug as norm, FARPLANE_TRIALS, json, ndjson, published, slug, tsv, wikiPage } from './sources.mjs';
 
 const AE = json('aenigmatic/dungeons.json');
+// the game closed after its last release (Japan, 2025-10-01): a later event is one Elvlin made for Exvius Offline
 const archive = Object.values(json('elvlin/event_archive.json').events);
+const isOffline = (a) => a.release > '2025-12-31';
+assert(archive.some((a) => a.name === 'Twinkling Treant' && isOffline(a)), 'Twinkling Treant is an Exvius Offline event');
 
 // --- dungeons, areas and missions: aEnigmatic, the newest client texts, the older Global texts ---
 const dungeons = new Map();
@@ -185,8 +188,11 @@ for (const a of archive)
   if (!used.has(+a.area) && !seen.has(norm(a.name)))
     events.push({
       type: 'Event',
-      kind: a.kind ?? null,
+      // "ranking event" as the schedule writes its kinds: "Ranking event"; "raid" as the other raids: "Raid Event"
+      kind: a.kind === 'raid' ? 'Raid Event' : a.kind ? a.kind[0].toUpperCase() + a.kind.slice(1) : null,
       name: a.name,
+      offline: isOffline(a),
+      date: a.release ?? null,
       page: wikiPage(a.source_page) || null,
       series: a.collaboration ?? null,
       eventIds: [+a.area],
@@ -278,9 +284,12 @@ for (const e of events) {
   if (e.kind || e.type) out.kind = e.kind || e.type;
   if (e.series) out.series = e.series;
   if (e.eventIds.length) out.eventIds = e.eventIds;
+  // a dungeon of the archive whose missions no text names is left out
+  e.dungeons = e.dungeons.filter((d) => d.missions.length);
   if (e.dungeons.length) out.dungeons = e.dungeons.map(({ id, name, missions: m }) => ({ id, name, missions: m }));
   if (e.match) out.match = e.match;
   if (e.ambiguous) out.ambiguous = true;
+  if (e.offline) out.offline = true;
   const key = `${out.name}|${out.date}|${out.page ?? ''}`;
   if (written.has(key)) continue;
   written.add(key);
@@ -398,29 +407,63 @@ const clientMissions = json('aenigmatic/missions.json');
 const worlds = json('aenigmatic/worlds.json');
 /** The region of an area: a land in seasons 1 to 3, a chapter ("Chapter 4") in season 4. */
 const regionOf = (dungeon) => worlds[dungeon.world_id].regions[dungeon.region_id].names[0];
+// a mission the Global datamine does not have is a battle when the Japan tables give it one (phase type 2)
+const tableBattles = new Set(
+  tsv('elvlin/F_MISSION_PHASE_MST.tsv')
+    .filter((c) => c[2] === '2')
+    .map((c) => +c[0]),
+);
+const waves = (id) => clientMissions[id]?.wave_count ?? (tableBattles.has(id) ? 1 : 0);
 // battles only, without the episodes of the characters (left out as for the events)
-const storyStage = (m) => clientMissions[m.id]?.wave_count > 0 && !/'s Episode \d+\/\d+$/.test(m.name);
+const storyStage = (m) => waves(m.id) > 0 && !/'s Episode \d+\/\d+$/.test(m.name);
+/** One area of the story with its battle stages. */
+const storyArea = (area, ids, season, world, region) => ({
+  name: areas.get(area),
+  page: '',
+  series: `Season ${season}`,
+  area,
+  world,
+  region,
+  dungeons: dungeonsOf(ids)
+    .map((d) => ({ ...d, missions: d.missions.filter(storyStage) }))
+    .filter((d) => d.missions.length),
+});
 const storyAreas = Map.groupBy(
   Object.keys(AE)
     .map(Number)
     .filter((id) => SEASONS[AE[id].world_id]),
   (id) => +AE[id].subregion_id,
 );
-const story = [...storyAreas]
+const globalStory = [...storyAreas]
   .sort(([a], [b]) => a - b)
-  .map(([area, ids]) => ({
-    name: areas.get(area),
-    page: '',
-    series: `Season ${SEASONS[AE[ids[0]].world_id]}`,
-    area,
-    // "Levonia 1" and "Levonia 2" of the game are the two parts of one world
-    world: worlds[AE[ids[0]].world_id].names[0].replace(/ (\d)$/, ' [Part $1]'),
-    region: regionOf(AE[ids[0]]),
-    dungeons: dungeonsOf(ids)
-      .map((d) => ({ ...d, missions: d.missions.filter(storyStage) }))
-      .filter((d) => d.missions.length),
-  }))
-  .filter((a) => a.dungeons.length);
+  .map(([area, ids]) =>
+    storyArea(
+      area,
+      ids,
+      SEASONS[AE[ids[0]].world_id],
+      // "Levonia 1" and "Levonia 2" of the game are the two parts of one world
+      worlds[AE[ids[0]].world_id].names[0].replace(/ (\d)$/, ' [Part $1]'),
+      regionOf(AE[ids[0]]),
+    ),
+  );
+// Season 5 (Japan only, not in the Global datamine): world 7 "Lapis - Season 5" of the client tables of Elvlin.
+// No source names its regions (79-85): chapters in their order, as in season 4; area x99 is the extra stage.
+const season5 = ndjson('pack/F_DUNGEON_MST.ndjson').filter((r) => r['9Pb24aSy'] === '7');
+const chapters = [...new Set(season5.filter((r) => r.uv60hgDW % 100 !== 99).map((r) => +r.Esxe71j3))].sort(
+  (a, b) => a - b,
+);
+const season5Story = [...Map.groupBy(season5, (r) => +r.uv60hgDW)]
+  .sort(([a], [b]) => a - b)
+  .map(([area, rows]) =>
+    storyArea(
+      area,
+      rows.map((r) => +r.U9iHsau3),
+      5,
+      'Lapis',
+      area % 100 === 99 ? areas.get(area) : `Chapter ${chapters.indexOf(+rows[0].Esxe71j3) + 1}`,
+    ),
+  );
+const story = [...globalStory, ...season5Story].filter((a) => a.dungeons.length);
 assert(
   story.every((a) => a.name),
   'story area names',
@@ -438,6 +481,7 @@ assert.deepStrictEqual(
     'Season 3: Dimensional Expanse',
     'Season 4: Levonia [Part 1]',
     'Season 4: Levonia [Part 2]',
+    'Season 5: Lapis',
   ],
   'the seasons and their worlds in order',
 );

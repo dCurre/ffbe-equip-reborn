@@ -27,6 +27,7 @@ import type {
 } from '../../../core/builder/build-types';
 import { PageContent } from '../../layout/page-content/page-content';
 import { BusyOverlay } from '../../shared/components/busy-overlay/busy-overlay';
+import { OFFLINE_BADGE } from '../../shared/components/offline-badge/offline-badge';
 import { Inventory } from '../../shared/services/inventory';
 import { rarityPictureId } from '../../shared/helpers/unit-picture';
 import { ServerContext } from '../../shared/services/server-context';
@@ -126,6 +127,8 @@ interface BuilderTab {
   ],
   templateUrl: './builder.html',
   styleUrl: './builder.css',
+  // the names of what Elvlin made for Exvius Offline carry no badge here, as the other labels
+  providers: [{ provide: OFFLINE_BADGE, useValue: false }],
 })
 export class Builder {
   protected readonly t = STRINGS.builder;
@@ -402,7 +405,7 @@ export class Builder {
     ]);
     this.game.esperBoards = boards;
     this.game.data = [...data, ...cardsAsItems(cards)];
-    this.game.globalData = this.game.data.filter((item) => item['server'] !== 'JP');
+    this.game.globalData = this.game.data.filter((item) => !item['server']); // no Japan or Exvius Offline items
     // the search of the item picker looks into this text
     for (const item of this.game.data) item.searchString = buildSearchString(item, units);
     this.game.enchantments = enchantments;

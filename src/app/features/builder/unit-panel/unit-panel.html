@@ -48,16 +48,18 @@
         }
       </span>
       <span class="name">{{ unit.name }}</span>
-      <a
-        class="wiki"
-        [href]="wikiUrl()"
-        target="_blank"
-        rel="noreferrer"
-        [title]="t.unitInfo + ': ' + unit.name"
-        [attr.aria-label]="t.unitInfo + ': ' + unit.name"
-      >
-        <app-icon name="external" />
-      </a>
+      @if (wikiUrl()) {
+        <a
+          class="wiki"
+          [href]="wikiUrl()"
+          target="_blank"
+          rel="noreferrer"
+          [title]="t.unitInfo + ': ' + unit.name"
+          [attr.aria-label]="t.unitInfo + ': ' + unit.name"
+        >
+          <app-icon name="external" />
+        </a>
+      }
       <span class="actions">
         <button app-button small type="button" [title]="t.switchPotsNoneAll" (click)="switchPots()">
           {{ t.pots }}

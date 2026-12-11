@@ -106,7 +106,7 @@ describe('the data files', () => {
 });
 
 /** `Monster.source`, `MonsterSource` of the events model */
-const monsterSources = new Set(['datamine', 'datamineJp', 'table', 'tableWiki', 'wiki', 'wikiResists', 'builderList', 'unknown']);
+const monsterSources = new Set(['datamine', 'datamineJp', 'table', 'tableWiki', 'wiki', 'wikiResists', 'builderList', 'offline', 'unknown']);
 const monsterRaces = new Set(['aquatic', 'beast', 'bird', 'bug', 'demon', 'dragon', 'human', 'machine', 'plant', 'spirit', 'stone', 'undead']);
 const nonEmpty: Check = (value) => text(value) && (value as string).length > 0;
 const positive: Check = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0;

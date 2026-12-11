@@ -120,6 +120,21 @@ describe('item filters', () => {
     expect(filterItems(all, { excludeJapan: true, owned: { '3': 1 } }).map((i) => i.id)).toEqual(['1', '2', '3']);
   });
 
+  it('leaves out the Exvius Offline items with the JP ones', () => {
+    const offline = { ...sword, id: '4', server: 'Offline' };
+    expect(filterItems([sword, offline], { excludeJapan: true }).map((i) => i.id)).toEqual(['1']);
+  });
+
+  it('keeps the items of the versions asked, and the owned JP and Exvius Offline ones', () => {
+    const offline = { ...sword, id: '4', server: 'Offline' };
+    const kept = (versions: string[], owned?: Record<string, number>) =>
+      filterItems([...all, offline], { versions, owned }).map((i) => i.id);
+    expect(kept(['GL'])).toEqual(['1', '2']);
+    expect(kept(['JP', 'Offline'])).toEqual(['3', '4']);
+    expect(kept(['GL'], { '4': 1 })).toEqual(['1', '2', '4']);
+    expect(kept([])).toEqual(['1', '2', '3', '4']);
+  });
+
   it('narrows the types to the EX abilities when asked', () => {
     const plain = item('8', 'Plain', { type: 'materia' });
     const ex = item('9', 'EX', { type: 'materia', exAbility: true });

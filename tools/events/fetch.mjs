@@ -57,6 +57,7 @@ for (const file of [
   'colosseum_encounters.json',
   'event_battles.json',
   'battle_names.json',
+  'event_art.json',
   'content/omitted_global_event_sources.json',
   ...['MONSTER_PARTS', 'BATTLE_GROUP', 'BATTLE_LOTTERY', 'MISSION_PHASE'].map((t) => `content/battle/F_${t}_MST.tsv`),
 ])
@@ -74,10 +75,12 @@ for (const entry of [
   'static/text_decoded/F_TEXT_DUNGEON_NAME.ndjson',
   'static/text_decoded/F_TEXT_MISSION.ndjson',
   'static/mst_decoded/F_DUNGEON_MST.ndjson',
+  'static/mst_decoded/F_MISSION_MST.ndjson',
+  'static/text_decoded/F_TEXT_MONSTER_NAME.ndjson',
 ]) {
   const name = path.basename(entry);
   if (!fs.existsSync(cached(`pack/${name}`)))
-    execFileSync('node', [zipget, 'content-003', entry, name], { cwd: cached('pack'), stdio: 'inherit' });
+    execFileSync('node', [zipget, 'content-r49', entry, name], { cwd: cached('pack'), stdio: 'inherit' });
 }
 
 // --- datamine gists of aEnigmatic: the real stats of many missions ---

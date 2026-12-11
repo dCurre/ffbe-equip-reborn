@@ -3,16 +3,13 @@
 // hand in `confirmed.json`. Run it after a release of FFBE Offline: node tools/ids/sync.mjs [save.json]
 // It writes nothing unless every table was read.
 import assert from 'node:assert';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { published, ROOT } from '../events/sources.mjs';
+import { CACHE, download, rows } from './elvlin.mjs';
 
-const CACHE = path.join(ROOT, '.cache', 'ids');
 const CONFIRMED = path.join(ROOT, 'tools', 'ids', 'confirmed.json');
 const OUT = published('gameIds');
-const zipget = path.join(ROOT, '.claude', 'skills', 'ffbe-data-sources', 'scripts', 'zipget.cjs');
-const LATEST = 'https://raw.githubusercontent.com/Elvlin/exvius-offline/HEAD/data/latest.json';
 const STATS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
 /** The columns of the tables have coded names. A unit or a card has "min,max,…" per stat, an equipment one value. */
 const GROWING = ['em5hx4FX', 'L0MX7edB', 'o7Ynu1XP', '6tyb58Kc', 'Y9H6TWnv', 'sa8Ewx3H'];
@@ -34,47 +31,8 @@ const TABLES = {
   },
 };
 
-// --- the newest copy of each table: a later pack of the release replaces an earlier one ---
-fs.mkdirSync(CACHE, { recursive: true });
-const response = await fetch(LATEST);
-assert(response.ok, `cannot download ${LATEST} (${response.status})`);
-const latest = await response.json();
-fs.writeFileSync(path.join(CACHE, 'latest.json'), JSON.stringify(latest)); // the list of packs `zipget` reads
-const pack = (args) => execFileSync('node', [zipget, ...args], { cwd: CACHE, encoding: 'utf8', maxBuffer: 1e8 });
-const wanted = new Map(
-  Object.values(TABLES).flatMap(({ entry, names }) => [
-    [`static/mst_decoded/${entry}.ndjson`, `${entry}.ndjson`],
-    [`static/text_decoded/${names}.ndjson`, `${names}.ndjson`],
-  ]),
-);
-for (const { id, url } of [...latest.packs].reverse()) {
-  if (!wanted.size) break;
-  const listing = path.join(CACHE, `list-${path.basename(url)}.txt`);
-  if (!fs.existsSync(listing)) fs.writeFileSync(listing, pack([id, 'x', 'x', 'list']));
-  const found = fs
-    .readFileSync(listing, 'utf8')
-    .split('\n')
-    .map((line) => line.slice(0, line.lastIndexOf(' ')))
-    .filter((entry) => wanted.has(entry));
-  if (!found.length) continue;
-  fs.writeFileSync(
-    path.join(CACHE, 'wanted.json'),
-    JSON.stringify(found.map((e) => ({ entry: e, out: wanted.get(e) }))),
-  );
-  pack([id, '@wanted.json', 'x']);
-  found.forEach((entry) => wanted.delete(entry));
-}
-assert.strictEqual(wanted.size, 0, `tables not found in the release: ${[...wanted.keys()].join(', ')}`);
-
-const rows = (name, column) => {
-  const lines = fs
-    .readFileSync(path.join(CACHE, `${name}.ndjson`), 'utf8')
-    .split('\n')
-    .filter(Boolean);
-  const list = lines.map((line) => JSON.parse(line));
-  assert(list.length > 100 && list.every((row) => row[column]), `${name}: not the table expected (column ${column})`);
-  return list;
-};
+// --- the newest copy of each table ---
+const latest = await download(Object.values(TABLES).flatMap(({ entry, names }) => [`mst_decoded/${entry}`, `text_decoded/${names}`]));
 const game = Object.fromEntries(
   Object.entries(TABLES).map(([kind, { entry, id, names, prefix }]) => {
     const english = new Map(rows(names, 'key').map((row) => [row.key.replace(prefix, ''), row.v[0]]));

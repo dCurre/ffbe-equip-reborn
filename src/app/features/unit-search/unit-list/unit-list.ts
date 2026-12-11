@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
+import { OfflineBadge } from '../../../shared/components/offline-badge/offline-badge';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { STRINGS } from '../../../strings/en';
 import type { Result, UnitSearchState } from '../unit-search-model';
@@ -11,7 +12,7 @@ import { AskedValue, matchedValues, valueId, whereFound } from '../matched-value
 /** The units found, one per row: picture, name and the amount of each value asked. A column sorts them. */
 @Component({
   selector: 'app-unit-list',
-  imports: [Button, Icon, RarityStars],
+  imports: [Button, Icon, OfflineBadge, RarityStars],
   templateUrl: './unit-list.html',
   styleUrls: ['../../../shared/styles/result-list.css', './unit-list.css'],
 })
@@ -39,6 +40,7 @@ export class UnitList {
         minRarity: unit.min_rarity !== unit.max_rarity ? unit.min_rarity : undefined,
         rarity: searchData.nvPlus ? 'NV+' : unit.max_rarity,
         roles: unitRoles(unit, this.state().roles),
+        offline: unit.server === 'Offline',
         cells: this.columns().map((column) => {
           const match = matched.find((m) => valueId(m) === column.id);
           return { id: column.id, amount: match?.amount, where: match ? whereFound(match) : '' };

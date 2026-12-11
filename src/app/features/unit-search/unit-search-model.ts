@@ -16,6 +16,7 @@ import type {
   SkillEntry,
   SkillId,
 } from '../../../core/skill-data';
+import { versionOf } from '../../game/helpers/game-version';
 import { bool, fields, finite, text, textsOr } from '../../shared/helpers/unknown-values';
 
 /** The kinds of skill a filter looks into, and where the skill acts. */
@@ -68,6 +69,8 @@ export interface UnitSearchState {
   series: string[];
   roles: string[];
   onlyOwned: boolean;
+  /** only the units of these versions of the game (`GAME_VERSIONS`); none: all of them */
+  versions: string[];
   fullyDisplayedUnits: string[];
 }
 
@@ -116,6 +119,7 @@ export const defaultState = (): UnitSearchState => ({
   series: [],
   roles: [],
   onlyOwned: false,
+  versions: [],
   fullyDisplayedUnits: [],
 });
 
@@ -459,6 +463,7 @@ export function filterUnits(state: UnitSearchState, context: SearchContext): Res
     if (!context.released[unit.id]) continue;
     // logged out: no units to keep, the saved choice waits for the login
     if (state.onlyOwned && context.owned && !isOwnedUnit(unit, context)) continue;
+    if (state.versions.length && !state.versions.includes(versionOf(context.units[unit.id]))) continue;
     if (state.baseRarity.length && !basesOf(unit).some((base) => state.baseRarity.includes(base))) continue;
     if (state.maxRarity.length && !state.maxRarity.includes(maxOf(unit))) continue;
     const full = context.units[unit.id];
@@ -484,6 +489,7 @@ export function hasSearch(state: UnitSearchState): boolean {
     state.searchText.length ||
     state.series.length ||
     state.roles.length ||
+    state.versions.length ||
     state.types.length ||
     state.baseRarity.length ||
     state.maxRarity.length ||
@@ -754,6 +760,7 @@ export function stateToHash(state: UnitSearchState): string {
   if (state.maxRarity.length) saved['maxRarity'] = state.maxRarity;
   if (state.skillFilter.chainFamily !== 'none') saved['skillFilter'] = state.skillFilter;
   if (state.fullyDisplayedUnits.length) saved['fullyDisplayedUnits'] = state.fullyDisplayedUnits;
+  if (state.versions.length) saved['versions'] = state.versions;
   // UTF-8 first: btoa takes only Latin-1 (a Japanese search text threw)
   return Object.keys(saved).length ? window.btoa(unescape(encodeURIComponent(JSON.stringify(saved)))) : '';
 }
@@ -788,6 +795,7 @@ export function stateFromHash(hash: string): UnitSearchState {
   state.types = textsOr(saved['equipmentTypes'], state.types);
   state.roles = textsOr(saved['roles'], state.roles);
   state.fullyDisplayedUnits = textsOr(saved['fullyDisplayedUnits'], state.fullyDisplayedUnits);
+  state.versions = textsOr(saved['versions'], state.versions);
   state.series = textsOr(fields(saved['series'])['values'], state.series);
   for (const key of Object.keys(state.criteria) as CriteriaKey[]) {
     const current = state.criteria[key];

@@ -4,12 +4,15 @@
   }
   @if (!link()) {
     {{ item().name }}
+    @if (item()['server'] === 'Offline') {
+      <app-offline-badge />
+    }
   } @else if (item()['placeHolder']) {
-    <app-wiki-link [name]="item().name" [page]="categoryPage()" />
+    <app-wiki-link [name]="item().name" [page]="categoryPage()" [server]="item()['server']" />
   } @else if (item()['wikiEntry']) {
-    <app-wiki-link [name]="item().name" [page]="item()['wikiEntry']" />
+    <app-wiki-link [name]="item().name" [page]="item()['wikiEntry']" [server]="item()['server']" />
   } @else if (item().type !== 'unavailable') {
-    <app-wiki-link [name]="item().name" />
+    <app-wiki-link [name]="item().name" [server]="item()['server']" />
   }
   @if (item()['level']) {
     {{ ' ' }}<span class="rarity">{{ t.level }} {{ item()['level'] }}</span>

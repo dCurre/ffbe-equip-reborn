@@ -38,6 +38,9 @@
           @for (role of row.roles; track role.name) {
             <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="18" />
           }
+          @if (row.offline) {
+            <app-offline-badge />
+          }
         </span>
       </span>
     </span>

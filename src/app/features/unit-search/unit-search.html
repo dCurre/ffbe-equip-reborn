@@ -112,6 +112,24 @@
                 (selectedChange)="patch({ series: [...$event] })"
               />
             </app-panel>
+
+            <app-panel
+              [foldLabel]="t.showOrHide(versionsLabel)"
+              [open]="folds.isOpen('versions', state().versions.length > 0)"
+              (openChange)="folds.setOpen('versions', $event)"
+            >
+              <app-filter-heading
+                panelHeading
+                [title]="versionsLabel"
+                [clearable]="state().versions.length > 0"
+                (cleared)="patch({ versions: [] })"
+              />
+              <app-choice-group
+                [choices]="versionChoices"
+                [selected]="state().versions"
+                (selectedChange)="patch({ versions: [...$event] })"
+              />
+            </app-panel>
           }
           @for (panel of panelsOf(tab()); track panel.key) {
             <app-panel

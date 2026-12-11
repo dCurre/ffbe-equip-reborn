@@ -9,7 +9,19 @@ import { cached, json, published, ROOT } from './sources.mjs';
 
 const WIDTH = 480;
 /** The packs that hold area banners, the ones with the final native files first. */
-const PACKS = ['content-003', 'content-002', 'kira-event', 'data-010', 'data-001'];
+const PACKS = [
+  'content-r49',
+  'content-r45',
+  'content-r44',
+  'season5-data-r40',
+  'quest-raid-event-data-r36',
+  'overwrite-repair-2',
+  'content-003',
+  'content-002',
+  'kira-event',
+  'data-010',
+  'data-001',
+];
 const OUT = path.join(ROOT, 'public', 'img', 'events');
 const zipget = path.join(ROOT, '.claude', 'skills', 'ffbe-data-sources', 'scripts', 'zipget.cjs');
 const pack = (args) =>

@@ -12,9 +12,10 @@
     </div>
     <div class="unit-name">
       @if (tab() === 'tmr') {
-        <app-wiki-link [name]="card().name" />
+        <!-- the trust items of an Exvius Offline unit are Exvius Offline too -->
+        <app-wiki-link [name]="card().name" [server]="card().unit.server" />
       } @else {
-        <app-wiki-link [name]="card().unit.name" [page]="card().unit.wikiEntry" />
+        <app-wiki-link [name]="card().unit.name" [page]="card().unit.wikiEntry" [server]="card().unit.server" />
       }
       @if (card().timeLimited) {
         <span class="time" [title]="t.timeLimitedUnit"><app-icon name="timer" /></span>

@@ -69,6 +69,7 @@ import { runLoad } from '../../shared/helpers/load';
 import { Folds } from '../../shared/helpers/folds';
 import { SplitView } from '../../shared/components/split-view/split-view';
 import { STRINGS } from '../../strings/en';
+import { versionChoices } from '../../game/helpers/game-version';
 
 const PAGE_SIZE = 5;
 /** The columns the list has room for: the detail shows every value. */
@@ -374,6 +375,8 @@ export class UnitSearch {
 
   // --- The search ---
   protected readonly state = signal<UnitSearchState>({ ...defaultState(), onlyOwned: savedOnlyOwned() });
+  protected readonly versionChoices = versionChoices;
+  protected readonly versionsLabel = STRINGS.gameVersions.label;
   private readonly searchBox = viewChild(SearchBox);
   private readonly resultsElement = viewChild<ElementRef<HTMLElement>>('resultsBox');
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
@@ -400,7 +403,7 @@ export class UnitSearch {
   // --- The tabs and the filters that are on ---
   protected readonly tab = signal<Group>('unit');
   protected readonly filters = computed<(ActiveFilter & { group: Group })[]>(() => {
-    const { baseRarity, maxRarity, types, series, roles, skillFilter, criteria } = this.state();
+    const { baseRarity, maxRarity, types, series, roles, versions, skillFilter, criteria } = this.state();
     const nameOf = (choices: Choice[], v: string): string => {
       const choice = choices.find((c) => c.value === v);
       return choice?.label ?? choice?.tooltip ?? v;
@@ -422,6 +425,7 @@ export class UnitSearch {
     if (types.length) list.push({ key: 'types', group: 'unit', label: named(this.typeChoices, types) });
     if (roles.length) list.push({ key: 'roles', group: 'unit', label: named(this.roleChoices, roles) });
     if (series.length) list.push({ key: 'series', group: 'unit', label: named(this.seriesChoices, series) });
+    if (versions.length) list.push({ key: 'versions', group: 'unit', label: named(versionChoices, versions) });
     if (skillFilter.chainFamily !== 'none') {
       const cast = skillFilter.multicastCount > 1 ? ` x${skillFilter.multicastCount}` : '';
       list.push({
@@ -636,7 +640,7 @@ export class UnitSearch {
     const panel = PANELS.find((p) => p.key === key);
     if (panel) this.clearPanel(panel);
     else if (key === 'chain') this.setSkillFilter(defaultSkillFilter());
-    else if (key === 'baseRarity' || key === 'maxRarity' || key === 'types' || key === 'series' || key === 'roles')
+    else if (key === 'baseRarity' || key === 'maxRarity' || key === 'types' || key === 'series' || key === 'roles' || key === 'versions')
       this.patch({ [key]: [] });
   }
 
@@ -647,6 +651,7 @@ export class UnitSearch {
       types: [],
       series: [],
       roles: [],
+      versions: [],
       skillFilter: defaultSkillFilter(),
       criteria: defaultCriteria(),
     });

@@ -1,4 +1,8 @@
 <span>{{ name() }}</span>
-<a [href]="url()" target="_blank" rel="noreferrer" [title]="t.openTheWikiPage" (click)="$event.stopPropagation()"
-  ><app-icon name="new-window"
-/></a>
+@if (server() === 'Offline') {
+  <app-offline-badge />
+} @else {
+  <a [href]="url()" target="_blank" rel="noreferrer" [title]="t.openTheWikiPage" (click)="$event.stopPropagation()"
+    ><app-icon name="new-window"
+  /></a>
+}

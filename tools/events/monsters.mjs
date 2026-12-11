@@ -30,6 +30,7 @@ import {
   trialPage,
   tsv,
   WIKI_TRIALS,
+  ndjson,
 } from './sources.mjs';
 
 const RACES = [
@@ -63,12 +64,40 @@ const encounterFields = (() => {
   const head = text('elvlin/F_MONSTER_PARTS_MST.tsv').split('\n')[0];
   return JSON.parse(head.slice(head.indexOf('{'))).fields;
 })();
+// the events Elvlin made for Exvius Offline: their battles in `event_encounters.json` are the original ones
+const offlineMissions = new Set(
+  events.filter((e) => e.offline).flatMap((e) => (e.dungeons ?? []).flatMap((d) => d.missions.map((m) => m.id))),
+);
+const offlineWaves = (mission) =>
+  new Set(encounters[mission].bundle.an6TB4WS.filter((r) => r.gou39JeI === '2').map((r) => r['6v7y3QcJ'])).size;
 
+// the newest client texts: English for most of the monsters of the Japan-only events
+const clientNames = new Map(ndjson('pack/F_TEXT_MONSTER_NAME.ndjson').map((r) => [r.key.split('_').pop(), r.v[0]]));
+const japanese = (name) => /[぀-ヿ一-龯]/.test(name ?? '');
+const english = (id) => [names[id]?.[0], clientNames.get(id)].find((n) => n && !japanese(n));
 /** The English name of a monster part; a later part without its own name is "Name (part N)". */
-function partName(row) {
-  if (names[row[0]]?.[0]) return names[row[0]][0];
-  const group = names[row[0].slice(0, -2)]?.[0] || (battleNames.monsters || battleNames)[`monster${row[0]}`];
+function englishPartName(row) {
+  const own = english(row[0]);
+  if (own) return own;
+  const group = english(row[0].slice(0, -2)) || (battleNames.monsters || battleNames)[`monster${row[0]}`];
   return group && (+row[1] > 1 ? `${group} (part ${row[1]})` : group);
+}
+// a part with only its Japanese name (column 2) takes the English name of most (3/4) of the other parts of that name
+const byJapanese = new Map();
+for (const row of parts.values()) {
+  const name = englishPartName(row);
+  if (!name || !row[2]) continue;
+  const counts = byJapanese.get(row[2]) ?? byJapanese.set(row[2], new Map()).get(row[2]);
+  counts.set(name, (counts.get(name) ?? 0) + 1);
+}
+function sameJapaneseName(japaneseName) {
+  const counts = [...(byJapanese.get(japaneseName) ?? [])].sort((a, b) => b[1] - a[1]);
+  const total = counts.reduce((sum, [, n]) => sum + n, 0);
+  return counts.length && counts[0][1] * 4 >= total * 3 ? counts[0][0] : null;
+}
+/** The English name, else the Japanese one (the owner's choice for the Japan-only events). */
+function partName(row) {
+  return englishPartName(row) || sameJapaneseName(row[2]) || row[2] || null;
 }
 
 // --- traits ---
@@ -337,6 +366,14 @@ const indexOf = ({ ids = [], part, ...monster }) => {
 };
 
 function monstersOf(mission) {
+  if (offlineMissions.has(+mission))
+    return encounters[mission].bundle.bV34YIJQ.map((r) =>
+      fromRow(
+        encounterFields.map((f) => r[f] ?? ''),
+        r.G4L0YIB2,
+        'offline',
+      ),
+    );
   const gist = gistByMission.get(mission);
   if (gist) {
     const best = Math.min(...gist.map((g) => g.rank));
@@ -375,9 +412,12 @@ function monstersOf(mission) {
 }
 
 // --- the battles of a stage (the game fights them one after the other) ---
-/** How many battles each mission has in the Global version. */
+/** How many battles each mission has in the Global version; a Japan-only one: Elvlin's count, else its tables. */
 const globalMissions = json('aenigmatic/missions.json');
-const battleCount = (mission) => globalMissions[mission]?.wave_count ?? 0;
+const battleCount = (mission) =>
+  globalMissions[mission]?.wave_count ??
+  counterparts.missions[mission]?.waves ??
+  (offlineMissions.has(+mission) ? offlineWaves(mission) : tableBattles(mission).length);
 /** Global datamine files first: the ones that list their battles. */
 const gistBattles = Object.assign(
   {},
@@ -411,7 +451,7 @@ const counterparts = json('elvlin/event_battles.json');
 function fromCounterpart(mission) {
   const match = counterparts.missions[mission];
   // that every item world has the floors of the first one is only an assumption: left out
-  if (!match || match.basis.startsWith('shared_item_world_floor')) return null;
+  if (!match || match.basis?.startsWith('shared_item_world_floor')) return null;
   const table = tableBattles(match.source);
   if (!table.length || table.length !== battleCount(mission) || table.some((ids) => !ids.length)) return null;
   const found = [...new Set(table.flat())].map((id) => {
@@ -425,7 +465,7 @@ function fromCounterpart(mission) {
 // --- the order of the battles Elvlin kept from the game files for some rebuilt stages (names only) ---
 function rosterBattles(mission, found) {
   const battle = encounters[mission];
-  if (!battle?.preserved_formation_source) return [];
+  if (!battle?.preserved_formation_source && !offlineMissions.has(+mission)) return [];
   const { an6TB4WS: phaseRows, Bi6hVv34: pools, wbet57nF: groups } = battle.bundle;
   const waves = Map.groupBy(
     phaseRows.filter((r) => r.gou39JeI === '2'),
@@ -477,10 +517,17 @@ const story = readPublished('storyChapters');
 const wanted = new Set(
   [...events, ...story].flatMap((e) => (e.dungeons ?? []).flatMap((d) => d.missions.map((m) => m.id))),
 );
+// a mission with a stat correction (`9Ahc8Vqn` of F_MISSION_MST other than 1) scales its table rows by a server table
+// no source has (rows like 3 HP and 5000 DEF): their stats are not the battle's, only name, races and resists stay
+const correction = new Map(ndjson('pack/F_MISSION_MST.ndjson').map((r) => [+r.qo3PECw6, r['9Ahc8Vqn']]));
+const corrected = (mission) => (correction.get(+mission) ?? '1') !== '1';
+const withoutStats = (m) =>
+  m.source === 'table' ? { ...m, hp: null, atk: null, def: null, mag: null, spr: null, source: 'unknown' } : m;
 for (const mission of wanted) {
   let bosses = withWikiTrial(mission, monstersOf(mission));
   const counterpart = bosses.length ? null : fromCounterpart(mission);
   if (counterpart) bosses = counterpart.found;
+  if (corrected(counterpart?.source ?? mission)) bosses = bosses.map(withoutStats);
   const placed = bosses.map((m) => [m.part, indexOf(withBossPage(mission, m))]);
   const found = [...new Set(placed.map(([, i]) => i))];
   if (!found.length) continue;
@@ -772,11 +819,15 @@ assert(
   missions[2110401]?.some((i) => list[i].name === 'Steel Bat'),
   'a stage matched to the Japan tables',
 );
-const lost = stageList[7780105];
+const dragonlord = stageList[7140106];
 assert.deepStrictEqual(
-  [named3(lost.last), named3(lost.other)],
-  [['Lost Number'], ['Golden Bomb', 'Yin & Yang']].map((names) => names.sort()),
-  'the battles of "Nibelheim - ELT" from the wiki',
+  [named3(dragonlord.last), named3(dragonlord.other)],
+  [['Dragonlord'], ['Liquid Metal Slime']],
+  'the battles of a stage from the wiki',
+);
+assert(
+  missions[91530101]?.some((i) => list[i].name === 'Bahamut'),
+  'a Japan-only stage (season 5) and its English name',
 );
 const storyStages = story.flatMap((a) => a.dungeons.flatMap((d) => d.missions));
 const storyFound = storyStages.filter((m) => missions[m.id]).length;
