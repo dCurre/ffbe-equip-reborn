@@ -66,6 +66,17 @@ const context = (owned?: SearchContext['owned']): SearchContext => ({
 const ids = (state = defaultState(), ctx = context()) => filterUnits(state, ctx).map((r) => r.unit.id);
 
 describe('unit search', () => {
+  it('keeps the units of the versions asked, also through a link', () => {
+    const ctx = { ...context(), units: { ...units, '2': skillUnit('2', 'Fina', { server: 'JP' }), '3': skillUnit('3', 'Sakura', { server: 'Offline' }) } };
+    const state = defaultState();
+    state.types = ['sword'];
+    expect(ids(state, ctx)).toEqual(['1', '2', '3']);
+    state.versions = ['GL', 'Offline'];
+    expect(ids(state, ctx)).toEqual(['1', '3']);
+    expect(stateFromHash(stateToHash(state)).versions).toEqual(['GL', 'Offline']);
+    expect(stateFromHash(stateToHash(defaultState())).versions).toEqual([]);
+  });
+
   it('shows nothing until something is asked', () => {
     expect(hasSearch(defaultState())).toBe(false);
     const state = defaultState();

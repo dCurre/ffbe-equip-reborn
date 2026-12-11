@@ -2,7 +2,8 @@
 // Google login sessions: POST /auth/login {code} -> {sessionId, accessToken, expiresIn}; POST /auth/refresh {sessionId}
 // -> {accessToken, expiresIn}; POST /auth/logout {sessionId}. The Google refresh token never leaves the Worker: it is
 // kept in KV under "session:<sessionId>" and the browser only holds the opaque sessionId.
-// Runs on Cloudflare Workers (free plan), data in the KV namespace bound as LINKS. Secret: GOOGLE_CLIENT_SECRET
+// Runs on Cloudflare Workers (free plan), data in the KV namespace bound as LINKS; POSTs are rate limited per IP
+// (binding LIMITER) so nobody can use up the KV daily write quota. Secret: GOOGLE_CLIENT_SECRET
 // (npx wrangler secret put GOOGLE_CLIENT_SECRET).
 const GOOGLE_CLIENT_ID = '391730182542-pfup98mjhmllb4o14ap3gsmpfojb1j6v.apps.googleusercontent.com';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -96,6 +97,10 @@ export default {
 
         if (request.method === 'OPTIONS') {
             return new Response(null, {status: 204, headers: cors});
+        }
+        // shortcut: the limiter counts per Cloudflare location, not globally; enough against a single flooding client
+        if (request.method === 'POST' && !(await env.LIMITER.limit({key: request.headers.get('CF-Connecting-IP') ?? ''})).success) {
+            return reply('{"error":"too many requests"}', 429);
         }
         const path = new URL(request.url).pathname;
         const auth = /^\/auth\/(login|refresh|logout)$/.exec(path);

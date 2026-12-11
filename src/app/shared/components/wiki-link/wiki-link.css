@@ -6,3 +6,8 @@ a {
 a:hover {
   opacity: 1;
 }
+
+/* the badge of what has no wiki page, after the name like the link */
+app-offline-badge {
+  margin-left: 4px;
+}

@@ -111,9 +111,9 @@ describe('UnitSearch', () => {
     // only the first panel of a tab is open at first
     const open = (): (string | null)[] =>
       [...page.querySelectorAll('.tab-content .fold')].map((button) => button.getAttribute('aria-expanded'));
-    expect(open()).toEqual(['true', 'false', 'false', 'false', 'false']);
+    expect(open()).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
     await click('.tab-content .heading:not(:has(app-rarity-filter)) .fold[aria-expanded="false"]');
-    expect(open()).toEqual(['true', 'true', 'false', 'false', 'false']);
+    expect(open()).toEqual(['true', 'true', 'false', 'false', 'false', 'false']);
 
     await click('[role="tab"]:nth-child(2)');
     await click('.tab-content > app-panel app-choice-group button');

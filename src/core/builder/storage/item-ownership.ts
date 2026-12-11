@@ -59,8 +59,8 @@ export function getAvailableNumbers(storage: DataStorage, item: BuildItem) {
         return { total: 0, available: 0, totalOwnedNumber: 0 };
       }
     } else {
-      // the items that only the Japan version has (`server: 'JP'`)
-      if (storage.excludeJapan && item.server === 'JP') {
+      // the items Global does not have: Japan (`server: 'JP'`) and Exvius Offline (`server: 'Offline'`)
+      if (storage.excludeJapan && item.server) {
         return { total: 0, available: 0, totalOwnedNumber: 0 };
       }
       if (

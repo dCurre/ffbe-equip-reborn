@@ -6,13 +6,14 @@ import { Item } from '../../helpers/item';
 import { ItemEnchantments } from '../../models/item-context.model';
 import { itemStats } from '../../helpers/item-stats';
 import { Icon } from '../../../shared/components/icon/icon';
+import { OfflineBadge } from '../../../shared/components/offline-badge/offline-badge';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { STRINGS } from '../../../strings/en';
 
 /** The name of an item with its wiki link, rarity, level, stats and enhancements. */
 @Component({
   selector: 'app-item-name',
-  imports: [WikiLink, Icon, RarityStars],
+  imports: [WikiLink, Icon, OfflineBadge, RarityStars],
   host: { class: 'td name' },
   templateUrl: './item-name.html',
   styleUrl: './item-name.css',

@@ -13,7 +13,6 @@
       @if (loggedIn()) {
         <app-checkbox [(checked)]="onlyOwned">{{ t.onlyShowOwnedItems }}</app-checkbox>
       }
-      <app-checkbox [(checked)]="excludeJapan">{{ t.excludeJpItems }}</app-checkbox>
     </div>
     <app-active-filters [filters]="filters()" (removed)="removeFilter($event)" (cleared)="clearFilters()" />
   </app-search-bar>
@@ -55,6 +54,20 @@
                 (cleared)="accessToRemove.set([])"
               />
               <app-choice-group [choices]="accessChoices" iconType="access" [(selected)]="accessToRemove" />
+            </app-panel>
+
+            <app-panel
+              [foldLabel]="t.showOrHide(versionsLabel)"
+              [open]="folds.isOpen('versions', !globalOnly())"
+              (openChange)="folds.setOpen('versions', $event)"
+            >
+              <app-filter-heading
+                panelHeading
+                [title]="versionsLabel"
+                [clearable]="versions().length > 0"
+                (cleared)="versions.set([])"
+              />
+              <app-choice-group [choices]="versionChoices" [(selected)]="versions" />
             </app-panel>
           }
           @if (tab() === 'stats') {

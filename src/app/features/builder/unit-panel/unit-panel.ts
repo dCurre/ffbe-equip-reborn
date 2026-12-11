@@ -54,7 +54,8 @@ export class UnitPanel extends StatePanel {
 
   protected wikiUrl(): string {
     const unit = this.s.unit();
-    return unit ? wikiUrl(unit.wikiEntry ?? unit.name) : '';
+    // what Elvlin made for Exvius Offline has no page
+    return unit && unit.server !== 'Offline' ? wikiUrl(unit.wikiEntry ?? unit.name) : '';
   }
 
   /** From the highest EX level of the unit down to EX+0, as the unit levels. */
@@ -66,6 +67,9 @@ export class UnitPanel extends StatePanel {
   protected setFilter(name: keyof UnitListFilters, value: boolean): void {
     this.s[name].set(value);
     saveUnitFilter(name, value);
+    // "Only NV" and "Only NV+" are one choice or the other, never both
+    const other = name === 'onlyNvUnits' ? 'onlyNvPlusUnits' : name === 'onlyNvPlusUnits' ? 'onlyNvUnits' : null;
+    if (value && other) this.setFilter(other, false);
   }
 
   protected readonly elementChoices: Choice[] = elementList.map((value) => ({ value, tooltip: ucFirst(value) }));

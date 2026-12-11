@@ -90,6 +90,9 @@
                 <app-icon [name]="row.key === opened() ? 'chevron-down' : 'chevron-right'" />
                 <span>{{ row.event.name }}</span>
               </button>
+              @if (row.event.offline) {
+                <app-offline-badge />
+              }
               @if (row.key === opened() && row.several && row.event.page !== '') {
                 <app-wiki-link name="" [page]="row.event.page ?? row.event.name" [anchor]="row.event.anchor" />
               }

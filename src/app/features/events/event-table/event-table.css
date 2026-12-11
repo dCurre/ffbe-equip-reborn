@@ -254,3 +254,8 @@ td.region {
     padding: 6px 4px;
   }
 }
+
+/* the badge of an Exvius Offline event, on the line of the name */
+.title app-offline-badge {
+  align-self: center;
+}

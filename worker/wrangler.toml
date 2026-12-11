@@ -10,3 +10,9 @@ routes = [{ pattern = "api.ffbeequipreborn.com", custom_domain = true }]
 [[kv_namespaces]]
 binding = "LINKS"
 id = "fb61e2daa37947e8a7181ad7a56daabe"
+
+# POSTs (new links, login, refresh, logout) per IP: 20 a minute is far above normal use
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }

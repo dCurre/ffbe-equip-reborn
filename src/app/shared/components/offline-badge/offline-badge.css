@@ -1,0 +1,11 @@
+/* the pill of the "Exclusive bonus" label, in a colour of its own */
+.badge {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: 10px;
+  color: var(--color-on-accent);
+  background-color: var(--color-offline);
+}

@@ -59,6 +59,7 @@ import { runLoad } from '../../shared/helpers/load';
 import { Folds } from '../../shared/helpers/folds';
 import { fields, finite, text, texts } from '../../shared/helpers/unknown-values';
 import { STRINGS } from '../../strings/en';
+import { versionChoices } from '../../game/helpers/game-version';
 
 /** The filters as they are saved in the `#...` of the URL (base64 of this object; the old site wrote the same). */
 interface SavedState {
@@ -74,7 +75,10 @@ interface SavedState {
   unit?: string;
   baseStats?: Record<string, string>;
   onlyShowOwnedItems?: boolean;
+  /** the old "show the JP items" checkbox: every version (no version chosen) */
   showJpItems?: boolean;
+  /** the versions shown, when not Global alone */
+  versions?: string[];
   elementsAnd?: boolean;
   ailmentsAnd?: boolean;
   killersAnd?: boolean;
@@ -188,7 +192,11 @@ export class Encyclopedia {
   protected readonly elementsFrom = signal<readonly string[]>([]);
   protected readonly onlyOwned = signal(false);
   /** checked by default; unchecked counts as a filter */
-  protected readonly excludeJapan = signal(true);
+  protected readonly versionChoices = versionChoices;
+  /** only the items of these versions of the game (none: all of them); Global alone by default */
+  protected readonly versions = signal<readonly string[]>(['GL']);
+  protected readonly versionsLabel = STRINGS.gameVersions.label;
+  protected readonly globalOnly = computed(() => this.versions().length === 1 && this.versions()[0] === 'GL');
   protected readonly unitName = signal('');
   /** on a phone only the filters or the results are shown */
   protected readonly showingResults = signal(false);
@@ -332,7 +340,7 @@ export class Encyclopedia {
   protected readonly hasFilter = computed(
     () =>
       this.onlyOwned() ||
-      !this.excludeJapan() ||
+      !this.globalOnly() ||
       !!this.unit() ||
       !!(this.selectedStat() || this.search().trim()) ||
       [
@@ -368,7 +376,7 @@ export class Encyclopedia {
       elementsMin: this.elementsMin(),
       elementsFrom: this.elementsFrom(),
       unit: unit && { id: unit.id, variantOf: unit.variantOf, roles: unit.roles, sex: unit.sex },
-      excludeJapan: this.excludeJapan(),
+      versions: this.versions(),
       onlyOwned: this.onlyOwned() && this.loggedIn() ? this.inventory.items() : undefined,
       owned: this.loggedIn() ? this.inventory.items() : undefined,
     };
@@ -439,6 +447,13 @@ export class Encyclopedia {
       `${STRINGS.encyclopedia.withoutFilter}: ${this.accessToRemove().join(', ')}`,
       this.accessToRemove().length > 0,
     );
+    // Global alone is the default: the chip shows another choice (none: every version)
+    add(
+      'versions',
+      'item',
+      `${STRINGS.gameVersions.label}: ${this.versions().map((v) => versionChoices.find((c) => c.value === v)?.label ?? v).join(', ') || STRINGS.gameVersions.all}`,
+      !this.globalOnly(),
+    );
     add('unit', 'stats', `${STRINGS.encyclopedia.unitFilter}: ${this.unitName()}`, !!this.unit());
     add('stat', 'stats', STRINGS.encyclopedia.sortedBy(upper(this.stat())), this.stat().length > 0);
     add(
@@ -492,7 +507,7 @@ export class Encyclopedia {
     const stats = Object.fromEntries(Object.entries(this.baseStatText()).filter(([, value]) => value));
     add('baseStats', stats, Object.keys(stats).length > 0);
     add('onlyShowOwnedItems', true, this.onlyOwned());
-    add('showJpItems', true, !this.excludeJapan());
+    add('versions', [...this.versions()], !this.globalOnly());
     add('elementsAnd', true, this.elementsLogic()[0] === 'and');
     add('ailmentsAnd', true, this.ailmentsLogic()[0] === 'and');
     add('killersAnd', true, this.killersLogic()[0] === 'and');
@@ -585,7 +600,9 @@ export class Encyclopedia {
     this.accessToRemove.set(texts(state['accessToRemove']));
     this.additionalStat.set(texts(state['additionalStat']));
     this.onlyOwned.set(!!state['onlyShowOwnedItems']);
-    this.excludeJapan.set(!state['showJpItems']);
+    this.versions.set(
+      Array.isArray(state['versions']) ? texts(state['versions']) : state['showJpItems'] ? [] : ['GL'],
+    );
     this.elementsLogic.set([state['elementsAnd'] ? 'and' : 'or']);
     this.ailmentsLogic.set([state['ailmentsAnd'] ? 'and' : 'or']);
     this.killersLogic.set([state['killersAnd'] ? 'and' : 'or']);
@@ -632,6 +649,8 @@ export class Encyclopedia {
       this.ailments.set([]);
       this.ailmentsMin.set(0);
       this.ailmentsFrom.set([]);
+    } else if (key === 'versions') {
+      this.versions.set(['GL']);
     } else if (key === 'unit') {
       this.unitName.set('');
       this.baseStatText.set({});
@@ -639,7 +658,7 @@ export class Encyclopedia {
   }
 
   protected clearFilters(): void {
-    for (const key of ['types', 'elements', 'ailments', 'accessToRemove', 'additionalStat', 'stat', 'killers', 'unit'])
+    for (const key of ['types', 'versions', 'elements', 'ailments', 'accessToRemove', 'additionalStat', 'stat', 'killers', 'unit'])
       this.removeFilter(key);
   }
 }

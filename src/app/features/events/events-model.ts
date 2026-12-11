@@ -42,6 +42,8 @@ export interface GameEvent {
   series?: string;
   /** its picture in `img/events` */
   banner?: string;
+  /** made by Elvlin for Exvius Offline */
+  offline?: boolean;
   dungeons?: Dungeon[];
 }
 
@@ -51,7 +53,15 @@ export interface GameEvent {
  * by hand for the Builder (`builderList`: the permanent trials), or nowhere (`unknown`: name, races and sometimes the HP).
  */
 export type MonsterSource =
-  'datamine' | 'datamineJp' | 'table' | 'tableWiki' | 'wiki' | 'wikiResists' | 'builderList' | 'unknown';
+  | 'datamine'
+  | 'datamineJp'
+  | 'table'
+  | 'tableWiki'
+  | 'wiki'
+  | 'wikiResists'
+  | 'builderList'
+  | 'offline'
+  | 'unknown';
 
 /** A monster of `dungeonMonsters.json`; null is a value nobody published. */
 export interface Monster {

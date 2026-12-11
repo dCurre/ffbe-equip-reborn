@@ -30,7 +30,7 @@ const COMMON = {
   accuracy: 'Accuracy',
   or: 'or',
   buff: 'buff',
-  excludeJpItems: 'Exclude JP items',
+  excludeJpItems: 'Exclude JP and Exvius Offline items',
   search: 'Search',
   sortBy: 'Sort by',
   thisFormulaCannotBeRead: 'This formula cannot be read',
@@ -124,7 +124,7 @@ export const STRINGS = {
     allTypes: 'All types',
     allSeries: 'All series',
     name: 'Event',
-    date: 'Release (Global)',
+    date: 'Release',
     type: 'Type',
     missions: 'Stages',
     quests: 'Quests',
@@ -165,6 +165,7 @@ export const STRINGS = {
       wikiResists: 'Stats unknown, resistances from the wiki',
       unknown: 'Stats and resistances unknown',
       builderList: 'Written by hand, from the old monster list of the Builder',
+      offline: 'Exvius Offline: the data of this event, which Elvlin made for it',
     },
     unknown: 'unknown',
     shortSources: {
@@ -176,6 +177,7 @@ export const STRINGS = {
       wikiResists: 'No stats',
       unknown: 'No data',
       builderList: 'Old list',
+      offline: 'Exvius Offline',
     },
   },
   buildHelp: {
@@ -622,7 +624,6 @@ export const STRINGS = {
     unselect: 'Unselect',
     static: 'Static',
     onlyShowOwnedItems: 'Only show owned items',
-    excludeJpItems: COMMON.excludeJpItems,
     item: 'Item',
     stats: 'Stats',
     effects: 'Effects',
@@ -1618,6 +1619,22 @@ export const STRINGS = {
   },
   wikiLink: {
     openTheWikiPage: 'Open the wiki page',
+  },
+  gameVersions: {
+    label: 'Game versions',
+    all: 'all',
+    GL: 'Global',
+    JP: 'Japan',
+    Offline: 'Exvius Offline',
+    tooltips: {
+      GL: 'What Global has',
+      JP: 'What only Japan has',
+      Offline: 'What Elvlin made for Exvius Offline',
+    },
+  },
+  offlineBadge: {
+    label: 'Exvius Offline',
+    title: 'Made by Elvlin for Exvius Offline: not in the Global or Japan game',
   },
   enhancementModal: {
     defaultWeaponEnhancement: 'Default weapon enhancement',

@@ -1,6 +1,7 @@
 import { hasItemRoles, isExclusiveUnit } from '../../../core/builder/item-conditions';
 import { accessList, typeListWithEsper, weaponList } from '../../../core/constants/item-types';
 import { ailmentList, baseStats, elementList } from '../../../core/constants/base-lists';
+import { versionOf } from './game-version';
 import { itemStats } from './item-stats';
 
 export type { Item } from '../models/item.model';
@@ -198,8 +199,10 @@ export interface ItemQuery {
   elementsFrom?: readonly string[];
   /** the unit looking for items: the items exclusive to other units, roles or sex are left out */
   unit?: Pick<UnitData, 'id'> & Partial<Pick<UnitData, 'variantOf' | 'roles' | 'sex'>>;
-  /** leave out the items of the Japan version (`server: 'JP'`) */
+  /** leave out the items Global does not have: Japan (`server: 'JP'`) and Exvius Offline (`server: 'Offline'`) */
   excludeJapan?: boolean;
+  /** only the items of these versions (`GAME_VERSIONS`; none: all); a JP or Exvius Offline item that is owned is shown all the same */
+  versions?: readonly string[];
   /** the user's inventory: a JP item that is owned is shown all the same */
   owned?: Readonly<Record<string, unknown>>;
   /** only the items of this inventory (`itemInventory`) */
@@ -214,7 +217,8 @@ const matchValues = <T>(
 ): boolean => !values?.length || (and ? values.every(test) : values.some(test));
 
 export function itemMatches(item: Item, query: ItemQuery): boolean {
-  if (query.excludeJapan && item['server'] === 'JP' && !query.owned?.[item.id]) return false;
+  if (query.excludeJapan && item['server'] && !query.owned?.[item.id]) return false;
+  if (query.versions?.length && !query.versions.includes(versionOf(item)) && !(item['server'] && query.owned?.[item.id])) return false;
   if (!query.showItemsWithoutStat && query.stat && !hasStat(query.stat, item)) return false;
   if (query.text && !containsText(query.text, item)) return false;
   if (query.additionalStats?.length && !query.additionalStats.every((s) => hasStat(s, item))) return false;
