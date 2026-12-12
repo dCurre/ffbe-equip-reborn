@@ -15,6 +15,24 @@ header {
 
 /* ---- banner ---- */
 
+/* string of lights along the top of the banner (`--garland` is `none` out of the seasonal themes) */
+header::after {
+  content: '';
+  position: absolute;
+  top: 30px;
+  /* clear of the logo, and faded in after the title: behind it and the character they were noise */
+  left: 135px;
+  mask-image: linear-gradient(to right, transparent 200px, currentcolor 500px);
+  right: 0;
+  height: 18px;
+  background-image: var(--garland);
+  background-size: 160px 18px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+  /* over the banner pictures (same layer, later in the page), behind the character and the title */
+  z-index: -1;
+}
+
 .banner-picture {
   --banner-height: 110px;
   position: absolute;
@@ -37,6 +55,19 @@ header {
   height: calc(var(--banner-height) * 100 / 110);
   /* rounds the shadow like the picture */
   filter: drop-shadow(0 1px 3px var(--color-menu-shadow));
+}
+
+/* placed on the logo, so it scales with the banner like it */
+.banner-picture::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--banner-height) * -1 / 110);
+  left: calc(var(--banner-height) * 7 / 110);
+  width: calc(var(--banner-height) * 42 / 110);
+  height: calc(var(--banner-height) * 35 / 110);
+  background: var(--logo-hat) center / contain no-repeat;
+  /* mirrored: the tip falls outwards, to the left of the logo */
+  transform: rotate(-30deg) scaleX(-1);
 }
 
 /* the character stands on the bottom of the strip, taller than it, and the title follows it */
@@ -79,6 +110,7 @@ header {
   line-height: 1em;
   font-weight: 300;
   color: var(--color-on-accent);
+  text-shadow: var(--title-shadow);
 }
 
 .inventory {

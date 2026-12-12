@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { DataStorage } from '../../../core/builder/data-storage';
 import { leaderBoost } from '../../../core/builder/leader-skill';
-import type { EsperBoard } from '../espers/esper-model';
+import type { EsperBoard, EsperInfo } from '../espers/esper-model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -395,15 +395,17 @@ export class Builder {
   }
 
   private async start(): Promise<void> {
-    const [data, cards, enchantments, units, espers, boards] = await Promise.all([
+    const [data, cards, enchantments, units, espers, boards, esperInfo] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
       this.staticData.get<ItemEnchantments>('itemEnchants'),
       this.staticData.get<Record<string, BuilderUnit>>('unitsWithPassives', true),
       this.staticData.get<DefaultEsper[]>('defaultBuilderEspers'),
       this.staticData.get<Record<string, EsperBoard>>('esperBoards'),
+      this.staticData.get<EsperInfo[]>('espers'),
     ]);
     this.game.esperBoards = boards;
+    this.game.esperSummons = Object.fromEntries(esperInfo.map((esper) => [esper.name, esper.summon ?? []]));
     this.game.data = [...data, ...cardsAsItems(cards)];
     this.game.globalData = this.game.data.filter((item) => !item['server']); // no Japan or Exvius Offline items
     // the search of the item picker looks into this text

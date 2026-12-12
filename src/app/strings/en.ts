@@ -1136,7 +1136,7 @@ export const STRINGS = {
     youCanUseThe:
       'You can use the builder, the unit search, the encyclopedia and the other tools without logging in. The site does not use analytics, advertising or tracking cookies.',
     yourBrowserStores:
-      'Your browser keeps a few small values in its local storage: the theme you chose (light or dark), some view choices (such as the order of the events and the filters of your inventory) and, only if you log in, the Google access token and the session identifier described below. They never leave your device except as explained on this page.',
+      'Your browser keeps a few small values in its local storage: the theme you chose (light, dark, Halloween or Christmas), some view choices (such as the order of the events and the filters of your inventory) and, only if you log in, the Google access token and the session identifier described below. They never leave your device except as explained on this page.',
     loggingInWithGoogle: 'Logging in with Google',
     loggingInIsOptional:
       'Logging in is optional. It lets you save your units, inventory, espers, consumables and builder teams. It uses Google Identity Services, loaded only when you log in. The site asks Google for a single permission:',
@@ -1269,6 +1269,8 @@ export const STRINGS = {
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
+    halloween: 'Halloween',
+    christmas: 'Christmas',
     logIn: 'Log in',
     inventoryLoaded: 'Inventory loaded',
     loadingInventory: 'Loading inventory',
@@ -1489,7 +1491,8 @@ export const STRINGS = {
     useSPerBattle: 'use(s) per battle',
     uniqueSelectionOnMulticast: ', unique selection on multicast',
     otherEffects: COMMON.otherEffects,
-    lowerUpgrades: (count: number) => (count ? `${count} lower upgrade(s)` : ''),
+    base: 'Base',
+    noMatchAtLevel: 'No matching effect at this level',
     showLess: COMMON.showLess,
   },
   unitSkillModel: {

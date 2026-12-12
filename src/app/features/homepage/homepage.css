@@ -34,19 +34,19 @@
 }
 
 .layer-1 {
-  background-image: url('../../../../public/img/homepage/backgrounds/background-1.jpg');
+  background-image: var(--home-layer-1);
 }
 
 .layer-2 {
-  background-image: url('../../../../public/img/homepage/backgrounds/background-2.png');
+  background-image: var(--home-layer-2);
 }
 
 .layer-3 {
-  background-image: url('../../../../public/img/homepage/backgrounds/background-3.png');
+  background-image: var(--home-layer-3);
 }
 
 .layer-4 {
-  background-image: url('../../../../public/img/homepage/backgrounds/background-4.png');
+  background-image: var(--home-layer-4);
 }
 
 .layer-border {
@@ -319,7 +319,7 @@
 @media (max-width: 770px) {
   .mainmenu {
     margin-top: -22px;
-    background-image: url('../../../../public/img/homepage/background-fixed/background-fixed.jpg');
+    background-image: var(--home-fixed);
     background-size: cover;
     background-position: center;
   }

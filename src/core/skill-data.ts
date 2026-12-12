@@ -26,6 +26,8 @@ export interface Damage {
   use?: { stat: string };
   /** the Fixed attack type: no killers, dual wield or weapon elements (set by the formula parser) */
   fixedAttack?: boolean;
+  /** `esperSummon`: the Esper's stats (hundreds) combined for the damage type, and its level */
+  esper?: { power: number; level: number };
 }
 
 /** What an effect of a skill does: only what the search reads is typed. */

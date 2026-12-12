@@ -18,174 +18,182 @@
   }
 </div>
 
-<div #box class="panel-box">
-  <table>
-    <colgroup>
-      <col />
-      @if (story()) {
-        <col class="world" />
-        <col class="region" />
-        <col class="progress" />
-      } @else if (!ordered()) {
-        <col class="date" />
-        <col class="kind" />
-        <col class="number" />
-      }
-    </colgroup>
-    <thead>
-      <tr>
+<div class="cap-top">
+  <div #box class="panel-box">
+    <table>
+      <colgroup>
+        <col />
         @if (story()) {
-          <th>
-            {{ t.area }}
-            @if (!loading()) {
-              <span aria-live="polite">({{ rows().length }})</span>
-            }
-          </th>
-          <th class="world">{{ t.world }}</th>
-          <th>{{ t.region }}</th>
-          <th class="number">{{ t.dungeons }}</th>
-        } @else if (ordered()) {
-          <th>
-            {{ t.level }}
-            @if (!loading()) {
-              <span aria-live="polite">({{ rows().length }})</span>
-            }
-          </th>
-        } @else {
-          <th class="sortable" [attr.aria-sort]="ariaSort('name')">
-            <button app-button variant="flat" type="button" (click)="sortBy('name')">
-              {{ t.name }}
+          <col class="world" />
+          <col class="region" />
+          <col class="progress" />
+        } @else if (!ordered()) {
+          <col class="date" />
+          <col class="kind" />
+          <col class="number" />
+        }
+      </colgroup>
+      <thead>
+        <tr>
+          @if (story()) {
+            <th>
+              {{ t.area }}
               @if (!loading()) {
                 <span aria-live="polite">({{ rows().length }})</span>
               }
-              @if (ariaSort('name')) {
-                <app-icon [name]="sort().descending ? 'chevron-down' : 'chevron-up'" />
+            </th>
+            <th class="world">{{ t.world }}</th>
+            <th>{{ t.region }}</th>
+            <th class="number">{{ t.dungeons }}</th>
+          } @else if (ordered()) {
+            <th>
+              {{ t.level }}
+              @if (!loading()) {
+                <span aria-live="polite">({{ rows().length }})</span>
               }
-            </button>
-          </th>
-          <th class="sortable" [attr.aria-sort]="ariaSort('date')">
-            <button app-button variant="flat" type="button" (click)="sortBy('date')">
-              {{ t.date }}
-              @if (ariaSort('date')) {
-                <app-icon [name]="sort().descending ? 'chevron-down' : 'chevron-up'" />
-              }
-            </button>
-          </th>
-          <th class="kind">{{ t.type }}</th>
-          <th class="number">{{ t.quests }}</th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of rows(); track row.key) {
-        @if (row.season) {
-          <tr class="season">
-            <th scope="colgroup" [attr.colspan]="ordered() ? 1 : 4">{{ row.season }}</th>
-          </tr>
-        }
-        <tr class="row" [class.open]="row.key === opened()" (click)="toggle(row.key)">
-          <td>
-            <div class="title">
-              <button app-button variant="flat" type="button" class="name" [attr.aria-expanded]="row.key === opened()">
-                <app-icon [name]="row.key === opened() ? 'chevron-down' : 'chevron-right'" />
-                <span>{{ row.event.name }}</span>
+            </th>
+          } @else {
+            <th class="sortable" [attr.aria-sort]="ariaSort('name')">
+              <button app-button variant="flat" type="button" (click)="sortBy('name')">
+                {{ t.name }}
+                @if (!loading()) {
+                  <span aria-live="polite">({{ rows().length }})</span>
+                }
+                @if (ariaSort('name')) {
+                  <app-icon [name]="sort().descending ? 'chevron-down' : 'chevron-up'" />
+                }
               </button>
-              @if (row.event.offline) {
-                <app-offline-badge />
-              }
-              @if (row.key === opened() && row.several && row.event.page !== '') {
-                <app-wiki-link name="" [page]="row.event.page ?? row.event.name" [anchor]="row.event.anchor" />
-              }
-            </div>
-            @if (!row.progress && row.kind) {
-              <!-- on a phone the type has no column of its own (still read from it: hidden from screen readers here) -->
-              <small class="phone-line kind-line" aria-hidden="true">{{ row.kind }}</small>
-            }
-            @for (found of row.lines; track found.label) {
-              <div class="found">
-                {{ found.label }}:
-                @for (hit of found.hits; track hit.name) {
-                  <button
-                    app-button
-                    variant="link"
-                    type="button"
-                    (click)="$event.stopPropagation(); show(row.key, hit.stage)"
-                  >
-                    {{ hit.name }}
-                  </button>
+            </th>
+            <th class="sortable" [attr.aria-sort]="ariaSort('date')">
+              <button app-button variant="flat" type="button" (click)="sortBy('date')">
+                {{ t.date }}
+                @if (ariaSort('date')) {
+                  <app-icon [name]="sort().descending ? 'chevron-down' : 'chevron-up'" />
                 }
-                @if (found.more > 0) {
-                  <button
-                    app-button
-                    variant="link"
-                    type="button"
-                    class="more"
-                    [attr.aria-expanded]="found.all"
-                    [attr.aria-label]="found.all ? null : t.showMore(found.more)"
-                    (click)="$event.stopPropagation(); toggleLine(found.key)"
-                  >
-                    {{ found.all ? t.showLess : '+' + found.more }}
-                  </button>
-                }
-              </div>
-            }
-          </td>
-          @if (row.progress; as progress) {
-            <td class="world">{{ row.event.world }}</td>
-            <td class="region">
-              <!-- on a phone the world has no column of its own -->
-              <small class="phone-line" aria-hidden="true">{{ row.event.world }}</small>
-              {{ row.event.region }}
-            </td>
-            <td class="number">
-              @if (completed().size) {
-                @if (progress.done === progress.total) {
-                  <app-icon
-                    class="done"
-                    name="check"
-                    role="img"
-                    [title]="t.completed"
-                    [attr.aria-label]="t.completed"
-                  />
-                }
-                {{ progress.done }}/{{ progress.total }}
-              } @else {
-                {{ progress.total }}
-              }
-            </td>
-          } @else if (!ordered()) {
-            <td class="date">{{ row.event.date ?? '—' }}</td>
-            <td class="kind">{{ row.kind }}</td>
-            <td class="number">{{ row.quests }}</td>
+              </button>
+            </th>
+            <th class="kind">{{ t.type }}</th>
+            <th class="number">{{ t.quests }}</th>
           }
         </tr>
-        @if (row.key === opened()) {
-          <tr #openedRow class="drawer">
-            <td [attr.colspan]="ordered() ? 1 : 4">
-              <app-event-detail
-                [event]="row.event"
-                [cleared]="completed()"
-                [challenges]="challenges.hasValue() ? challenges.value() : {}"
-                [scores]="scores.hasValue() ? scores.value() : {}"
-                [stage]="stage()"
-                (stageSelected)="show(row.key, $event)"
-                (closed)="show(null, null)"
-              />
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.key) {
+          @if (row.season) {
+            <tr class="season">
+              <th scope="colgroup" [attr.colspan]="ordered() ? 1 : 4">{{ row.season }}</th>
+            </tr>
+          }
+          <tr class="row" [class.open]="row.key === opened()" (click)="toggle(row.key)">
+            <td>
+              <div class="title">
+                <button
+                  app-button
+                  variant="flat"
+                  type="button"
+                  class="name"
+                  [attr.aria-expanded]="row.key === opened()"
+                >
+                  <app-icon [name]="row.key === opened() ? 'chevron-down' : 'chevron-right'" />
+                  <span>{{ row.event.name }}</span>
+                </button>
+                @if (row.event.offline) {
+                  <app-offline-badge />
+                }
+                @if (row.key === opened() && row.several && row.event.page !== '') {
+                  <app-wiki-link name="" [page]="row.event.page ?? row.event.name" [anchor]="row.event.anchor" />
+                }
+              </div>
+              @if (!row.progress && row.kind) {
+                <!-- on a phone the type has no column of its own (still read from it: hidden from screen readers here) -->
+                <small class="phone-line kind-line" aria-hidden="true">{{ row.kind }}</small>
+              }
+              @for (found of row.lines; track found.label) {
+                <div class="found">
+                  {{ found.label }}:
+                  @for (hit of found.hits; track hit.name) {
+                    <button
+                      app-button
+                      variant="link"
+                      type="button"
+                      (click)="$event.stopPropagation(); show(row.key, hit.stage)"
+                    >
+                      {{ hit.name }}
+                    </button>
+                  }
+                  @if (found.more > 0) {
+                    <button
+                      app-button
+                      variant="link"
+                      type="button"
+                      class="more"
+                      [attr.aria-expanded]="found.all"
+                      [attr.aria-label]="found.all ? null : t.showMore(found.more)"
+                      (click)="$event.stopPropagation(); toggleLine(found.key)"
+                    >
+                      {{ found.all ? t.showLess : '+' + found.more }}
+                    </button>
+                  }
+                </div>
+              }
+            </td>
+            @if (row.progress; as progress) {
+              <td class="world">{{ row.event.world }}</td>
+              <td class="region">
+                <!-- on a phone the world has no column of its own -->
+                <small class="phone-line" aria-hidden="true">{{ row.event.world }}</small>
+                {{ row.event.region }}
+              </td>
+              <td class="number">
+                @if (completed().size) {
+                  @if (progress.done === progress.total) {
+                    <app-icon
+                      class="done"
+                      name="check"
+                      role="img"
+                      [title]="t.completed"
+                      [attr.aria-label]="t.completed"
+                    />
+                  }
+                  {{ progress.done }}/{{ progress.total }}
+                } @else {
+                  {{ progress.total }}
+                }
+              </td>
+            } @else if (!ordered()) {
+              <td class="date">{{ row.event.date ?? '—' }}</td>
+              <td class="kind">{{ row.kind }}</td>
+              <td class="number">{{ row.quests }}</td>
+            }
+          </tr>
+          @if (row.key === opened()) {
+            <tr #openedRow class="drawer">
+              <td [attr.colspan]="ordered() ? 1 : 4">
+                <app-event-detail
+                  [event]="row.event"
+                  [cleared]="completed()"
+                  [challenges]="challenges.hasValue() ? challenges.value() : {}"
+                  [scores]="scores.hasValue() ? scores.value() : {}"
+                  [stage]="stage()"
+                  (stageSelected)="show(row.key, $event)"
+                  (closed)="show(null, null)"
+                />
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td [attr.colspan]="ordered() ? 1 : 4" class="none">
+              @if (loading()) {
+                {{ story() ? t.loadingStory : t.loadingEvents }}
+              } @else if (events().length) {
+                <p>{{ story() ? t.noAreaFound : t.noEventFound }}</p>
+                <button app-button type="button" (click)="clearFilters()">{{ t.clearFilters }}</button>
+              }
             </td>
           </tr>
         }
-      } @empty {
-        <tr>
-          <td [attr.colspan]="ordered() ? 1 : 4" class="none">
-            @if (loading()) {
-              {{ story() ? t.loadingStory : t.loadingEvents }}
-            } @else if (events().length) {
-              <p>{{ story() ? t.noAreaFound : t.noEventFound }}</p>
-              <button app-button type="button" (click)="clearFilters()">{{ t.clearFilters }}</button>
-            }
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
+      </tbody>
+    </table>
+  </div>
 </div>

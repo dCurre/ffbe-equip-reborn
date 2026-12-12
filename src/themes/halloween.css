@@ -1,0 +1,275 @@
+/* Halloween theme: shown from 15 October to 2 November (see theme.ts). A purple night with pumpkin orange,
+   bunting on the header over a graveyard banner, a witch hat on the logo, pumpkins on the cards; same tokens as every theme. */
+
+:root[data-theme='halloween'] {
+  color-scheme: dark;
+  --color-background: #130e20;
+  --color-text: #efe9f8;
+  --color-link: #ffa64d;
+  --color-link-hover: #ffc68a;
+  --color-border: #4b3569;
+  --color-panel: #1f1733;
+  --color-panel-heading: #43235f;
+  /* the frame of the button that supports the site (Ko-fi) */
+  --color-support-border: #e8821e;
+  --color-modal-header: #43235f;
+  --color-accent: #c9a8f5;
+  /* a value raised by a passive */
+  --color-buff: #5fd35f;
+  --color-scrollbar-track: #130e20;
+  --color-scrollbar-thumb: #7c55ab;
+
+  --color-header-background: #2a1447;
+  --color-header-border: #ff8a1f;
+  --color-tab-background: #6e3208;
+  --color-tab-border: #b85a12;
+  --color-tab-text: #ffe4c7;
+  --color-tab-text-hover: #ffffff;
+  --color-tab-active-border: #ff8a1f;
+  --color-tab-active-text: #ffffff;
+  --color-leader-text: #ffc68a;
+  --color-leader-background: #43235f;
+  --color-button-background: #2b2045;
+  --color-button-border: #5e4687;
+  --color-button-text: #efe9f8;
+  --color-button-hover-background: #3e2d61;
+  --color-button-selected-border: #c9a8f5;
+  --color-status-background: #43235f;
+  --color-status-border: #6b3a99;
+  --color-status-text: #ffffff;
+  --color-status-label: #d9c6f2;
+  --color-menu-background: #1f1733;
+  --color-menu-hover-background: #6b3a99;
+  --color-menu-hover-text: #ffffff;
+  --color-menu-text: #efe9f8;
+  --color-input-background: #0e0a19;
+  --color-input-border: #5e4687;
+  --color-input-text: #efe9f8;
+  --hex-background: #292929;
+  --hex-color: #909090;
+  --color-alert-info-text: #ffffff;
+  --color-alert-info-background: #1f77b4;
+  --color-alert-info-border: #1f77b4;
+  --color-alert-danger-text: #ffffff;
+  --color-alert-danger-background: #c0392b;
+  --color-alert-danger-border: #c0392b;
+
+  /* shared by several parts of the site */
+  --color-on-accent: #ffffff;
+  --color-danger: #ff6b6b;
+  --color-primary: #6b3a99;
+  --color-neutral: #808080;
+  /* secondary text: labels, legends */
+  --color-soft-text: #b9abd0;
+  --color-neutral-light: lightgray;
+  --banner-picture: url('../../public/img/halloween/graveyard.svg');
+
+  /* the colours of the single parts of the site */
+  --color-pinned: limegreen;
+  /* an item of the Builder result under the pointer */
+  --color-slot-hover-background: rgba(255, 255, 255, 0.05);
+  --color-enhanced-slot-text: #e8836b;
+  --color-running-glow: #fff;
+  --color-danger-solid-background: #c9302c;
+  --color-count-badge-missing: indianred;
+  --color-count-badge: #555;
+  --color-level-missing: indianred;
+  --color-excluded-flag: #d9534f;
+  --color-offline: #8e44ad;
+  --color-own-item-row: rgba(212, 175, 55, 0.16);
+  --color-experimental-background: #474747;
+  --color-boosted-outline: black;
+  --color-boosted: chartreuse;
+  --color-stat-max-door: #ba68c8;
+  --color-stat-door: #e57373;
+  --color-stat-max-pot: #5b9bd5;
+  --color-stat-potted: #5cb85c;
+  --color-board-inner-shadow: #00000050;
+  --color-hex-killer: #f1ded3;
+  --color-hex-resist: #e3e79f;
+  --color-hex-ability: #e9dace;
+  --color-hex-spr: #bae1ff;
+  --color-hex-mag: #bfaebf;
+  --color-hex-def: #ffdfba;
+  --color-hex-atk: #ffb3ba;
+  --color-hex-mp: #baffc9;
+  --color-hex-hp: #ffffba;
+  --color-hex-selected-text: black;
+  --color-sp-background: #052464;
+  /* the SP over the available ones, on `--color-sp-background` */
+  --color-sp-over: #ff8a80;
+  --color-bonus: #45c466;
+  --color-esper-secondary-text: #a3a3a3;
+  --color-limit-break: #ff8a1f;
+  --color-esper-icon-shadow: rgba(0, 0, 0, 0.5);
+  --color-sort-arrow-active: #d3d3d3;
+  --color-sort-arrow: #6e6e6e;
+  --color-esper-tab-icon-shadow: rgba(0, 0, 0, 0.4);
+  --color-esper-tab-selected-border: #dddddd;
+  --color-scroll-shadow: rgba(0, 0, 0, 0.5);
+  --color-kuppo-text: #535038;
+  --color-menu-fade-start: rgba(0, 0, 0, 1);
+  --color-menu-fade-end: rgba(0, 0, 0, 0);
+  --color-menu-border-base: #000a26;
+  --color-card-overflow: indianred;
+  --color-used-stat-background: #777;
+  --color-trust-tip-shadow: #00000040;
+  --color-unit-shadow: #00000047;
+  --color-search-highlight: #4a4a85;
+  --color-picker-selected-background: blue;
+  --color-picker-hover-text: #222;
+  --color-enhancement-text: #ff8a7a;
+  --color-menu-shadow: rgba(0, 0, 0, 0.175);
+  --color-menu-border: rgba(0, 0, 0, 0.15);
+  --color-menu-arrow-outline: black;
+  --color-menu-arrow: white;
+  --color-tab-active-shadow: rgba(0, 0, 0, 0.2);
+  --color-tab-hover-shadow: rgba(0, 0, 0, 0.1);
+  --color-flag-active-glow: #3166ff;
+  --color-flag-hover-glow: #d0d0d0;
+  --color-busy-overlay: black;
+  --color-filter-menu-border: var(--color-border);
+  --color-filter-menu-background: transparent;
+  --color-tile-involved-text: chartreuse;
+  --color-tile-value-outline: #000;
+  --color-modal-shadow: rgba(0, 0, 0, 0.5);
+  --color-modal-border: rgba(0, 0, 0, 0.2);
+  --color-field-debuff: crimson;
+  --color-field-buff: forestgreen;
+  --color-tooltip-background: #000;
+  --color-progress-text: #ffffff;
+  --color-progress-text-shadow: rgba(0, 0, 0, 0.6);
+  --color-progress-over: #d32f2f;
+  --color-progress-finished: skyblue;
+  --color-progress: #4caf50;
+  --color-tag-multicast: blue;
+  --color-tag-magic: darkcyan;
+  --color-tag-skill: #6a991d;
+  --color-tag-equip: #8a5a2b;
+  --color-tag-materia: #7b3fa0;
+  --color-tag-esper: #a03a5c;
+  --color-tag-summon: #7a4fb0;
+  --color-tag-lb: #723232;
+  --color-tag-stat: #2d89a0;
+  --color-tag-damage: #b38900;
+  --color-select-mark: darkorange;
+  /* the orange of the EX ability icon */
+  --color-ex-ability: #f57c00;
+  --color-scroll-top-arrow: #ffffff;
+  --color-scroll-top-background: #6b3a99;
+  --color-toast-error: #d9534f;
+  --color-toast-warning: #f0ad4e;
+  --color-toast-success: #5cb85c;
+  --color-code-background: #222222;
+  --color-code-text: #f48fb1;
+  --color-panel-shadow: rgba(0, 0, 0, 0.05);
+  --color-unit-owned: #2f2150;
+  --color-unit-owned-seven: #4a2410;
+  --color-unit-not-owned: color-mix(in srgb, currentcolor 3%, transparent);
+  --color-unit-border: color-mix(in srgb, currentcolor 14%, transparent);
+  --color-unit-border-soft: #ffffff20;
+  --color-unit-seven-border: indianred;
+  --color-unit-accent: var(--color-accent);
+  --color-unit-seven-accent: indianred;
+  --color-unit-complete: #2f7d4f;
+  --color-unit-complete-bg: #2f7d4f59;
+  --color-unit-complete-text: #86efac;
+  --color-unit-partial: #d9a21b;
+  --color-unit-partial-bg: #d9a21b2e;
+  --color-unit-partial-text: #ffd36b;
+  --color-unit-pill: color-mix(in srgb, currentcolor 8%, transparent);
+  --color-unit-pill-border: color-mix(in srgb, currentcolor 18%, transparent);
+  --color-unit-pill-owned: #1f6f99;
+  --color-unit-tag: #0f172ae6;
+  --color-unit-action-background: #2b2045;
+  --color-unit-action-text: #ddd;
+  --color-unit-action-border: #888;
+  --color-modal-backdrop: rgba(0, 0, 0, 0.7);
+  --color-image-text: #ffffff;
+  --color-image-note: #aaaaaa;
+  --color-image-empty: #888888;
+  --color-image-placeholder: #6fa8dc;
+  --color-image-enhanced: #e74c3c;
+  --color-image-shade: #000000;
+  --color-image-positive: #00ff00;
+  --color-image-negative: #ff0000;
+  --color-image-background-start: #0000b2;
+  --color-image-background-end: #00002d;
+  /* Unit Search and filter headings */
+  --color-heading-link: #ffa64d;
+  /* the amounts that matched the filters, beside a unit or an item */
+  --color-match-background: #d9a21b24;
+  --color-match-text: #ffd36b;
+  /* the unit or item whose detail is shown */
+  --color-result-selected: #2f2150;
+  /* decorations: the bunting of the header */
+  --garland: url('../../public/img/halloween/bunting.svg');
+  --falling: none;
+  --title-shadow: 0 2px 4px #000000, 0 0 10px #2a0b47;
+  --cap: url('../../public/img/halloween/pumpkin-cap.svg');
+  /* the home page: the jack-o'-lantern wood of the game (battle_bg_4004, asset dump), grass in front */
+  --home-layer-1: none;
+  --home-layer-2: none;
+  --home-layer-3: url('../../public/img/halloween/wood.jpg');
+  --home-layer-4: url('../../public/img/halloween/grass.svg');
+  --home-fixed: url('../../public/img/halloween/wood-fixed.jpg');
+  --cap-tab: none;
+  --logo-hat: url('../../public/img/halloween/witch-hat.svg');
+  --falling-animation: none;
+}
+
+/* the whole wood moves as one piece (not stretched), a bit taller than the menu so its edges never show */
+:root[data-theme='halloween'] .mainmenu .layer-3 {
+  top: 0;
+  height: 110%;
+  background-size: cover;
+  background-position: center 30%;
+}
+
+:root[data-theme='halloween'] .mainmenu .layer-4 {
+  top: calc(100% - 95px);
+  height: 130px;
+  min-height: 0;
+}
+
+/* the pumpkins stand on the edge, so their cap is taller than a snow one and above the card */
+:root[data-theme='halloween'] app-panel::before,
+:root[data-theme='halloween'] app-builder-tabs::before,
+:root[data-theme='halloween'] .cap-top::before {
+  top: -17px;
+  height: 20px;
+  background-size: auto 20px;
+}
+
+/* a card with tabs has them over the row, not behind its labels */
+:root[data-theme='halloween'] app-tab-panel {
+  display: block;
+  position: relative;
+  padding-top: 17px; /* inside its box: a scrolling column would cut them outside */
+}
+
+:root[data-theme='halloween'] app-tab-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: var(--cap) repeat-x;
+  background-size: auto 20px;
+  pointer-events: none;
+}
+
+:root[data-theme='halloween'] app-tab-panel .pane::before {
+  content: none;
+}
+
+/* the unit card of the Builder would cut them */
+:root[data-theme='halloween'] .build-card {
+  overflow: visible;
+}
+
+/* room over a table, so they do not sit on the fields above it */
+:root[data-theme='halloween'] .cap-top {
+  margin-top: 20px;
+}

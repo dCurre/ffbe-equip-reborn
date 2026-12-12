@@ -6,6 +6,7 @@ import type { BuildItem, Formula, StatValues } from '../../../../core/builder/bu
 import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
 import { learnedSkills, type SkillUnit } from '../../unit-search/unit-search-model';
 import type { LeaderSkill } from '../../../../core/builder/leader-skill';
+import { SUMMON_PREFIX } from '../../espers/esper-model';
 import { typeList } from '../../../../core/constants/item-types';
 import { is7StarOrNV, maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
 import { compareUnitNames, type UnitData } from '../../../game/models/unit.model';
@@ -174,7 +175,7 @@ export class BuilderState {
       for (const item of build?.build ?? []) {
         for (const skill of item?.skills ?? []) {
           const id = String(skill.id);
-          if (!own.has(id)) found.set(id, { skill: { ...skill, id }, kind: item!.type === 'materia' || item!.type === 'esper' ? item!.type : 'equip' } as ItemSkill);
+          if (!own.has(id)) found.set(id, { skill: { ...skill, id }, kind: id.startsWith(SUMMON_PREFIX) ? 'summon' : item!.type === 'materia' || item!.type === 'esper' ? item!.type : 'equip' } as ItemSkill);
         }
       }
       return [...found.values()];

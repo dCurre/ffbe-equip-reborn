@@ -23,7 +23,7 @@ import { RarityStars } from '../../../shared/components/rarity-stars/rarity-star
 import { TabBar } from '../../../shared/components/tab-bar/tab-bar';
 import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
 import { highlightText } from '../../../shared/helpers/highlight';
-import { pictureId } from '../../../shared/helpers/unit-picture';
+import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { ServerContext } from '../../../shared/services/server-context';
 import { StaticData } from '../../../shared/services/static-data';
 import { STRINGS } from '../../../strings/en';
@@ -62,7 +62,7 @@ interface Resist {
 /** The icon, or the whole figure (`ills`), of a unit at its max rarity. */
 export function unitPicture(unit: SkillUnit, kind: 'icon' | 'ills'): string {
   const max = unit.max_rarity === 'NV' ? '7' : unit.max_rarity;
-  return `img/units/unit_${kind}_${pictureId(unit.id).slice(0, -1)}${max}.png`;
+  return `img/units/unit_${kind}_${rarityPictureId(unit.id, max)}.png`;
 }
 
 /** The roles of a unit, the ones that are not searched dimmed while some role is searched. */
@@ -142,39 +142,41 @@ export class UnitDetail {
       : this.matched(),
   );
   protected readonly showLb = computed(() => this.ids().includes('lb'));
-  private readonly groups = computed(() => {
+  protected readonly tabs = computed((): { key: DetailTab; title: string }[] => [
+    { key: 'skills', title: this.open() ? this.t.skills : this.t.matchingSkills },
+    { key: 'traits', title: this.t.killersAndResistances },
+  ]);
+  /**
+   * A skill is shown at one level of its upgrades, with all its levels even when only some match the search (the others
+   * are disabled); closed, with only the effects that match the search.
+   */
+  protected readonly compact = computed(() => {
     const unit = this.unit();
-    const group = (cls: string, skills: OwnSkill[]): { cls: string; skills: OwnSkill[] } => ({
+    const ids = this.ids();
+    const group = (cls: string, skills: OwnSkill[]) => ({
       cls,
-      skills: skills.filter((skill) => this.ids().includes(skill.id)),
+      skills: latestUpgrades(skills)
+        .filter(({ levels }) => levels.some((level) => ids.includes(level.id)))
+        .map(({ skill, levels }) => ({
+          skill,
+          levels: levels.map((level) => ({
+            skill: level,
+            only: this.only(level, cls === 'passives' ? cls : 'actives'),
+          })),
+        })),
     });
     return [group('actives', unit.actives), group('passives', unit.passives), group('magics', unit.magics)].filter(
       (g) => g.skills.length,
     );
   });
-  protected readonly tabs = computed((): { key: DetailTab; title: string }[] => [
-    { key: 'skills', title: this.open() ? this.t.skills : this.t.matchingSkills },
-    { key: 'traits', title: this.t.killersAndResistances },
-  ]);
-  /** closed, a skill shows the effects that match the search and only its highest upgrade; opened, everything */
-  protected readonly compact = computed(() =>
-    this.groups().map(({ cls, skills }) => ({
-      cls,
-      skills: this.upgrades(skills).map(({ skill, lower }) => ({
-        skill,
-        lower,
-        only: this.only(skill, cls === 'passives' ? cls : 'actives'),
-      })),
-    })),
-  );
   protected readonly onlyLb = computed(() => this.only({}, 'lb'));
-  /** a skill opened or closed: its texts are marked again */
+  /** a skill opened or closed, or another level picked: its texts are marked again */
   protected readonly redraw = signal(0);
-  /** the amounts to mark in the texts of the skills (of their lower upgrades too) */
+  /** the amounts to mark in the texts of the skills (of every level of their upgrades) */
   private readonly marked = computed(() => {
     if (this.open()) return [];
     const lines = this.compact().flatMap((group) =>
-      group.skills.flatMap(({ skill, lower, only }) => [skill, ...lower].flatMap((one) => one.effects.filter(only!))),
+      group.skills.flatMap(({ levels }) => levels.flatMap(({ skill, only }) => skill.effects.filter(only!))),
     );
     if (this.showLb()) lines.push(...this.unit().lb.maxEffects.filter(this.onlyLb()!));
     return effectAmounts(lines, this.state()).map((amount) => `${amount}%`);
@@ -207,10 +209,6 @@ export class UnitDetail {
       const box = this.skills()?.nativeElement;
       if (box) highlightText(box, marked, 'matched');
     });
-  }
-
-  private upgrades(skills: OwnSkill[]): { skill: OwnSkill; lower: OwnSkill[] }[] {
-    return this.open() ? skills.map((skill) => ({ skill, lower: [] })) : latestUpgrades(skills);
   }
 
   private only(

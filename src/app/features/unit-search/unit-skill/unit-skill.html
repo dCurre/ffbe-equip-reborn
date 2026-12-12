@@ -1,13 +1,13 @@
 <div class="skill">
-  <div><img class="skillIcon" [src]="'img/items/' + skill().icon" alt="" /></div>
+  <div><img class="skillIcon" [src]="'img/items/' + active().icon" alt="" /></div>
   <div class="nameAndEffects">
     <div class="nameLine">
       <div>
         <span class="name"
-          >{{ skill().name }}
+          >{{ title() }}
           @if (!repeated()) {
-            @if (skill().equipedConditions) {
-              <span class="condition"><app-unit-equiped-condition [conditions]="skill().equipedConditions!" /></span>
+            @if (active().equipedConditions) {
+              <span class="condition"><app-unit-equiped-condition [conditions]="active().equipedConditions!" /></span>
             }
             <app-unit-skill-tags [skill]="shown()" />
           }
@@ -25,19 +25,28 @@
             {{ shown().mpCost }}<span class="mpCostLabel">{{ t.mp }}</span>
           </div>
         }
-        @if (skill().rarity && skill().level) {
+        @if (active().rarity && active().level) {
           <div class="rarityAndLevel">
-            <span class="rarity"><app-rarity-stars [rarity]="'' + skill().rarity" /></span>
-            @if (skill().exLevel) {
-              <span class="exLevel">{{ t.ex }}{{ skill().exLevel }}</span>
+            <span class="rarity"><app-rarity-stars [rarity]="rarity()" /></span>
+            @if (active().exLevel) {
+              <span class="exLevel">{{ t.ex }}{{ active().exLevel }}</span>
             } @else {
-              <span class="level">{{ t.lvl }} {{ skill().level }}</span>
+              <span class="level">{{ t.lvl }} {{ active().level }}</span>
             }
           </div>
         }
       }
     </div>
     @if (!repeated()) {
+      @if (levels().length > 1) {
+        <app-choice-group
+          class="levels"
+          [single]="true"
+          [choices]="levelButtons().choices"
+          [selected]="['' + picked()]"
+          (selectedChange)="pick($event)"
+        />
+      }
       @if (cooldown(); as first) {
         <span class="effect"
           >{{ t.availableTurn }} {{ first.startTurn }} ({{ first.cooldownTurns }} {{ t.turnsCooldown }}</span
@@ -79,10 +88,3 @@
     }
   </div>
 </div>
-@if (expanded() && lowerUpgrades().length) {
-  <div class="lower">
-    @for (lower of lowerUpgrades(); track lower.id) {
-      <app-unit-skill [skill]="lower" [topLevel]="topLevel()" [already]="already()" />
-    }
-  </div>
-}

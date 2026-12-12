@@ -98,9 +98,8 @@
   color: var(--color-link);
 }
 
-/* the lower upgrades, under the highest one and set apart from the next skill */
-.lower {
-  padding-left: 12px;
-  margin: 0 0 10px 20px;
-  border-left: 2px solid var(--color-border);
+/* the buttons of the levels of an upgraded skill, between its name and its effects */
+.levels {
+  display: flex;
+  margin: 4px 0 6px;
 }

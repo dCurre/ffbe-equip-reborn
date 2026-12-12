@@ -184,6 +184,8 @@ function addDamageStats(damage: Damage, add: (...stats: string[]) => void): void
     add(damageType === 'mind' ? mindStat() : 'atk');
   } else if (mechanism === 'hybrid') {
     add(...(fixedAttack ? ['meanDamageVariance'] : weaponStats), 'atk', 'mag');
+  } else if (mechanism === 'esperSummon') {
+    add('evoMag', 'evokeDamageBoost.all');
   } else if (summonerMechanisms.includes(mechanism)) {
     add('evoMag', 'evokeDamageBoost.all', 'meanDamageVariance');
     if (magSplit! > 0) add('mag');

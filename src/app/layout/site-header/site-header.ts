@@ -7,7 +7,7 @@ import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/rou
 import { GoogleDrive } from '../../shared/services/google-drive';
 import { Inventory } from '../../shared/services/inventory';
 import { Language, LANGUAGES, ServerContext } from '../../shared/services/server-context';
-import { Theme, themeName, THEMES } from '../../shared/services/theme';
+import { Theme, themeName } from '../../shared/services/theme';
 import { STRINGS } from '../../strings/en';
 import { KO_FI_URL } from '../site-footer/site-footer';
 
@@ -52,7 +52,6 @@ export class SiteHeader {
     matrixParams: 'ignored',
     fragment: 'ignored',
   };
-  protected readonly themes = THEMES;
   protected readonly languages = LANGUAGES;
   protected readonly serverContext = inject(ServerContext);
   protected readonly theme = inject(Theme);

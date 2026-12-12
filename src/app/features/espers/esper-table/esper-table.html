@@ -7,48 +7,53 @@
   @if (ownedCount() === 0) {
     <app-alert><app-icon name="info" /> {{ t.youDonTOwn }}</app-alert>
   } @else {
-    <div class="table-panel panel-box">
-      <table>
-        <thead>
-          <tr>
-            @for (col of columns(); track col.column) {
-              <th
-                [class]="col.column"
-                [class.active]="sort().column === col.column"
-                [class.desc]="sort().column === col.column && sort().descending"
-                [attr.aria-sort]="sort().column !== col.column ? null : sort().descending ? 'descending' : 'ascending'"
-                (click)="sorted.emit(col.column)"
-              >
-                <button type="button">{{ col.label }}</button>
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.info.name) {
+    <div class="cap-top">
+      <div class="table-panel panel-box">
+        <table>
+          <thead>
             <tr>
-              <td class="esper-desc" (click)="opened.emit(row.info.name)">
-                <app-icon [name]="icon(row.info.name, row.esper.rarity)" size="var(--esper-icon-size)" />
-                <button type="button" class="name">
-                  {{ row.info.name }} <span class="rarity"><app-rarity-stars [rarity]="'' + row.esper.rarity" /></span>
-                </button>
-                <div class="sp">{{ row.sp.used }} / {{ row.sp.available }}</div>
-              </td>
-              <td>{{ row.esper.level }}</td>
-              @for (stat of stats; track stat) {
-                <td class="stat">
-                  <span class="bonus">+{{ bonus(row.esper, stat) }}</span> ({{ value(row.esper, stat) }})
-                </td>
+              @for (col of columns(); track col.column) {
+                <th
+                  [class]="col.column"
+                  [class.active]="sort().column === col.column"
+                  [class.desc]="sort().column === col.column && sort().descending"
+                  [attr.aria-sort]="
+                    sort().column !== col.column ? null : sort().descending ? 'descending' : 'ascending'
+                  "
+                  (click)="sorted.emit(col.column)"
+                >
+                  <button type="button">{{ col.label }}</button>
+                </th>
               }
-              <td class="resists"><app-resist-list [resist]="row.esper.resist" /></td>
-              <td class="killers">
-                <app-killer-list [killers]="row.esper.killers" />
-                <app-esper-limit-break [killers]="row.esper.limitKillers" compact />
-              </td>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.info.name) {
+              <tr>
+                <td class="esper-desc" (click)="opened.emit(row.info.name)">
+                  <app-icon [name]="icon(row.info.name, row.esper.rarity)" size="var(--esper-icon-size)" />
+                  <button type="button" class="name">
+                    {{ row.info.name }}
+                    <span class="rarity"><app-rarity-stars [rarity]="'' + row.esper.rarity" /></span>
+                  </button>
+                  <div class="sp">{{ row.sp.used }} / {{ row.sp.available }}</div>
+                </td>
+                <td>{{ row.esper.level }}</td>
+                @for (stat of stats; track stat) {
+                  <td class="stat">
+                    <span class="bonus">+{{ bonus(row.esper, stat) }}</span> ({{ value(row.esper, stat) }})
+                  </td>
+                }
+                <td class="resists"><app-resist-list [resist]="row.esper.resist" /></td>
+                <td class="killers">
+                  <app-killer-list [killers]="row.esper.killers" />
+                  <app-esper-limit-break [killers]="row.esper.limitKillers" compact />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   }
 </div>

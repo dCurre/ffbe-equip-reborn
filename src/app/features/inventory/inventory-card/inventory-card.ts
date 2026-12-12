@@ -6,7 +6,7 @@ import { ItemPicture } from '../../../game/components/item-picture/item-picture'
 import { Enchantments, ItemEntry } from '../inventory-model';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
-import { pictureId } from '../../../shared/helpers/unit-picture';
+import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { STRINGS } from '../../../strings/en';
 
 /** One item of the inventory: how many are owned, the buttons to change them, and what the tab adds (the STMR recipe). */
@@ -40,8 +40,7 @@ export class InventoryCard {
   }
 
   protected stmrImage(): string {
-    const unitId = pictureId(this.line().item['stmrUnit']!);
-    return `img/units/unit_icon_${unitId.substring(0, unitId.length - 1)}7.png`;
+    return `img/units/unit_icon_${rarityPictureId(this.line().item['stmrUnit']!, 7)}.png`;
   }
 
   protected range(count: number | undefined): number[] {

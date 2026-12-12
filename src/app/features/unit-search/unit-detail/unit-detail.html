@@ -62,12 +62,7 @@
           <div class="group">
             <span class="groupName">{{ labels[group.cls] }}</span>
             @for (line of group.skills; track line.skill.id) {
-              <app-unit-skill
-                [skill]="line.skill"
-                [only]="line.only"
-                [lowerUpgrades]="line.lower"
-                (toggled)="redraw.set(redraw() + 1)"
-              />
+              <app-unit-skill [skill]="line.skill" [levels]="line.levels" (toggled)="redraw.set(redraw() + 1)" />
             }
           </div>
         }
