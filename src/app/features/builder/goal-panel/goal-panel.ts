@@ -20,6 +20,7 @@ const TAGS: Record<string, string | undefined> = {
   equip: 'equip',
   materia: 'materia',
   esper: 'esper',
+  summon: 'summon',
   magic: 'magic',
   multicast: 'multicast',
 };

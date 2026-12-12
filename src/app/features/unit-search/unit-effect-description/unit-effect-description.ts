@@ -18,6 +18,10 @@ export class UnitEffectDescription {
   protected readonly effect = computed(() => this.entry().effect);
   protected readonly groups = computed(() => (this.effect()?.resist ? resistGroups(this.effect()!) : []));
   protected readonly turns = computed(() => (this.effect() ? turnsAndTargets(this.effect()!) : ''));
-  /** the text of the game; one of them has a `<br>` where a line ends */
-  protected readonly text = computed(() => String(this.entry().desc ?? '').replaceAll('<br>', '\n'));
+  /** the text of the game without the ids it writes after the skills (`Pod Charge+1 (916762)`); one has a `<br>` where a line ends */
+  protected readonly text = computed(() =>
+    String(this.entry().desc ?? '')
+      .replaceAll('<br>', '\n')
+      .replace(/\s?\(\d{5,}\)/g, ''),
+  );
 }

@@ -111,7 +111,6 @@
   --color-menu-fade-end: rgba(0, 0, 0, 0);
   --color-menu-border-base: #000a26;
   --color-card-overflow: indianred;
-  --color-skill-group-border: #aaa;
   --color-used-stat-background: #777;
   --color-trust-tip-shadow: #00000040;
   --color-unit-shadow: #00000047;
@@ -142,14 +141,13 @@
   --color-progress-over: #d32f2f;
   --color-progress-finished: skyblue;
   --color-progress: #4caf50;
-  --color-side-button-shadow: rgba(0, 0, 0, 0.2);
-  --color-side-button-background: green;
   --color-tag-multicast: blue;
   --color-tag-magic: darkcyan;
   --color-tag-skill: #6a991d;
   --color-tag-equip: #8a5a2b;
   --color-tag-materia: #7b3fa0;
   --color-tag-esper: #a03a5c;
+  --color-tag-summon: #7a4fb0;
   --color-tag-lb: #723232;
   --color-tag-stat: #2d89a0;
   --color-tag-damage: #b38900;
@@ -203,4 +201,18 @@
   --color-match-text: #ffd36b;
   /* the unit or item whose detail is shown */
   --color-result-selected: #2b3943;
+  /* decorations: none in this theme */
+  --garland: none;
+  --falling: none;
+  --title-shadow: none;
+  --cap: none;
+  /* the home page: four layers that move with the mouse, and the picture of a narrow screen */
+  --home-layer-1: url('../../public/img/homepage/backgrounds/background-1.jpg');
+  --home-layer-2: url('../../public/img/homepage/backgrounds/background-2.png');
+  --home-layer-3: url('../../public/img/homepage/backgrounds/background-3.png');
+  --home-layer-4: url('../../public/img/homepage/backgrounds/background-4.png');
+  --home-fixed: url('../../public/img/homepage/background-fixed/background-fixed.jpg');
+  --cap-tab: none;
+  --logo-hat: none;
+  --falling-animation: none;
 }

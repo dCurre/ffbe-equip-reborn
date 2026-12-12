@@ -144,6 +144,10 @@ li a.disabled {
   background-color: var(--color-tag-materia);
 }
 
+.tag[data-kind='summon'] {
+  background-color: var(--color-tag-summon);
+}
+
 .tag[data-kind='esper'] {
   background-color: var(--color-tag-esper);
 }

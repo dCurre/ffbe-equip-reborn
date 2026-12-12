@@ -5,7 +5,7 @@
       <app-icon name="kofi" height="16" title="" /> <span class="support-label">{{ t.support }}</span>
     </a>
     <select [attr.aria-label]="t.theme" (change)="chooseTheme($event)">
-      @for (option of themes; track option.name) {
+      @for (option of theme.available; track option.name) {
         <option [value]="option.name" [selected]="option.name === theme.current()">{{ option.label }}</option>
       }
     </select>
@@ -32,7 +32,7 @@
     <img
       class="banner-person"
       loading="lazy"
-      [src]="'img/banner/' + banner() + '.png'"
+      [src]="'img/' + theme.bannerFolder() + (theme.bannerFolder() === 'banner' ? '/' : '/banner-') + banner() + '.png'"
       alt=""
       width="320"
       height="160"

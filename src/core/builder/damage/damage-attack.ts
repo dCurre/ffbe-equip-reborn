@@ -173,6 +173,8 @@ export function calculateDamage(
     } else {
       statValueToUse = 0;
     }
+  } else if (formula.value.mechanism == 'esperSummon') {
+    defendingStat = formula.value.damageType == 'body' ? 'def' : 'spr';
   } else if (formula.value.mechanism == 'mpMagPhysicalDamage') {
     applicableKillerType = 'physical';
     defendingStat = 'spr';
@@ -303,6 +305,15 @@ export function calculateDamage(
   var defendingStatValue = enemyStats[defendingStat as 'def'];
   if (formula.value.ignore && formula.value.ignore[defendingStat]) {
     defendingStatValue = defendingStatValue * (1 - formula.value.ignore[defendingStat] / 100);
+  }
+
+  if (formula.value.mechanism == 'esperSummon') {
+    // wiki, "Esper damage": (power x (1 + EVO MAG))^2 / defence x modifier x (1 + Esper level / 100) x variance; the power is rounded down for both kinds (as the wiki says; in game only the magical one is, the physical one of Ifrit is 0.6% higher: owner's choice, 2026-12-11)
+    const { power, level } = formula.value.esper;
+    const summon =
+      (Math.floor(power * evoMagMultiplier) ** 2 * coef * evokeDamageBoostMultiplier * resistModifier * (1 + level / 100)) /
+      (defendingStatValue * (1 + (enemyStats.buffs[defendingStat] - enemyStats.breaks[defendingStat]) / 100));
+    return { min: summon * 0.85, avg: summon * 0.925, max: summon, switchWeapons: false };
   }
 
   var baseDamage =

@@ -189,12 +189,12 @@ export const defaultMonsterAttackFormula: Formula = {
 
 // --- The choices of the goal select of a unit ---
 
-export type GoalKind = 'damage' | 'stat' | 'lb' | 'skill' | 'equip' | 'materia' | 'esper' | 'magic' | 'multicast' | '';
+export type GoalKind = 'damage' | 'stat' | 'lb' | 'skill' | 'equip' | 'materia' | 'esper' | 'summon' | 'magic' | 'multicast' | '';
 
 /** An ability given by an item of the build: the goal can be it. */
 export interface ItemSkill {
   skill: OwnSkill;
-  kind: 'equip' | 'materia' | 'esper';
+  kind: 'equip' | 'materia' | 'esper' | 'summon';
 }
 
 export interface GoalOption {
@@ -312,7 +312,7 @@ export function goalOptions(unit: SkillUnit, level = Infinity, itemSkills: reado
       label: skill.name,
       disabled: nothing,
       kind,
-      icon: `img/items/${skill.icon}`,
+      icon: skill.icon?.startsWith('img/') ? skill.icon : `img/items/${skill.icon}`,
       note: nothing ? missing : undefined,
     };
   };
@@ -341,7 +341,7 @@ export function goalOptions(unit: SkillUnit, level = Infinity, itemSkills: reado
     label: skill.name + notSupported(formula),
     disabled: !!formula.notSupported,
     kind: formula.notSupported ? '' : kind,
-    icon: `img/items/${skill.icon}`,
+    icon: skill.icon?.startsWith('img/') ? skill.icon : `img/items/${skill.icon}`,
     upgraded: skill.ifUsedLastTurn
       ? STRINGS.goal.usedLastTurn([...new Set<string>(skill.ifUsedLastTurn.map((x) => x.name))].sort().join(','))
       : undefined,

@@ -63,9 +63,21 @@ export interface EsperBoard {
   progression: Record<string, number[]>;
 }
 
+/** The evocation of one rarity (`summon` of `espers.json`): the damage part is left out for the ones that do not hurt. */
+export interface EsperSummon {
+  name?: string;
+  type?: 'physical' | 'magical';
+  element?: string;
+  modifier?: number;
+  evo?: string;
+  effects: string[];
+}
+
 export interface EsperInfo {
   id: string;
   name: string;
+  /** one evocation per rarity */
+  summon?: EsperSummon[];
   /** the highest rarity (stars) of the Esper, 3 or 1: the name comes from the game data and is not a level (see `LEVEL_RANGE`) */
   maxLevel: number;
 }
@@ -454,8 +466,54 @@ export function decodeEsperLink(text: string, espers: EsperInfo[]): OwnedEsper |
   };
 }
 
-/** The abilities an Esper teaches: its selected nodes (owned), else the nodes of its board link (game Espers, links). */
-export function esperSkills(esper: CoreEsper, board: EsperBoard | undefined): Skill[] {
+/** The id of the evocation of an Esper in the goal list. */
+export const SUMMON_PREFIX = 'summon-';
+
+/**
+ * The evocation damage of the rarity the Esper has, as a skill the goal can maximize (wiki Mechanics, "Esper damage"):
+ * the Esper's stats are fixed, so only EVO MAG, the evoke boost and the enemy count.
+ */
+function summonSkill(esper: CoreEsper, summons: EsperSummon[] | undefined): Skill[] {
+  const [, linkRarity, linkLevel] = decodeURI(esper.buildLink?.split('#')[1] ?? '').split('|');
+  const rarity = esper.rarity ?? (parseInt(linkRarity) || esper.maxLevel || 1);
+  const level = esper.level ?? (parseInt(linkLevel) || 1);
+  const summon = summons?.[rarity - 1];
+  if (!summon?.type || summon.modifier === undefined) return [];
+  const physical = summon.type === 'physical';
+  // the stats are added first and divided by 100 after, not rounded here (the damage rounds it down, see `damage-attack.ts`)
+  const power = (physical ? esper.atk + esper.def + esper.mag / 2 + esper.spr / 2 : esper.atk / 2 + esper.def / 2 + esper.mag + esper.spr) / 100;
+  const element = summon.element ? ` ${summon.element}` : '';
+  return [
+    {
+      id: SUMMON_PREFIX + esper.name,
+      name: summon.name ?? esper.name,
+      icon: `img/espers/${esper.name.replace(' ', '_')}_${rarity}.jpg`,
+      noMulticast: true,
+      effects: [
+        {
+          effect: {
+            area: 'AOE',
+            target: 'ENEMY',
+            damage: {
+              mechanism: 'esperSummon',
+              damageType: physical ? 'body' : 'mind',
+              coef: summon.modifier,
+              elements: summon.element ? [summon.element] : undefined,
+              esper: { power, level },
+            },
+          },
+          desc: `${physical ? 'Physical' : 'Magic'}${element} damage (${summon.modifier}x, Esper) to all enemies`,
+        },
+      ],
+    },
+  ];
+}
+
+/**
+ * The abilities an Esper teaches: its selected nodes (owned), else the nodes of its board link (game Espers, links); then its
+ * evocation, when `summons` (the `summon` of its `espers.json` entry) are given.
+ */
+export function esperSkills(esper: CoreEsper, board: EsperBoard | undefined, summons?: EsperSummon[]): Skill[] {
   const hex = decodeURI(esper.buildLink?.split('#')[1] ?? '').split('|')[3];
   const selected = new Set(esper.selectedSkills ?? (hex ? decodeBoard(hex, importBoardOuter) : []));
   const skills: Skill[] = [];
@@ -465,7 +523,7 @@ export function esperSkills(esper: CoreEsper, board: EsperBoard | undefined): Sk
       walk(node.children);
     });
   walk(board?.nodes ?? []);
-  return skills;
+  return [...skills, ...summonSkill(esper, summons)];
 }
 
 /** The Esper ids of the game files that can be imported (the old import feature). */

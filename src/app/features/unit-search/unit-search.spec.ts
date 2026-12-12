@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { StaticData } from '../../shared/services/static-data';
-import { latestUpgrades } from './latest-upgrades';
+import type { SkillEntry } from '../../../core/skill-data';
+import { latestUpgrades, levelChoices } from './latest-upgrades';
 import { effectAmounts, matchedValues } from './matched-values';
 import { UnitSearch } from './unit-search';
 import { defaultState, matchesEffect, SearchUnit } from './unit-search-model';
@@ -45,13 +46,70 @@ describe('effectAmounts', () => {
 });
 
 describe('latestUpgrades', () => {
-  it('keeps the highest upgrade of a skill, and every skill with no upgrade', () => {
-    const skills = ['Blade', 'Blade +1', 'Blade +2', 'Fire', 'Fire'].map((name) => ({ name }));
-    expect(latestUpgrades(skills).map(({ skill, lower }) => [skill.name, lower.length])).toEqual([
-      ['Blade +2', 2],
-      ['Fire', 0],
-      ['Fire', 0],
+  it('keeps the highest upgrade of a skill with its levels from the base, and every skill with no upgrade', () => {
+    const skills = ['Blade +1', 'Blade', 'Blade +2', 'Fire', 'Fire'].map((name) => ({ name }));
+    expect(latestUpgrades(skills).map(({ skill, levels }) => [skill.name, levels.map((l) => l.name)])).toEqual([
+      ['Blade +2', ['Blade', 'Blade +1', 'Blade +2']],
+      ['Fire', ['Fire']],
+      ['Fire', ['Fire']],
     ]);
+  });
+});
+
+describe('levelChoices', () => {
+  const entry = (desc: string) => ({ desc, effect: {} }) as SkillEntry;
+  const skill = (name: string, ...descs: string[]) => ({ name, effects: descs.map(entry) });
+  // Blazing Soul of Rain: the fire resistance comes with the +1
+  const soul = [
+    skill('Blazing Soul', 'LB fill rate'),
+    skill('Blazing Soul +1', 'LB fill rate', 'Fire resistance'),
+    skill('Blazing Soul +2', 'LB fill rate', 'Fire resistance', 'MP regen'),
+  ];
+
+  it('enables every level and starts on the highest when nothing is searched', () => {
+    const { choices, start } = levelChoices(
+      soul.map((s) => ({ skill: s })),
+      'Base',
+      'none',
+    );
+    expect(choices.map((c) => [c.label, !!c.disabled])).toEqual([
+      ['Base', false],
+      ['+1', false],
+      ['+2', false],
+    ]);
+    expect(start).toBe(2);
+  });
+
+  it('disables the levels with no effect the search keeps', () => {
+    const only = (e: SkillEntry) => e.desc === 'Fire resistance';
+    const { choices, start } = levelChoices(
+      soul.map((s) => ({ skill: s, only })),
+      'Base',
+      'none',
+    );
+    expect(choices.map((c) => [c.disabled, c.tooltip])).toEqual([
+      [true, 'none'],
+      [false, '+1'],
+      [false, '+2'],
+    ]);
+    expect(start).toBe(2);
+  });
+
+  it('starts on the highest level that matches, even when it is not the last one', () => {
+    const only = (e: SkillEntry) => e.desc === 'LB fill rate';
+    const levels = [skill('Old', 'LB fill rate'), skill('Old +1', 'MP regen')].map((s) => ({ skill: s, only }));
+    expect(levelChoices(levels, 'Base', 'none').start).toBe(0);
+  });
+
+  it('disables nothing when no level matches (the skill is shown whole)', () => {
+    const only = () => false;
+    const { choices, start } = levelChoices(
+      soul.map((s) => ({ skill: s, only })),
+      'Base',
+      'none',
+    );
+    expect(choices.some((c) => c.disabled)).toBe(false);
+    expect(start).toBe(2);
   });
 });
 
