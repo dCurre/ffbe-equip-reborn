@@ -298,6 +298,11 @@ export function parseConstant(formula: string, pos: number) {
   throw new FormulaError('expectedConstant', { position: pos });
 }
 
+/** By the English or the Japanese name (`skillName` in upper case). */
+function isNamed(skill: { name: string; jpname?: string }, skillName: string) {
+  return [skill.name, skill.jpname].some((name) => name?.toLocaleUpperCase() == skillName);
+}
+
 export function getSkillFromName(skillName: string, unitWithSkills: FormulaUnit) {
   if (skillName.endsWith('_UPGRADED')) {
     skillName = skillName.substr(0, skillName.length - 9);
@@ -308,14 +313,14 @@ export function getSkillFromName(skillName: string, unitWithSkills: FormulaUnit)
     skill = unitWithSkills.lb;
   } else {
     for (var i = unitWithSkills.actives.length; i--;) {
-      if (unitWithSkills.actives[i].name.toLocaleUpperCase() == skillName) {
+      if (isNamed(unitWithSkills.actives[i], skillName)) {
         skill = unitWithSkills.actives[i];
         break;
       }
     }
     if (!skill) {
       for (var i = unitWithSkills.magics.length; i--;) {
-        if (unitWithSkills.magics[i].name.toLocaleUpperCase() == skillName) {
+        if (isNamed(unitWithSkills.magics[i], skillName)) {
           skill = unitWithSkills.magics[i];
           break;
         }
@@ -323,7 +328,7 @@ export function getSkillFromName(skillName: string, unitWithSkills: FormulaUnit)
     }
     if (!skill) {
       for (var i = unitWithSkills.passives.length; i--;) {
-        if (unitWithSkills.passives[i].name.toLocaleUpperCase() == skillName) {
+        if (isNamed(unitWithSkills.passives[i], skillName)) {
           skill = unitWithSkills.passives[i];
           break;
         }

@@ -99,6 +99,8 @@ export class BuilderState {
   readonly monsterBuffs: WritableSignal<Record<string, string>>;
   /** a battle with morale (Clash of Wills): the leader skills of the team give their morale boosts. The tabs share it. */
   readonly morale: WritableSignal<boolean>;
+  /** the reworked skills and items used with their values before the rework (ids). The tabs share it. */
+  readonly legacy: WritableSignal<readonly string[]>;
   /** this tab holds the leader of the team (the page keeps only one: the first one marked) */
   readonly leader = signal(false);
   /** A stat that cannot be broken keeps its break at 0. */
@@ -255,6 +257,7 @@ export class BuilderState {
     this.monsterBreaks = sharedWith?.monsterBreaks ?? signal({});
     this.monsterBuffs = sharedWith?.monsterBuffs ?? signal({});
     this.morale = sharedWith?.morale ?? signal(false);
+    this.legacy = sharedWith?.legacy ?? signal<readonly string[]>([]);
     this.monsterBreakability =
       sharedWith?.monsterBreakability ?? signal({ atk: true, def: true, mag: true, spr: true });
     this.monsterResists = sharedWith?.monsterResists ?? signal({});

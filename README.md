@@ -68,9 +68,10 @@ npm run dev
 
 Then open http://localhost:4200.
 
-`npm run dev` first writes the per-unit files the builder loads (`public/ALL/unit/<id>.json`, built from
-`unitsWithSkill.json` by `tools/generateUnitFiles.js`, also `npm run build:units`). They are not committed, and the command skips them when they
-are up to date.
+Each skill is written once, in `data/skills.json`; units, items, vision cards and Esper boards are in `data/` too
+and refer to it (format in `tools/skills.mjs`). `npm run dev` first builds `public/ALL/unitsWithSkill.json` and the per-unit files
+the builder loads (`public/ALL/unit/<id>.json`) with `tools/generateUnitFiles.js` (also `npm run build:units`).
+They are not committed, and the command skips them when they are up to date; run it before the tests on a fresh clone.
 
 ### Tests
 

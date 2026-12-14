@@ -28,6 +28,17 @@
   color: var(--color-soft-text);
 }
 
+.modifier {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 8px;
+  font-size: 0.85em;
+  white-space: nowrap;
+  border-radius: 10px;
+  color: var(--color-on-accent);
+  background-color: var(--color-primary);
+}
+
 .goal-value {
   font-size: 1.7em;
   font-variant-numeric: tabular-nums;

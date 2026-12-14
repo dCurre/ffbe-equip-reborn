@@ -22,6 +22,7 @@ One entry point for every external source. Counts below are from 2026-11 and dri
 | Pictures, icons, sprites, unit ids, asset paths | asset dump |
 | Monster/boss rows (stats, resists, race, break), English names, mission -> event -> release date, text tables | Elvlin repo and its release packs (details: `references/repos.md`) |
 | The same battle tables, plus recorded real Global server responses | TBMonkey repo (`references/repos.md`) |
+| Skill values before a rework, Global release dates of units and items | FFBE-Forever, branch `feature/FFBE-Forever` (`references/repos.md`) |
 
 For monsters read `references/monster-data.md` first: it has the decoded columns and what no source has.
 For the data and pictures already in `public/` (Events and Story pipeline, game art, Espers, NV+, merged servers) read `references/site-data.md`; for FFBE Offline ids and the save import, `references/offline-ids.md`.
@@ -73,6 +74,7 @@ Fallback without git: `https://api.github.com/repos/DaddyRaegen/ffbe_asset_dump/
 - **Elvlin/exvius-offline** has the JP battle tables, English monster names, `event_archive.json` (event name, group, **release date**, missions) and `data/latest.json`, the list of 23 release packs (18.6 GB). Never download the packs: `scripts/zipget.cjs <pack> "<entry>" <out>` reads one file with HTTP Range requests (run it from the scratchpad; it saves `latest.json` in the current folder; `list` as 4th argument prints a pack's entries). The unit sprites, icons and pictures are inside the `.cpk` archives of the packs: `scripts/cpk.cjs` lists and copies them out.
 - **TBMonkey/ffbe-gl-server** has the same battle tables and `responses.json`, recorded real Global responses.
 - **aEnigmatic/ffbe, ffbe-jp, ffbe-gl-strings** (older datamines, no monster rows or passive definitions). Use `ffbe-gl-strings` only for monster names in other languages (`MST_MONSTER_NAME.json`: en, zh, ko, fr, de, es, id); details in `references/repos.md`.
+- **clbng28/ffbe-forever** (gitlab.com, an Elvlin fork): only the branch `feature/FFBE-Forever` adds data (legacy skill values, release dates); `main` has nothing new.
 - Not useful: `DanUgore/ffbe_data` (2018 extract, consistent but older than everything above), `S0524/ffbe-offline-localization` (translation guide) and `CreamySeaman6/Exvius-Revival-Desktop` (launcher).
 
 ## 4. Altema Wiki (Japanese, last resort)

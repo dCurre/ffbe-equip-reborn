@@ -258,6 +258,21 @@ export class Builder {
     return { s, loader, items, customGoal, sharing, challenge };
   }
 
+  /** The old values chosen: the items change for every tab, then each unit is read again. */
+  protected async setLegacy(ids: readonly string[]): Promise<void> {
+    const before = this.tab.s.legacy();
+    this.tab.s.legacy.set(ids);
+    try {
+      this.game.setLegacy(await this.tab.loader.legacyValues());
+    } catch {
+      this.tab.s.legacy.set(before);
+      this.toast.show(STRINGS.unitLoader.errorWhileLoadingThe, 'error');
+      return;
+    }
+    this.dataStorage.setData(this.game.data);
+    for (const tab of this.tabs()) await tab.loader.reload((item) => this.game.current(item));
+  }
+
   /** The + of the tabs: a new tab with the list of the units open, as the old page did. */
   protected addTabAndChoose(): void {
     if (this.addTab()) afterNextRender(() => this.chooser()?.focusUnit(), { injector: this.injector });
@@ -313,12 +328,14 @@ export class Builder {
     }
     const leader = this.leaderIndex();
     const morale = this.tab.s.morale();
+    const legacy = this.tab.s.legacy();
     const target = empty ? this.tab : this.addTab();
     await target?.sharing.loadData(team, () => this.addTab()?.sharing ?? null);
     if (!empty) {
-      // the team of the builder keeps its leader and its morale
+      // the team of the builder keeps its leader, its morale and its old values
       this.setLeader(leader);
       this.tab.s.morale.set(morale);
+      if (legacy.join() !== this.tab.s.legacy().join()) await this.setLegacy(legacy);
     }
   }
 

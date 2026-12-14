@@ -11,6 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { readJoined, writeSources } from './skills.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ALL = path.join(here, '..', 'public', 'ALL');
@@ -27,8 +28,11 @@ const keepOneCopy = (unit) => {
     if (JSON.stringify(list.slice(0, half)) === JSON.stringify(list.slice(half))) unit.enhancements = list.slice(0, half);
 };
 
-for (const file of fs.readdirSync(ALL).filter((name) => /^(units(With(Skill|Passives))?|releasedUnits)\.json$/.test(name))) {
-    const units = JSON.parse(fs.readFileSync(path.join(ALL, file), 'utf8'));
+// the units with their skills and the items are built from data/: read from the sources and written back there
+const joined = readJoined();
+for (const file of ['units.json', 'unitsWithPassives.json', 'releasedUnits.json', 'unitsWithSkill.json']) {
+    const source = file === 'unitsWithSkill.json';
+    const units = source ? joined.units : JSON.parse(fs.readFileSync(path.join(ALL, file), 'utf8'));
     for (const [id, { name, wikiEntry, versionOf }] of Object.entries(map)) {
         const unit = units[id];
         if (!unit) continue;
@@ -46,20 +50,17 @@ for (const file of fs.readdirSync(ALL).filter((name) => /^(units(With(Skill|Pass
         if (id.startsWith('jp-') && units['jp-' + unit.braveShifted]) unit.braveShifted = 'jp-' + unit.braveShifted;
         if (unit.server === 'JP' || id === GL_ID_WITH_JP_DATA) [unit, unit['6_form'], unit['7_form']].forEach(keepOneCopy);
     }
-    fs.writeFileSync(path.join(ALL, file), JSON.stringify(units));
+    if (!source) fs.writeFileSync(path.join(ALL, file), JSON.stringify(units));
     console.log('written', file);
 }
 
 const ownIds = new Set(Object.keys(map).filter((id) => map[id].ownUnit).map((id) => id.slice('jp-'.length)));
 const TRUST = ['tmrUnit', 'stmrUnit'];
-const items = JSON.parse(fs.readFileSync(path.join(ALL, 'data.json'), 'utf8'));
-const ownItems = new Set(items.filter((item) => JAPANESE.test(item.name) && TRUST.some((key) => ownIds.has(item[key]))).map((item) => item.id));
-for (const file of ['data.json']) {
-    const data = JSON.parse(fs.readFileSync(path.join(ALL, file), 'utf8'));
-    for (const item of data) {
-        if (!ownItems.has(item.id)) continue;
-        for (const key of TRUST) if (ownIds.has(item[key])) item[key] = 'jp-' + item[key];
-    }
-    fs.writeFileSync(path.join(ALL, file), JSON.stringify(data));
-    console.log('written', file);
+const isOwn = (item) => JAPANESE.test(item.name) && TRUST.some((key) => ownIds.has(item[key]));
+const ownItems = new Set(joined.data.filter(isOwn).map((item) => item.id));
+for (const item of joined.data) {
+    if (!ownItems.has(item.id)) continue;
+    for (const key of TRUST) if (ownIds.has(item[key])) item[key] = 'jp-' + item[key];
 }
+writeSources({ units: joined.units, data: joined.data });
+console.log('written data/');

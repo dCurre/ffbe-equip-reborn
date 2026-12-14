@@ -109,7 +109,7 @@ export class BuildSharing {
     );
     // the leader as the position among the units: without one, the first
     const leader = all.filter((tab) => tab.s.unit()).findIndex((tab) => tab.s.leader());
-    return { ...data, ...(leader > 0 && { leader }), ...(this.s.morale() && { morale: true }) };
+    return { ...data, ...(leader > 0 && { leader }), ...(this.s.morale() && { morale: true }), ...(this.s.legacy().length && { legacy: [...this.s.legacy()] }) };
   }
 
   /** The item filters of the page by their name in the links. */
@@ -281,6 +281,9 @@ export class BuildSharing {
     const version = data.version ?? 0;
     this.s.leader.set((data.leader ?? 0) === index);
     this.s.morale.set(!!data.morale);
+    this.s.legacy.set(data.legacy ?? []);
+    this.game.setLegacy(await this.loader.legacyValues());
+    this.dataStorage.setData(this.game.data);
     const selector = data.itemSelector;
     // the source "owned, available for expeditions" does not exist anymore: it opens as "owned"
     if (selector?.mainSelector === 'ownedAvailableForExpedition') selector.mainSelector = 'owned';

@@ -10,8 +10,9 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { published, ROOT } from '../events/sources.mjs';
+import { readJoined, writeSources } from '../skills.mjs';
 import { download, rows } from '../ids/elvlin.mjs';
-import { active, effectsRaw, ids, limitBurst, skillRequirements, unit } from './convert.mjs';
+import { active, effectsRaw, ids, limitBurst, madeByElvlin, skillRequirements, unit } from './convert.mjs';
 import { run } from './unitParser.mjs';
 
 await download([
@@ -126,7 +127,10 @@ function parse(formIds) {
 
 // self-check: a Global unit Elvlin has too (Phantom Thief Xon) comes out as the site has it
 const SITE_FILES = ['units', 'unitsWithPassives', 'unitsWithSkill', 'unitSearch'];
-const site = Object.fromEntries(SITE_FILES.map((file) => [file, JSON.parse(fs.readFileSync(published(file), 'utf8'))]));
+// the units with their skills come from the sources: the published file leaves the Japanese names out
+const site = Object.fromEntries(
+  SITE_FILES.map((file) => [file, file === 'unitsWithSkill' ? readJoined().units : JSON.parse(fs.readFileSync(published(file), 'utf8'))]),
+);
 const form = (data, id) => (Array.isArray(data) ? data.find((u) => u.id === id) : data[id]);
 const check = parse(['401016307', '401016317']);
 for (const file of SITE_FILES)
@@ -136,7 +140,7 @@ for (const file of SITE_FILES)
   }
 
 // --- the units Elvlin made ---
-const offline = unitRows.filter((r) => r.provenance);
+const offline = unitRows.filter(madeByElvlin);
 for (const r of offline) {
   // shortcut: no leader skill (the site adds them with their own tool); read `Uv6Rj1b0` when a unit has one
   assert.strictEqual(r.Uv6Rj1b0, '0', `unit ${r['3HriTp6B']}: leader skills are not handled`);
@@ -159,6 +163,7 @@ for (const file of SITE_FILES) {
     site[file] = [...data.filter((u) => !added.has(u.id)), ...out[file]];
   } else Object.assign(data, out[file]);
   fs.writeFileSync(published(file), JSON.stringify(site[file]));
+  if (file === 'unitsWithSkill') writeSources({ units: site[file] }); // the source of the generated file
 }
 const released = JSON.parse(fs.readFileSync(published('releasedUnits'), 'utf8'));
 for (const u of Object.values(out.units)) released[u.id] = { type: 'unknown', name: u.name };

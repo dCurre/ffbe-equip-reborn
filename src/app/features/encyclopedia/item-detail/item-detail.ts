@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { ExclusiveBonus, exclusiveUnitNames, Item } from '../../../game/helpers/item';
 import { ItemEnchantments, ItemUnits } from '../../../game/models/item-context.model';
 import { sortedValue } from '../../../game/components/item-line/item-line';
@@ -6,8 +6,11 @@ import { ItemAccess } from '../../../game/components/item-access/item-access';
 import { ItemName } from '../../../game/components/item-name/item-name';
 import { ItemPicture } from '../../../game/components/item-picture/item-picture';
 import { ItemSpecial } from '../../../game/components/item-special/item-special';
+import { LegacyNote } from '../../../game/components/legacy/legacy';
+import { Legacy } from '../../../shared/services/legacy';
 import { itemStats } from '../../../game/helpers/item-stats';
 import { Button } from '../../../shared/components/button/button';
+import { ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
 import { Icon } from '../../../shared/components/icon/icon';
 import { STRINGS } from '../../../strings/en';
 
@@ -17,7 +20,7 @@ const SHOWN_NAMES = 5;
 /** The item picked in the list: its picture, name and stats, the value of the stat asked, its effects and where it comes from. */
 @Component({
   selector: 'app-item-detail',
-  imports: [Button, Icon, ItemAccess, ItemName, ItemPicture, ItemSpecial],
+  imports: [Button, ChoiceGroup, Icon, ItemAccess, ItemName, ItemPicture, ItemSpecial, LegacyNote],
   templateUrl: './item-detail.html',
   styleUrls: ['../../../shared/styles/result-detail.css', './item-detail.css'],
 })
@@ -34,6 +37,34 @@ export class ItemDetail {
 
   /** an item with a unit-exclusive bonus shows its plain version, then the bonus apart */
   protected readonly shown = computed<Item>(() => this.item()['baseVersion'] ?? this.item());
+  private readonly legacy = inject(Legacy);
+  /** the item as it was before the rework: off again for another item */
+  protected readonly old = linkedSignal<Item, boolean>({ source: this.item, computation: () => false });
+  private readonly oldValues = computed(() => this.legacy.item(this.shown()['id']));
+  /** what is not a field of the item: the skills it gives that were reworked */
+  protected readonly oldLines = computed(() => {
+    const item = this.shown();
+    const given = [...(item['skills'] ?? []), ...(item['autoCastedSkills'] ?? [])] as { id: string; name: string }[];
+    return [
+      ...(this.oldValues()?.lines ?? []),
+      ...given.flatMap(({ id, name }) => {
+        const lines = this.legacy.skill(id);
+        return lines.length ? [`${name}: ${lines.join('; ')}`] : [];
+      }),
+    ];
+  });
+  protected readonly versions = computed(() =>
+    this.oldValues() || this.oldLines().length
+      ? [
+          { value: 'old', label: STRINGS.legacy.label, tooltip: STRINGS.legacy.hint },
+          { value: 'current', label: STRINGS.legacy.current },
+        ]
+      : [],
+  );
+  protected readonly viewed = computed<Item>(() =>
+    this.old() ? ({ ...this.shown(), ...this.oldValues() } as Item) : this.shown(),
+  );
+
   /** the bonuses whose whole unit list is open (a long one shows its first names) */
   protected readonly opened = linkedSignal<Item, ReadonlySet<number>>({
     source: this.item,

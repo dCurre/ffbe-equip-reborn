@@ -1,14 +1,17 @@
-import { MATERIA_SLOTS, VISION_CARD_SLOT } from '../../../../core/builder/slots';
+import { EQUIPPED_SLOT_COUNT, MATERIA_SLOTS, VISION_CARD_SLOT } from '../../../../core/builder/slots';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { is7StarOrNV, maxLevelByRarity, type Rarity } from '../../../../core/constants/unit-restrictions';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
+import type { BuildItem } from '../../../../core/builder/build-types';
 import { UnitForm } from '../../../../core/builder/unit-form';
 import { jsonCopy } from '../../../../core/json-copy';
 import type { StaticData } from '../../../shared/services/static-data';
 import type { Toast } from '../../../shared/services/toast';
 import { updateGoal } from './build-inputs';
 import { adaptEsperMastery } from './item-actions';
+import type { LegacyValues } from '../../../shared/services/legacy';
+import { oldPassives, pickLegacy, swapSkills, type PassiveSkill } from './legacy-apply';
 import type { BuilderState, BuilderUnit } from './builder-state';
 import { choiceFromFormula } from './goal';
 import type { SkillUnit } from '../../unit-search/unit-search-model';
@@ -61,6 +64,13 @@ export class UnitLoader {
       this.toast.show(STRINGS.unitLoader.errorWhileLoadingThe, 'error');
       return;
     }
+    let old: LegacyValues | null;
+    try {
+      old = await this.legacyValues();
+    } catch {
+      this.toast.show(STRINGS.unitLoader.errorWhileLoadingThe, 'error');
+      return;
+    }
     const previous = this.s.build();
     const same = previous.unit && previous.unit.id === data.id && previous.unit.max_rarity === data.max_rarity;
     const oldValues = previous.baseValues;
@@ -69,14 +79,15 @@ export class UnitLoader {
     const build = new UnitBuild();
     build.monsterAttackFormula = this.s.monsterAttackFormula();
     let unitData = data;
+    if (unitData.enhancements || old) unitData = jsonCopy(unitData);
     if (unitData.enhancements) {
-      unitData = jsonCopy(unitData);
       this.initEnhancementLevels(
         unitData,
         this.pendingEnhancementLevels ?? (same ? previous.unit?.enhancementLevels : undefined),
       );
       this.pendingEnhancementLevels = undefined;
     }
+    this.applyLegacy(unitData, skillsId, old);
     build.setUnit(unitData);
     if (same) {
       build.baseValues = oldValues;
@@ -89,11 +100,12 @@ export class UnitLoader {
         ? units[unitData.braveShifted]
         : null;
     // a copy: the enhancements add their skills to it, and the unit of the list must not grow at each choice
-    if (shifted?.enhancements) shifted = jsonCopy(shifted);
+    if (shifted && (shifted.enhancements || old)) shifted = jsonCopy(shifted);
     if (shifted) {
       const shift = new UnitForm();
       shift.setUnit(shifted);
       this.initEnhancementLevels(shifted);
+      this.applyLegacy(shifted, unitData.braveShift ?? unitData.braveShifted!, old);
       build.setBraveShift(shift);
     } else {
       build.setBraveShift(null);
@@ -132,6 +144,41 @@ export class UnitLoader {
     updateGoal(this.s);
     this.s.recalculateApplicableSkills();
     this.s.refresh();
+  }
+
+  /** The old values chosen in the page, null when none is. */
+  async legacyValues(): Promise<LegacyValues | null> {
+    const ids = this.s.legacy();
+    return ids.length ? pickLegacy(await this.staticData.get<LegacyValues>('legacyValues'), ids) : null;
+  }
+
+  /** Loads the unit again, keeping its equipment and its goal: the data under them changed. */
+  async reload(update: (item: BuildItem) => BuildItem): Promise<void> {
+    if (!this.s.unit()) return;
+    const updated = (items: (BuildItem | null)[]) => items.map((item) => item && update(item));
+    const items = updated(this.s.build().build.slice(0, EQUIPPED_SLOT_COUNT));
+    const pinned = updated(this.s.build().fixedItems);
+    const goal = this.s.goalChoice();
+    await this.choose(this.s.unitId());
+    this.s.build().fixedItems = pinned;
+    this.s.build().build = items;
+    this.s.goalChoice.set(goal);
+    this.s.recalculateApplicableSkills();
+    this.s.refresh();
+  }
+
+  /** The skills of the unit and its passives as the switch says (`unit` is a copy when `old` is given). */
+  private applyLegacy(unit: BuilderUnit, skillsId: string, old: LegacyValues | null): void {
+    const skills = this.s.unitsWithSkills.get(skillsId);
+    if (!skills) return;
+    swapSkills(skills.actives, old);
+    swapSkills(skills.magics, old);
+    if (!old) return;
+    // the unit at +1 / +2 of a passive: that one was not reworked
+    const enhanced = new Set(
+      unit.enhancements?.filter((_, i) => unit.enhancementLevels![i] > 0).map((enhancement) => enhancement.name),
+    );
+    oldPassives(unit.skills, skills.passives as unknown as PassiveSkill[], old, enhanced);
   }
 
   /** Changes the level of one enhancement of the unit: the unit is loaded again with it. */

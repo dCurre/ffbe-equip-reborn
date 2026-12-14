@@ -1,32 +1,36 @@
-// Generates one static JSON file per unit from public/<server>/unitsWithSkill.json,
-// written to public/<server>/unit/<unitId>.json.
-//
-// These files replace the former server endpoint GET /:server/unit/:unitId, so the
-// builder can load unit skills from any static host (e.g. GitHub Pages).
-// The output folders are generated (git-ignored): run `npm run build:units`.
+// Builds, from the sources in data/ (see tools/skills.mjs):
+// - public/<server>/data.json (the items), visionCards.json and esperBoards.json;
+// - public/<server>/unitsWithSkill.json: the units with their skills;
+// - public/<server>/unit/<unitId>.json: one file per unit. These replace the former server endpoint
+//   GET /:server/unit/:unitId, so the builder can load unit skills from any static host (e.g. GitHub Pages).
+// Both are generated (git-ignored): run `npm run build:units`.
 
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { FILES, readJoined, SKILLS_FILE, UNITS_FILE } from './skills.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STATIC_DIR = path.join(__dirname, '..', 'public');
-const SERVERS = ['ALL']; // the Global and Japan data are merged in public/ALL
+const SERVER_DIR = path.join(__dirname, '..', 'public', 'ALL'); // the Global and Japan data are merged
 const STAMP_FILE = '.generated';
 const force = process.argv.includes('--force');
 
-for (const server of SERVERS) {
-    const source = path.join(STATIC_DIR, server, 'unitsWithSkill.json');
-    const outDir = path.join(STATIC_DIR, server, 'unit');
-    const stamp = path.join(outDir, STAMP_FILE);
+const joinedFile = path.join(SERVER_DIR, 'unitsWithSkill.json');
+const outDir = path.join(SERVER_DIR, 'unit');
+const stamp = path.join(outDir, STAMP_FILE);
+const sources = [SKILLS_FILE, UNITS_FILE, ...Object.values(FILES), path.join(__dirname, 'skills.mjs')];
+const built = Object.keys(FILES).map((name) => path.join(SERVER_DIR, name + '.json'));
 
-    // Skip when the files are already up to date with the source (writing ~3000 files is slow on Windows)
-    if (!force && fs.existsSync(stamp) && fs.statSync(stamp).mtimeMs >= fs.statSync(source).mtimeMs) {
-        console.log(`${server}: unit files up to date (use --force to regenerate)`);
-        continue;
-    }
-
-    const units = JSON.parse(fs.readFileSync(source, 'utf8'));
+// Skip when the files are already up to date with the sources (writing ~3000 files is slow on Windows)
+if (!force && [joinedFile, ...built].every((f) => fs.existsSync(f)) && fs.existsSync(stamp) && sources.every((s) => fs.statSync(stamp).mtimeMs >= fs.statSync(s).mtimeMs)) {
+    console.log('unit files up to date (use --force to regenerate)');
+} else {
+    const { units, ...files } = readJoined();
+    for (const [name, data] of Object.entries(files)) fs.writeFileSync(path.join(SERVER_DIR, name + '.json'), JSON.stringify(data));
+    // Unit Search downloads this file and does not show the Japanese names of the skills: only the builder's unit files keep them
+    fs.writeFileSync(joinedFile, JSON.stringify(units, function (key, value) {
+        return key === 'jpname' && this.effects ? undefined : value;
+    }));
 
     // Start from a clean folder so removed units don't leave stale files behind
     fs.rmSync(outDir, { recursive: true, force: true });
@@ -37,5 +41,5 @@ for (const server of SERVERS) {
         fs.writeFileSync(path.join(outDir, unitId + '.json'), JSON.stringify(units[unitId]));
     }
     fs.writeFileSync(stamp, new Date().toISOString());
-    console.log(`${server}: generated ${unitIds.length} unit files in ${path.relative(process.cwd(), outDir)}`);
+    console.log(`generated unitsWithSkill.json and ${unitIds.length} unit files in ${path.relative(process.cwd(), outDir)}`);
 }

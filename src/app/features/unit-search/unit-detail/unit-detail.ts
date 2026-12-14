@@ -5,7 +5,6 @@ import {
   ElementRef,
   inject,
   input,
-  linkedSignal,
   model,
   output,
   resource,
@@ -102,8 +101,13 @@ export class UnitDetail {
   };
 
   protected readonly forms = computed(() => unitForms(this.result().unit));
-  /** the rarity the unit is shown at: its max one until the user picks another */
-  protected readonly form = linkedSignal(() => this.result().unit.max_rarity);
+  /** the rarity the user picked for this unit, also from a link ('': none) */
+  readonly pickedForm = input('');
+  readonly formPicked = output<string>();
+  /** the rarity the unit is shown at: the one picked, if the unit has it, else its max one */
+  protected readonly form = computed(
+    () => this.forms().find((form) => form === this.pickedForm()) ?? this.result().unit.max_rarity,
+  );
   /** the LB of a lower rarity is only in the Builder data: loaded once a lower rarity is picked */
   private readonly formLbs = resource({
     params: () => (this.form() === this.result().unit.max_rarity ? undefined : true),

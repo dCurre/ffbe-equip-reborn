@@ -1,4 +1,4 @@
 <label>
-  <input type="checkbox" [checked]="checked()" (change)="checked.set($any($event.target).checked)" />
+  <input type="checkbox" [checked]="checked()" [disabled]="disabled()" (change)="checked.set($any($event.target).checked)" />
   <ng-content />
 </label>

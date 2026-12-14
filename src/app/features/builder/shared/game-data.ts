@@ -1,6 +1,8 @@
 import type { Item } from '../../../game/helpers/item';
 import type { BuildItem, CoreEsper, ItemEnchantments } from '../../../../core/builder/build-types';
 import { getEsperItem } from '../../../../core/builder/item-conditions';
+import type { LegacyValues } from '../../../shared/services/legacy';
+import { withLegacy } from './legacy-apply';
 import { esperSkills, type EsperBoard, type EsperSummon } from '../../espers/esper-model';
 
 /** The game data the builder works on, filled once when the page starts. */
@@ -20,6 +22,25 @@ export class GameData {
   /** the evocation of each rarity, by Esper name */
   esperSummons: Record<string, EsperSummon[]> = {};
 
+  /** the old values of the reworks while the switch is on */
+  private legacy: LegacyValues | null = null;
+
+  /** Gives the items, their skills and the Espers their values before the reworks (`values`), or today's (null). */
+  setLegacy(values: LegacyValues | null): void {
+    this.legacy = values;
+    // new lists and new objects for what changes: the page reads them again
+    const update = (items: Item[]) => items.map((item) => withLegacy(item, values));
+    this.data = update(this.data);
+    this.globalData = this.data.filter((item) => !item['server']);
+    this.espers = update(this.espers);
+    this.globalEspers = update(this.globalEspers);
+  }
+
+  /** An item of a build as the switch says. */
+  current<T extends Item | BuildItem>(item: T): T {
+    return withLegacy(item, this.legacy);
+  }
+
   /** the Espers of the source chosen in the page */
   espersFor(source: string): Item[] {
     if (source === 'global') return this.globalEspers;
@@ -30,6 +51,7 @@ export class GameData {
 
   /** An Esper as a build holds it, with the abilities of its learned nodes. */
   esperItem(esper: CoreEsper): BuildItem {
-    return getEsperItem({ ...esper, skills: esperSkills(esper, this.esperBoards[esper.name], this.esperSummons[esper.name]) });
+    const item = getEsperItem({ ...esper, skills: esperSkills(esper, this.esperBoards[esper.name], this.esperSummons[esper.name]) });
+    return withLegacy(item, this.legacy);
   }
 }

@@ -1,3 +1,7 @@
+.legacy {
+  margin-left: 100px; /* under the goal select: the label width + the gap of .line */
+}
+
 .switch {
   text-align: left;
 }
@@ -57,7 +61,8 @@
 }
 
 @media (max-width: 600px) {
-  .more {
+  .more,
+  .legacy {
     margin-left: 0;
   }
 }

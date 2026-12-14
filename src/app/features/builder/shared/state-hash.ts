@@ -115,6 +115,8 @@ export interface LinkData {
   itemSelector?: { mainSelector?: string; additionalFilters?: string[] };
   leader?: number;
   morale?: boolean;
+  /** ids of the skills and items used with their old values */
+  legacy?: string[];
 }
 
 /** The link data the page writes. */
