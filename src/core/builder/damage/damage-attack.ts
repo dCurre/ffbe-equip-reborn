@@ -261,13 +261,29 @@ export function calculateDamage(
   if (context.currentSkill && context.skillEnhancement[context.currentSkill]) {
     coef += context.skillEnhancement[context.currentSkill];
   }
-  if (context.currentSkill && context.skillEnhancement['allMagicalAttacks'] && formula.value.mechanism == 'magical') {
+  // the bonuses of all the skills are not for the limit burst (which has an id only for its level tables)
+  if (
+    context.currentSkill &&
+    !context.isLb &&
+    context.skillEnhancement['allMagicalAttacks'] &&
+    formula.value.mechanism == 'magical'
+  ) {
     coef += context.skillEnhancement['allMagicalAttacks'];
   }
-  if (context.currentSkill && context.skillEnhancement['allPhysicalAttacks'] && formula.value.mechanism == 'physical') {
+  if (
+    context.currentSkill &&
+    !context.isLb &&
+    context.skillEnhancement['allPhysicalAttacks'] &&
+    formula.value.mechanism == 'physical'
+  ) {
     coef += context.skillEnhancement['allPhysicalAttacks'];
   }
-  if (context.currentSkill && context.skillEnhancement['jumpDamage'] && formula.value.mechanism == 'physical') {
+  if (
+    context.currentSkill &&
+    !context.isLb &&
+    context.skillEnhancement['jumpDamage'] &&
+    formula.value.mechanism == 'physical'
+  ) {
     coef += context.skillEnhancement['jumpDamage'];
   }
   if (formula.value.mechanism == 'physical' && formula.value.mpCoef !== undefined) {
