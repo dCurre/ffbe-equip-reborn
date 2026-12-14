@@ -79,6 +79,8 @@ export interface SkillEntry {
 export interface Skill {
   id: SkillId;
   name: string;
+  /** the Japanese name, on the skills of the Japanese units */
+  jpname?: string;
   icon?: string;
   effects: SkillEntry[];
   magic?: string;

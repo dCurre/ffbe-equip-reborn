@@ -1,7 +1,8 @@
 import type { Choice } from '../../shared/components/choice-group/choice-group';
 import type { SkillEntry } from '../../../core/skill-data';
 
-const UPGRADE = / \+(\d+)$/;
+// an upgrade is one digit: "ATK +500" is a skill of its own
+const UPGRADE = / \+(\d)$/;
 const level = (skill: { name: string }): number => Number(UPGRADE.exec(skill.name)?.[1] ?? 0);
 
 /** Of a skill and its upgrades (`+1`, `+2`...) only the highest one stays, with all its levels from the base up. */

@@ -28,6 +28,11 @@ Same layout in all three; files are JSON keyed by id. They hold nothing about mo
 ## DanUgore/ffbe_data (2018, JP + GL, 37 files)
 Last push 2018-02: an old extract in the format of Deathmax's Brave Frontier data (`jp/` and `gl/` folders: `ability`, `ai`, `monskills`, `unit`, `equip`, `item`, `limits`, `beasts`, `boards`, `learns`, `materia`, `magic`, `recipe`, `missions`). Checked 2026-11: consistent with the newer data (4323 of its 4452 JP monster skill ids are in `F_MONSTER_SKILL_MST`; 502 of 579 GL ones in aEnigmatic), but it adds nothing: `missions.json` has only the wave count (3440 missions, `waves` is a number, no monsters), no monster stats, resists or passives, and everything is older than the other sources.
 
+## clbng28/ffbe-forever (gitlab.com, checked 2026-12-14)
+A fork of Elvlin that restarts the game from 2016. **Use the branch `feature/FFBE-Forever`** (`git clone` in the scratchpad, then check it out); `main` only copies Elvlin's data.
+- `docs/data/magic-legacy-changes.csv` (87 spells: old and current MP and modifier), `ability-legacy-changes.csv` (92 abilities, base rank only, raw `mod`/`hits` fields), `source/server/magic_legacy.json` (the overrides, plus some forty equipment rows). Values rebuilt by hand from the wiki, some marked estimated or inferred: use them as a check, not as the truth. Its custom content (monster AI, events) is invented.
+- `tools/release_dates/release_dates.json`: earliest **Global** date of units and awakenings, equipment, materia, vision cards, esper ranks, and the dates of each unit's skill upgrade rounds (not which skills). From the wiki, CC BY-NC-SA: credit and same license if the file or a derivative is published.
+
 ## Checked and not useful
 - `S0524/ffbe-offline-localization`: a guide and 5 scripts to translate FFBE Offline (cpk/utf patching), no game data. Only `inspect_cpk.py` (the `@UTF` table format) is of interest.
 - `CreamySeaman6/Exvius-Revival-Desktop`: a launcher (C/Python) to run the client without an emulator, no data.

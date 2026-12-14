@@ -2,7 +2,11 @@ node_modules
 .config.json
 firebase_config.json
 googleOAuth
-# Generated per-unit files (npm run build:units)
+# Generated from data/ (npm run build:units)
+public/ALL/unitsWithSkill.json
+public/ALL/data.json
+public/ALL/visionCards.json
+public/ALL/esperBoards.json
 public/ALL/unit/
 # Personal Claude Code settings
 .claude/settings.local.json

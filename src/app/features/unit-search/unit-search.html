@@ -208,7 +208,7 @@
       <app-results-heading [count]="results().length" [filtered]="searched()" />
       <div #resultsBox>
         @if (selected(); as result) {
-          <app-split-view [opened]="opened()" [style.--columns]="columns().length" (back)="picked.set(undefined)">
+          <app-split-view [opened]="opened()" [style.--columns]="columns().length" (back)="patch({ unit: '', form: '' })">
             <div list>
               <app-unit-list
                 [results]="visible()"
@@ -226,6 +226,8 @@
               [state]="state()"
               [itemsById]="itemsById()"
               [(tab)]="detailTab"
+              [pickedForm]="result.unit.id === state().unit ? state().form : ''"
+              (formPicked)="patch({ unit: result.unit.id, form: $event })"
               (toggleSkills)="toggleAllSkills(result.unit.id)"
             />
           </app-split-view>

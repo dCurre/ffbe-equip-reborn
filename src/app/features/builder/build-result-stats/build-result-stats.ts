@@ -13,6 +13,7 @@ import { STRINGS } from '../../../strings/en';
 })
 export class BuildResultStats {
   protected readonly t = STRINGS.buildResultStats;
+  protected readonly modifierTitle = STRINGS.resultStats.damageModifier;
   readonly result = input.required<ResultStats>();
   readonly goal = input.required<string>();
 

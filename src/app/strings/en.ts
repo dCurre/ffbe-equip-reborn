@@ -1201,6 +1201,10 @@ export const STRINGS = {
     magicalOnEnemy: (spr: number) => `Magical damage on a ${spr} SPR enemy with a 1x skill`,
     hybridOnEnemy: (def: number, spr: number) => `Hybrid damage on a ${def} DEF ${spr} SPR enemy with a 1x skill`,
     healingCoef: 'Healing coef',
+    damageModifier: 'Damage modifier of the skill',
+    damageKinds: { physical: 'Physical', magical: 'Magical', hybrid: 'Hybrid', summon: 'Summon', fixed: 'Fixed' },
+    fromEquipment: (bonus: string) => `${bonus} from equipment`,
+    perStack: (bonus: string) => `+${bonus} per stack`,
     buildGoalValue: 'Build goal calculated value',
   },
   resultsHeading: {
@@ -1480,6 +1484,12 @@ export const STRINGS = {
     showOrHide: COMMON.showOrHide,
     target: 'Target',
     foundIn: 'Found in',
+  },
+  legacy: {
+    label: 'Legacy',
+    useOld: 'Use old values',
+    current: 'Current',
+    hint: 'Value before the game reworked it. Upgrades (+1, +2) and limit bursts are not covered.',
   },
   unitSkill: {
     lbCost: 'LB cost',

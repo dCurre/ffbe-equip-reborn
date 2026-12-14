@@ -7,9 +7,10 @@ import { UnitStrangeStats } from '../unit-strange-stats/unit-strange-stats';
 import { ifUsedAfter, unlockLines } from '../unit-skill-model';
 import { levelChoices, type UpgradeLevel } from '../latest-upgrades';
 import { Button } from '../../../shared/components/button/button';
-import { ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
+import { type Choice, ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
 import { Icon } from '../../../shared/components/icon/icon';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
+import { Legacy } from '../../../shared/services/legacy';
 import type { Skill, SkillEntry, SkillId } from '../../../../core/skill-data';
 import { STRINGS } from '../../../strings/en';
 
@@ -32,6 +33,7 @@ import { STRINGS } from '../../../strings/en';
 export class UnitSkill {
   protected readonly t = STRINGS.unitSkill;
   private readonly context = inject(UnitContext);
+  private readonly legacy = inject(Legacy);
   readonly skill = input.required<Skill>();
   /** the skills of the unit list what unlocks them; the ones shown inside another skill do not */
   readonly topLevel = input(true);
@@ -78,8 +80,31 @@ export class UnitSkill {
   });
   protected readonly shown = computed(() => this.cooldown()?.cooldownSkill ?? this.active());
 
+  /** the values before the rework are shown: they are of the base skill, the upgrades were never reworked */
+  protected readonly old = signal(false);
+  private readonly oldValues = computed(() =>
+    this.legacy.old(this.levels().length > 1 ? this.levels()[0].skill.id : this.shown().id),
+  );
+  /** the skill as the name line and the old values show it */
+  protected readonly view = computed<Skill>(() => {
+    const skill = this.shown();
+    const old = this.old() ? this.oldValues() : undefined;
+    if (!old) return skill;
+    const { effects, mpCost, chainFamily } = old;
+    return { ...skill, effects: effects as SkillEntry[], mpCost, chainFamily, chainTag: undefined };
+  });
+  /** the levels of an upgraded skill, after its values before the rework when it has them */
+  protected readonly choices = computed<readonly Choice[]>(() => {
+    const levels = this.levels().length > 1 ? this.levelButtons().choices : [];
+    if (!this.oldValues()) return levels;
+    const old = { value: 'old', label: STRINGS.legacy.label, tooltip: STRINGS.legacy.hint };
+    return [old, ...(levels.length ? levels : [{ value: '0', label: STRINGS.legacy.current }])];
+  });
+  protected readonly selected = computed(() => [this.old() ? 'old' : '' + this.picked()]);
+
   protected pick(value: readonly string[]): void {
-    this.picked.set(Number(value[0]));
+    this.old.set(value[0] === 'old');
+    if (!this.old()) this.picked.set(Number(value[0]));
     this.toggled.emit();
   }
   protected readonly unlocks = computed(() => {

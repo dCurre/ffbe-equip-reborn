@@ -1,0 +1,170 @@
+﻿kind,id,name,what,old,current
+magic,10210,Holy,MP+modifier,"230% ST Magic Attack (MP 35, value 230)","MP 0, value 2, hits 1"
+magic,20070,Bio,modifier,"120% ST Magic Attack & 15% Poison (MP 5, value 120)","MP 5, value 500, hits 1"
+magic,20080,Fira,MP+modifier+multi-hit,"140% AoE Magic Attack (MP 9, value 140)","MP 10, value 1000, hits 9"
+magic,20090,Blizzara,MP+modifier+multi-hit,"140% AoE Magic Attack (MP 9, value 140)","MP 10, value 1000, hits 9"
+magic,20100,Thundara,MP+modifier+multi-hit,"140% AoE Magic Attack (MP 9, value 140)","MP 10, value 1000, hits 9"
+magic,20110,Watera,MP+modifier+multi-hit,"140% AoE Magic Attack (MP 9, value 140)","MP 10, value 1000, hits 9"
+magic,20120,Aerora,MP+modifier+multi-hit,"140% AoE Magic Attack (MP 9, value 140)","MP 10, value 1000, hits 9"
+magic,20130,Stonra,MP+modifier+multi-hit,"140% AoE Magic Attack (MP 9, value 140)","MP 10, value 1000, hits 9"
+magic,20170,Comet,MP+modifier+multi-hit,"160% ST Magic Attack + Consecutive Damage Up (MP 15, value 160)","MP 20, value 1000, hits 8"
+magic,20180,Biora,modifier,"125% AoE Magic Attack & 15% Poison (MP 12, value 125)","MP 12, value 1000, hits 1"
+magic,20200,Firaga,modifier+multi-hit,"180% AoE Magic Attack (MP 20, value 180)","MP 20, value 2000, hits 8"
+magic,20210,Blizzaga,modifier+multi-hit,"180% AoE Magic Attack (MP 20, value 180)","MP 20, value 2000, hits 8"
+magic,20220,Thundaga,modifier+multi-hit,"180% AoE Magic Attack (MP 20, value 180)","MP 20, value 2000, hits 8"
+magic,20230,Waterga,modifier+multi-hit,"180% AoE Magic Attack (MP 20, value 180)","MP 20, value 2000, hits 8"
+magic,20240,Aeroga,modifier+multi-hit,"180% AoE Magic Attack (MP 20, value 180)","MP 20, value 2000, hits 8"
+magic,20250,Stonga,modifier+multi-hit,"180% AoE Magic Attack (MP 20, value 180)","MP 20, value 2000, hits 8"
+magic,20260,Bioga,modifier,"140% AoE Magic Attack & 20% Poison (MP 20, value 140)","MP 20, value 2000, hits 1"
+magic,20310,Thundaja,modifier,"100% AoE Magic Attack + Consecutive Damage Up (MP 28, value 100)","MP 28, value 3500, hits 1"
+magic,20350,Flare,modifier,"230% ST Magic Attack & ST 3 Turn -30% Water Resist (MP 35, value 230)","MP 35, value 7000, hits 1"
+magic,20430,Meteor,MP+modifier,"250% AoE Magic Attack + Ignore -25% MND (MP 50, value 250)","MP 0, value 2, hits 1"
+magic,20440,Ultima,modifier,"280% AoE Magic Attack + Ignore -25% MND (MP 60, value 280)","MP 60, value 2500, hits 1"
+magic,30010,Sleep,MP,"40% Sleep (MP 3, value )","MP 5, value , hits 1"
+magic,30020,Blind,MP,"40% Blind (MP 3, value )","MP 5, value , hits 1"
+magic,30030,Barfire,MP+modifier,"ST 3 Turn +30% Fire Resist (MP 3, value 30)","MP 5, value 60, hits 1"
+magic,30040,Barblizzard,MP+modifier,"ST 3 Turn +30% Ice Resist (MP 3, value 30)","MP 5, value 60, hits 1"
+magic,30050,Barthunder,MP+modifier,"ST 3 Turn +30% Thunder Resist (MP 3, value 30)","MP 5, value 60, hits 1"
+magic,30060,Barwater,MP+modifier,"ST 3 Turn +30% Water Resist (MP 6, value 30)","MP 5, value 60, hits 1"
+magic,30070,Baraero,MP+modifier,"ST 3 Turn +30% Wind Resist (MP 6, value 30)","MP 5, value 60, hits 1"
+magic,30080,Barstone,MP+modifier,"ST 3 Turn +30% Earth Resist (MP 6, value 30)","MP 5, value 60, hits 1"
+magic,30090,Protect,MP+modifier,"ST 3 Turn +20% DEF (MP 4, value 20)","MP 10, value 100, hits 1"
+magic,30091,Protect (Auto),modifier,"ST +20% DEF (MP 0, value 20)","MP 0, value 100, hits 1"
+magic,30110,Barfira,MP+modifier,"AoE 3 Turn +50% Fire Resist (MP 12, value 50)","MP 10, value 60, hits 1"
+magic,30120,Barblizzara,MP+modifier,"AoE 3 Turn +50% Ice Resist (MP 12, value 50)","MP 10, value 60, hits 1"
+magic,30130,Barthundara,MP+modifier,"AoE 3 Turn +50% Thunder Resist (MP 12, value 50)","MP 10, value 60, hits 1"
+magic,30140,Shell,MP+modifier,"ST 3 Turn +20% SPR (MP 4, value 20)","MP 10, value 100, hits 1"
+magic,30141,Shell (Auto),modifier,"ST +20% SPR (MP 0, value 20)","MP 0, value 100, hits 1"
+magic,30150,Deprotect,MP+modifier,"ST 3 Turn -20% DEF Debuff (MP 4, value -20)","MP 10, value -75, hits 1"
+magic,30160,Deshell,MP+modifier,"ST 3 Turn -20% SPR Debuff (MP 4, value -20)","MP 10, value -75, hits 1"
+magic,30170,Barwatera,MP+modifier,"AoE 3 Turn +50% Water Resist (MP 12, value 50)","MP 10, value 60, hits 1"
+magic,30180,Baraerora,MP+modifier,"AoE 3 Turn +50% Wind Resist (MP 12, value 50)","MP 10, value 60, hits 1"
+magic,30190,Barstonra,MP+modifier,"AoE 3 Turn +50% Earth Resist (MP 12, value 50)","MP 10, value 60, hits 1"
+magic,30200,Imperil,MP+modifier,"ST 3 Turn -20% All Elements Resist (MP 15, value -20)","MP 20, value -100, hits 1"
+magic,30210,Bravery,MP+modifier,"ST 3 Turn +20% ATK (MP 8, value 20)","MP 10, value 200, hits 1"
+magic,30211,ブレイブ(オート用),modifier,"ST +20% ATK (MP 0, value 20)","MP 0, value 200, hits 1"
+magic,30220,Faith,MP+modifier,"ST 3 Turn +20% MAG (MP 8, value 20)","MP 10, value 200, hits 1"
+magic,30221,フェイス(オート用),modifier,"ST +20% MAG (MP 0, value 20)","MP 0, value 200, hits 1"
+magic,30260,Barfiraga,MP+modifier,"AoE 3 Turn +70% Fire Resist (MP 22, value 70)","MP 15, value 80, hits 1"
+magic,30270,Barblizzaga,MP+modifier,"AoE 3 Turn +70% Ice Resist (MP 22, value 70)","MP 15, value 80, hits 1"
+magic,30280,Barthundaga,MP+modifier,"AoE 3 Turn +70% Thunder Resist (MP 22, value 70)","MP 15, value 80, hits 1"
+magic,30290,Barwaterga,MP+modifier,"AoE 3 Turn +70% Water Resist (MP 22, value 70)","MP 15, value 80, hits 1"
+magic,30300,Baraeroga,MP+modifier,"AoE 3 Turn +70% Wind Resist (MP 22, value 70)","MP 15, value 80, hits 1"
+magic,30310,Barstonega,MP+modifier,"AoE 3 Turn +70% Earth Resist (MP 22, value 70)","MP 15, value 80, hits 1"
+magic,30320,Protectga,MP+modifier,"AoE 3 Turn +40% DEF (MP 24, value 40)","MP 25, value 100, hits 1"
+magic,30330,Shellga,MP+modifier,"AoE 3 Turn +40% SPR (MP 24, value 40)","MP 25, value 100, hits 1"
+ability,204040,Axe Mastery,ATK-only,"mod=8,50,0,0,0,0,0,0","mod=8,50,50,50,50,0,0,0"
+ability,200310,Barrage,4 x 0.8 = 3.2x total,"mod=0,0,4,4,80,0","mod=0,0,4,4,1500,0"
+ability,200440,Bladeblitz,"phys 1.4x, still all enemies","mod=0,0,0,0,0,0,140,0","mod=0,0,0,0,0,0,5800,0"
+ability,206100,Boom,magic 1.6x,"mod=0,0,0,0,0,160,0","mod=0,0,0,0,0,3200,0"
+ability,243833,Bow Mastery,ATK-only,"mod=7,50,0,0,0,0,0,0","mod=7,50,50,50,50,0,0,0"
+ability,200120,Brace,DEF buff 200%->20%,"mod=0,20,0,0,3,1,0","mod=0,200,0,0,3,1,0"
+ability,101380,Brawl,unarmed ATK 200->50,mod=50,mod=200
+ability,235291,Bursting Break,break 80->75,"mod=-75,-75,-75,-75,2,1@0,0,0,0,0,0,1500,0","mod=-80,-80,-80,-80,2,1@0,0,0,0,0,0,1500,0"
+ability,200450,Cheer,ATK/DEF 200%->40%,"mod=40,40,0,0,3,1","mod=200,200,0,0,3,1"
+ability,202270,Cleansing Strike,physical modifier 10000->100; confuse chance 90->30,"mod=0,0,3,3,100,0@0,0,0,0,0,30,0,0,1","mod=0,0,3,3,10000,0@0,0,0,0,0,90,0,0,1"
+ability,202740,Concentrate,ATK 40%; one evade stack,"mod=40,0,0,0,3,1@1,3","mod=200,200,200,200,3,1@3,3"
+ability,204710,Crush Weapon,1.9x; ATK/MAG break 75%->40% (3 turns),"mod=0,0,0,0,0,0,190,0@-40,0,-40,0,3,1","mod=0,0,0,0,0,0,9000,0@-75,0,-75,0,3,1"
+ability,201730,Curse,resists down 100%->20%; remove disease,"mod=-20,-20,-20,-20,-20,-20,-20,-20,1,3","mod=-100,-100,-100,-100,-100,-100,-100,-100,1,3@0,0,0,0,0,0,100,0,1"
+ability,213410,Dagger Mastery,ATK-only,"mod=1,50,0,0,0,0,0,0","mod=1,50,50,50,50,0,0,0"
+ability,200170,Darkness,"150%, 30% HP, drop resist debuff","mod=0,0,0,0,0,0,150,30,2000315,1","mod=0,0,0,0,0,0,4000,12,2000315,1@0,0,0,0,0,0,0,-120,1,3"
+ability,206980,Defensive Barrier (Sakura),damage mitigation 40%->20%,"mod=20,3,1","mod=40,3,1"
+ability,600100,Demonic Whisper,MP restoration base 100->10,"mod=30,1,30,3","mod=30,1,300,3"
+ability,204700,Divine Ruination,2.0x / 50% DEF ignore; light imperil 130%->50% (3 turns),"mod=0,0,200,-50@0,0,0,0,0,0,-50,0,1,3","mod=0,0,5500,-50@0,0,0,0,0,0,-130,0,1,3"
+ability,202290,Duskblade,physical modifier 10000->140 (1.4x),"mod=0,0,0,0,0,0,140,0@30,30,100","mod=0,0,0,0,0,0,10000,0@30,30,100"
+ability,200430,Ending Blow,ST 100% crit-or-miss,"mod=0,0,100,50","mod=0,0,16000,50"
+ability,209540,Gun Mastery,ATK-only,"mod=14,50,0,0,0,0,0,0","mod=14,50,50,50,50,0,0,0"
+ability,204740,Hallowed Bolt,lightning 2.3x; silence chance 90%->30%,"mod=0,0,0,0,0,0,230,0@0,0,0,30,0,0,0,0,1","mod=0,0,0,0,0,0,20000,0@0,0,0,90,0,0,0,0,1"
+ability,202190,Helm Break,180% + -40% SPR 5t,"mod=0,0,0,0,0,0,180,0@0,0,0,-40,5,1","mod=0,0,0,0,0,0,7000,0@0,0,0,-60,5,1"
+ability,202200,Hero's Rime,"ATK/DEF/MAG/SPR 150% -> 40%, 3 turns (Ramza)","mod=40,40,40,40,3,1","mod=150,150,150,150,3,1"
+ability,200300,Iai Strike,all -> one enemy,mod=30 ; formula=35 ; ko=1 ; target=1,"mod=1400,70,100,0 ; formula=112 ; ko=0 ; target=2"
+ability,241612,Instrument Mastery,ATK-only,"mod=11,50,0,0,0,0,0,0","mod=11,50,50,50,50,0,0,0"
+ability,510026,Invincible Shield,trim to the single group,"mod=0,150,0,150,3,1,1 ; etype=2 ; target=2 ; formula=3 ; grp=0 ; hits=102:100:2:2","mod=0,300,0,300,3,1,1@4000,3,1@0,0,100,0,100,0,100,100,1,3 ; etype=2@2@2 ; target=2@2@2 ; formula=3@127@33 ; grp=0@0@0 ; hits=102:100:2:2@102:100:2:2"
+ability,204730,Judgment Blade (FFT),2.0x; stop chance 90%->30% (3 turns),"mod=0,0,0,0,0,0,200,0@30,3","mod=0,0,0,0,0,0,20000,0@90,3"
+ability,205580,Kafrizz,fire magic 1.8x,"mod=0,0,0,0,0,180,0","mod=0,0,0,0,0,4800,0"
+ability,201670,Katana Mastery,ATK-only,"mod=4,50,0,0,0,0,0,0","mod=4,50,50,50,50,0,0,0"
+ability,207410,Large Sword Mastery,ATK-only,"mod=3,50,0,0,0,0,0,0","mod=3,50,50,50,50,0,0,0"
+ability,101470,Last Stand,"DEF/SPR 20% below 30% HP (shared: Delita, Dark Knight Cecil, Jake, Xiao, Bartz, Galuf, Adel)","mod=2,20,9000,30,0,-1@4,20,9000,30,0,-1","mod=2,180,9000,50,0,-1@4,180,9000,50,0,-1"
+ability,201300,Magitek Laser,damage modifier 14000->140 (1.4x),"mod=0,0,0,0,0,140,0","mod=0,0,0,0,0,14000,0"
+ability,243502,Mace Mastery,ATK-only,"mod=15,50,0,0,0,0,0,0","mod=15,50,50,50,50,0,0,0"
+ability,201140,Magic Break,120% + -15% MAG,"mod=0,0,0,0,0,0,120,0@0,0,-15,0,3,1","mod=0,0,0,0,0,0,1000,0@0,0,-70,0,3,1"
+ability,202260,Meditate,"MAG/SPR 100% -> 45%, 5 turns (shared: Ashe, Ayaka, Delita, Falma)","mod=0,0,45,45,5,1","mod=0,0,100,100,5,1"
+ability,202170,Mind Break,180% + -40% MAG 5t,"mod=0,0,0,0,0,0,180,0@0,0,-40,0,5,1","mod=0,0,0,0,0,0,7000,0@0,0,-60,0,5,1"
+ability,202250,Northswain's Strike,"KO-or-damage -> physical, ignore DEF","formula=21 ; mod=0,0,160,-40","formula=112 ; mod=3500,95,100,-50"
+ability,707725,Obliterating Mirror of Equity +1,5.25x,"mod=0,0,525,-50","mod=0,0,2250,-50"
+ability,707726,Obliterating Mirror of Equity +2,6x,"mod=0,0,600,-50","mod=0,0,3000,-50"
+ability,201130,Power Break,120% + -15% ATK,"mod=0,0,0,0,0,0,120,0@-15,0,0,0,3,1","mod=0,0,0,0,0,0,1000,0@-70,0,0,0,3,1"
+ability,200480,Provoke,target chance 100->70,"mod=70,3","mod=100,3"
+ability,208590,Rod Mastery,MAG-only,"mod=6,0,0,50,0,0,0,0","mod=6,50,50,50,50,0,0,0"
+ability,205980,Scorch,fire magic 2.8x,"mod=0,0,0,0,0,280,0","mod=0,0,0,0,0,7000,0"
+ability,201040,Shadowbind,paralyze 100->30,"mod=0,0,0,0,30,0,0,0,1","mod=0,0,0,0,100,0,0,0,1"
+ability,204720,Shadowblade,100x->2.1x; keep 10% HP drain,"mod=10,210,100","mod=10,10000,100"
+ability,202180,Shield Break,180% + -40% DEF 5t,"mod=0,0,0,0,0,0,180,0@0,-40,0,0,5,1","mod=0,0,0,0,0,0,7000,0@0,-60,0,0,5,1"
+ability,205590,Sizzle,hits 1 (1.4x already),hits=42:100:2:2,hits=42:7:2:2-48:7:2:2-54:7:2:2-60:7:2:2-66:7:2:2-72:7:2:2-78:7:2:2-84:7:2:2-90:44:2:2
+ability,201630,Slumber Blade,damage 80x->0.8x; sleep 80%->30%,"mod=0,0,0,0,0,0,80,0@0,0,30,0,0,0,0,0,1","mod=0,0,0,0,0,0,8000,0@0,0,80,0,0,0,0,0,1"
+ability,208880,Spear Mastery,ATK-only,"mod=10,50,0,0,0,0,0,0","mod=10,50,50,50,50,0,0,0"
+ability,216060,Staff Mastery,ATK-only,"mod=5,50,0,0,0,0,0,0","mod=5,50,50,50,50,0,0,0"
+ability,202280,Stone Throw,fixed 400,mod=400,mod=15000
+ability,209530,Sword Mastery,ATK-only,"mod=2,50,0,0,0,0,0,0","mod=2,50,50,50,50,0,0,0"
+ability,242653,Throwing Mastery,ATK-only,"mod=13,50,0,0,0,0,0,0","mod=13,50,50,50,50,0,0,0"
+ability,200720,Thundaga Blade,lightning hybrid 2.7x,"mod=0,0,0,0,0,0,0,0,270,270","mod=0,0,0,0,0,0,0,0,2800,2800"
+ability,205720,Thunder Slash,hits 1,"mod=0,0,0,0,0,0,160,0 ; hits=42:100:2:2","mod=0,0,0,0,0,0,3000,0 ; hits=42:7:2:2-48:7:2:2-54:7:2:2-60:7:2:2-66:7:2:2-72:7:2:2-78:7:2:2-84:7:2:2-90:44:2:2"
+ability,202160,Weapon Break,180% + -40% ATK 5t,"mod=0,0,0,0,0,0,180,0@-40,0,0,0,5,1","mod=0,0,0,0,0,0,7000,0@-60,0,0,0,5,1"
+ability,226901,Whip Mastery,ATK-only,"mod=12,50,0,0,0,0,0,0","mod=12,50,50,50,50,0,0,0"
+ability,202490,Attacker,ATK/MAG 50%->10%; remove MP buff,"mod=10,0,10,0,0,0,0","mod=50,0,50,0,0,50,0"
+ability,202500,Defender,DEF/SPR 50%->10%; remove HP buff,"mod=0,10,0,10,0,0,0","mod=0,50,0,50,50,0,0"
+ability,202470,Thunderfall,legacy effects execute directly from the materia's ability row,mp/cooldown=23 MP; no cooldown,mp/cooldown=360 MP; 2-turn cooldown
+ability,513849,Thunderfall,"legacy effect groups, MP and cooldown corrected",effects=50% lightning imperil/3t; 2.1x lightning magic; no LB fill,effects=130% lightning imperil/5t; 360x physical; 3000 LB fill
+ability,203990,Tri-Attack,3x original,"mod=0,0,0,0,0,0,300,0 ; hits=110:33:2:2-120:33:2:2-130:34:2:2","mod=0,0,0,0,0,0,2000,0 ; hits=110:3:2:2-120:3:2:2-130:3:2:2-140:3:2:2-150:3:2:2-160:3:2:2-170:3:2:2-180:3:2:2-190:3:2:2-200:73:2:2"
+ability,204000,Wind Slash,2x original,"mod=0,0,0,0,0,0,200,0 ; hits=42:100:2:2 ; chain=","mod=0,0,0,0,0,0,2200,0 ; hits=42:8:2:2-62:8:2:2-82:8:2:2-102:8:2:2-122:8:2:2-142:8:2:2-162:8:2:2-182:44:2:2 ; chain=6"
+ability,204020,Snowpetal,1.8x; 50% DEF ignore,"mod=0,0,180,-50","mod=0,0,800,-50"
+ability,200230,Raging Fist,override not in their CSV,"{""Ga5V42LZ"": ""200230"", ""G4L0YIB2"": ""\u7206\u88c2\u62f3"", ""52KBR9qV"": ""2"", ""Z0EN6jSh"": ""83"", ""8cY9hejo"": ""3"", ""6p90IFnC"": """", ""a4hXTIm0"": ""1"", ""oPD4yL58"": ""1"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""1"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""1"", ""yjY4GK3X"": ""1"", ""aR5i4ewA"": ""2"", ""KosY4a18"": ""2"", ""Af2Pc0Jz"": ""1"", ""2kq0BpnD"": ""21"", ""PI18xnkD"": ""0"", ""Ha9G5sCS"": ""0,0,120,-25"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""2"", ""5A8SmwyC"": ""40:5000110:1:1:0"", ""a9DvZ70c"": ""100:100:3:2"", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000051"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": """", ""n1eAG69i"": """", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 3, 0,0,6000,-50: Deal partial unmitigated damage to one enemy"
+ability,226880,The Subservient,override not in their CSV,"{""Ga5V42LZ"": ""226880"", ""G4L0YIB2"": ""\u5229\u7528\u3055\u308c\u308b\u8005"", ""52KBR9qV"": ""9"", ""Z0EN6jSh"": ""2879"", ""8cY9hejo"": ""0"", ""6p90IFnC"": """", ""a4hXTIm0"": ""3@3"", ""oPD4yL58"": ""0@0"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""4"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""1"", ""yjY4GK3X"": ""4"", ""aR5i4ewA"": ""0"", ""KosY4a18"": ""1"", ""Af2Pc0Jz"": ""4"", ""2kq0BpnD"": ""1@66"", ""PI18xnkD"": ""0@0"", ""Ha9G5sCS"": ""80,0,0,0,0,0,0@509250,100,0"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""3"", ""5A8SmwyC"": """", ""a9DvZ70c"": """", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000077"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": """", ""n1eAG69i"": """", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 0, 100,0,100,0,0,0,0: Boost ATK and MAG by 100%"
+ability,200850,Paean,override not in their CSV,"{""Ga5V42LZ"": ""200850"", ""G4L0YIB2"": ""\u3044\u3084\u3057\u306e\u3046\u305f"", ""52KBR9qV"": ""2"", ""Z0EN6jSh"": ""128"", ""8cY9hejo"": ""8"", ""6p90IFnC"": """", ""a4hXTIm0"": ""2"", ""oPD4yL58"": ""2"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""4"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""1"", ""yjY4GK3X"": ""3"", ""aR5i4ewA"": ""1"", ""KosY4a18"": ""2"", ""Af2Pc0Jz"": ""4"", ""2kq0BpnD"": ""56"", ""PI18xnkD"": ""0"", ""Ha9G5sCS"": ""130,1,300,3"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""2"", ""5A8SmwyC"": ""40:5000290:1:3:0&70:3000180:1:1:0&70:3000181:2:1:0"", ""a9DvZ70c"": ""130:100:3:2"", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000100"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": """", ""n1eAG69i"": """", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 8, 1020,1,3000,3: Gradually restore HP for all allies while singing"
+ability,200870,Attack Song,override not in their CSV,"{""Ga5V42LZ"": ""200870"", ""G4L0YIB2"": ""\u653b\u6483\u306e\u6b4c"", ""52KBR9qV"": ""3"", ""Z0EN6jSh"": ""130"", ""8cY9hejo"": ""8"", ""6p90IFnC"": """", ""a4hXTIm0"": ""2"", ""oPD4yL58"": ""2"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""4"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""0"", ""yjY4GK3X"": ""4"", ""aR5i4ewA"": ""1"", ""KosY4a18"": ""2"", ""Af2Pc0Jz"": ""4"", ""2kq0BpnD"": ""58"", ""PI18xnkD"": ""0"", ""Ha9G5sCS"": ""40,0,0,0,3,1"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""2"", ""5A8SmwyC"": ""40:5000300:1:3:0&70:3000580:1:1:0&70:3000581:2:1:0"", ""a9DvZ70c"": ""130:100:3:2"", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000100"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": """", ""n1eAG69i"": ""10"", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 8, 230,0,0,0,3,1: Boost ATK for all allies while singing"
+ability,200880,Defense Song,override not in their CSV,"{""Ga5V42LZ"": ""200880"", ""G4L0YIB2"": ""\u9632\u5fa1\u306e\u6b4c"", ""52KBR9qV"": ""3"", ""Z0EN6jSh"": ""131"", ""8cY9hejo"": ""8"", ""6p90IFnC"": """", ""a4hXTIm0"": ""2"", ""oPD4yL58"": ""2"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""4"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""0"", ""yjY4GK3X"": ""4"", ""aR5i4ewA"": ""1"", ""KosY4a18"": ""2"", ""Af2Pc0Jz"": ""4"", ""2kq0BpnD"": ""58"", ""PI18xnkD"": ""0"", ""Ha9G5sCS"": ""0,40,0,0,3,1"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""2"", ""5A8SmwyC"": ""40:5000310:1:3:0&70:3000470:1:1:0&70:3000471:2:1:0"", ""a9DvZ70c"": ""130:100:3:2"", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000100"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": """", ""n1eAG69i"": ""10"", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 8, 0,230,0,0,3,1: Boost DEF for all allies while singing"
+ability,200930,Chant,override not in their CSV,"{""Ga5V42LZ"": ""200930"", ""G4L0YIB2"": ""\u306d\u3063\u3057\u3087\u3046"", ""52KBR9qV"": ""5"", ""Z0EN6jSh"": ""134"", ""8cY9hejo"": ""48"", ""6p90IFnC"": """", ""a4hXTIm0"": ""2"", ""oPD4yL58"": ""2"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""4"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""0"", ""yjY4GK3X"": ""4"", ""aR5i4ewA"": ""1"", ""KosY4a18"": ""2"", ""Af2Pc0Jz"": ""4"", ""2kq0BpnD"": ""58"", ""PI18xnkD"": ""0"", ""Ha9G5sCS"": ""0,30,0,30,3,1"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""2"", ""5A8SmwyC"": ""40:5000310:1:3:0&50:3000520:1:2:0&50:3000521:2:2:0&90:5000970:2:4:0"", ""a9DvZ70c"": ""130:100:3:2"", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000100"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": """", ""n1eAG69i"": ""10"", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 48, 0,200,0,200,3,1: Boost DEF and SPR for all allies while singing"
+ability,204990,Subdue,override not in their CSV,"{""Ga5V42LZ"": ""204990"", ""G4L0YIB2"": ""\u652f\u914d"", ""52KBR9qV"": ""6"", ""Z0EN6jSh"": ""557"", ""8cY9hejo"": ""20"", ""6p90IFnC"": """", ""a4hXTIm0"": ""1@3"", ""oPD4yL58"": ""2@1"", ""oL6zdpD0"": ""3"", ""Jn6BbR2P"": ""0,0,0,0,0,0,0,0"", ""Isb1GDe2"": ""4"", ""J35nicFV"": ""0"", ""z1q8AIXD"": ""1"", ""yjY4GK3X"": ""4"", ""aR5i4ewA"": ""0"", ""KosY4a18"": ""2"", ""Af2Pc0Jz"": ""4"", ""2kq0BpnD"": ""24@3"", ""PI18xnkD"": ""0@0"", ""Ha9G5sCS"": ""0,0,0,-40,3,1@0,0,0,60,5,1"", ""H4zD2IQ5"": ""0"", ""5w1o9DPV"": ""2"", ""5A8SmwyC"": ""40:3000570:1:2:0&40:3000590:1:3:0&40:3000591:2:3:0@40:99999999:1:4:0"", ""a9DvZ70c"": ""80:100:2:2"", ""7irj9hAb"": ""0,0,1,0"", ""0HUPxDf1"": ""700000077"", ""t5Q4wZ7v"": """", ""2QoE3PtB"": ""0"", ""DQ87jGPz"": ""0"", ""fwChg17k"": ""0"", ""iUIxB65H"": ""0"", ""58bfqWsR"": ""1"", ""LNjKzg51"": ""0"", ""Q9uV5zqc"": """", ""6ZEyK95f"": ""204990"", ""n1eAG69i"": ""10,11"", ""juA0Z4m7"": """", ""5c3dU9nP"": ""0"", ""U45hAmrX"": ""0""}","mp 20, 0,0,0,-85,5,1@0,0,0,200,5,1@4&125,5&125,9&125,-1,-1,-1,-1,-1,5,1@4&125,5&125,9&125,-1,-1,-1,-1,-1,5,1: Refer to long description for full details"
+equipment,302001700,Moonblade,atk+mag,"atk=118 mag=0 skills= range=100,100",atk=150 mag=150
+equipment,409008100,Genji Glove,atk+mag,"atk=0 mag=0 skills=100070,100100,101370 range=",atk=40 mag=40
+equipment,1100000090,Diamond Shield (FFIV),def+spr,def=30 spr=25 skills= range=,def=90 spr=55
+equipment,1100000171,Impervious Shield,def+spr,def=50 spr=50 skills= range=,def=140 spr=95
+equipment,1100000367,Pridwen,def+spr,def=30 spr=70 skills= range=,def=75 spr=160
+equipment,302001900,Mana Blade (Secret of Mana),atk+def+mag+spr,"atk=101 def=8 mag=8 spr=8 skills= range=105,125",atk=140 def=0 mag=0 spr=0
+equipment,402000200,Large Shield,def+spr,def=22 spr=0 skills= range=,def=62 spr=20
+equipment,402000300,Bronze Shield,def,def=16 skills= range=,def=36
+equipment,402000500,Mythril Shield,def+spr,def=35 spr=0 skills= range=,def=85 spr=25
+equipment,402000600,Flame Shield,def+spr,def=36 spr=8 skills= range=,def=86 spr=33
+equipment,402000700,Ice Shield,def+spr,def=36 spr=0 skills= range=,def=86 spr=25
+equipment,402000800,Thunder Shield,def+spr,def=36 spr=6 skills= range=,def=86 spr=33
+equipment,402001100,Golden Shield,def+spr,def=38 spr=0 skills= range=,def=88 spr=25
+equipment,402001200,Force Shield,def+spr,def=40 spr=8 skills= range=,def=110 spr=43
+equipment,402001300,Aegis Shield,def+spr,def=53 spr=23 skills= range=,def=133 spr=65
+equipment,402001400,Patriot,def+spr,def=337 spr=10 skills=203400 range=,def=107 spr=45
+equipment,402001500,Big Boss Shield,def+spr,def=45 spr=0 skills=100720 range=,def=115 spr=35
+equipment,402001600,Shield of the Empire,def+spr,def=65 spr=65 skills= range=,def=155 spr=110
+equipment,402001700,Hero's Shield,def+spr,def=30 spr=0 skills= range=,def=128 spr=40
+equipment,402001800,Genji Shield,def+spr,def=50 spr=25 skills=228182 range=,def=140 spr=70
+equipment,402001900,Demon Shield,def+spr,def=43 spr=0 skills=206170 range=,def=113 spr=35
+equipment,402002000,Power Shield,def+spr,def=32 spr=6 skills= range=,def=102 spr=41
+equipment,402002100,Ziedrich,def+spr,"def=70 spr=35 skills=216170,101500 range=",def=160 spr=80
+equipment,402002200,Seraphim Shield,def+spr,def=42 spr=0 skills= range=,def=102 spr=30
+equipment,402002300,Zodiac Escutcheon,def+spr,def=60 spr=70 skills=221640 range=,def=150 spr=115
+equipment,402002500,Cerulean Shield,def+spr,def=36 spr=0 skills= range=,def=86 spr=33
+equipment,402002600,Shield of Grandshelt,def+spr,"def=46 spr=0 skills=100710,100730 range=",def=106 spr=30
+equipment,402002700,Reverie Shield (FFT),def+spr,"def=92 spr=84 skills=100140,100170 range=",def=192 spr=134
+equipment,402002800,Shield Connector,def+spr,def=42 spr=82 skills= range=,def=64 spr=156
+equipment,402002900,Malboro Shield,def+spr,def=59 spr=31 skills= range=,def=149 spr=76
+equipment,402003000,Attractive Shield,def+spr,def=85 spr=0 skills=100030 range=,def=185 spr=50
+equipment,402003100,Grimoire Shield,def+spr,def=12 spr=62 skills= range=,def=47 spr=132
+equipment,402003500,Honor of Grandshelt,def+spr,def=68 spr=118 skills=100170 range=,def=118 spr=218
+equipment,402003600,Diamond Shield (FFBE),def+spr,def=48 spr=0 skills= range=,def=118 spr=35
+equipment,402003700,Knight's Shield (KH),def+spr,def=45 spr=20 skills= range=,def=105 spr=50
+equipment,402003800,Cursed Shield (FFVI),def,def=70 skills=230919 range=,def=150
+equipment,402003900,Shield of Light,def+spr,def=108 spr=52 skills=231301 range=,def=208 spr=102
+equipment,402004000,Aegis Shield (FFI),def+spr,def=48 spr=48 skills= range=,def=128 spr=88
+equipment,402004200,Flame Shield (FFIV),def+spr,def=44 spr=36 skills= range=,def=124 spr=76
+equipment,402004600,Sacred Castle's Shield,def+spr,def=48 spr=48 skills= range=,def=128 spr=88
+equipment,402004900,Aegis Shield (FFXII),def+spr,def=32 spr=32 skills= range=,def=102 spr=67
+equipment,402005400,Shield of Grandshelt+,def+spr,"def=53 spr=25 skills=100710,100730 range=",def=131 spr=84
+materia,504202470,Thunderfall,granted skill,"{""0HUPxDf1"": ""700000020""}",[Thunderfall|ability_105.png]:Unlock Thunderfall (513849) on turn 2 [2 turns CD]

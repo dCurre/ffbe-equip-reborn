@@ -2,7 +2,7 @@
   <header class="head">
     <app-item-picture [item]="shown()" />
     <div class="about">
-      <app-item-name [item]="shown()" [enchantments]="enchantments()" />
+      <app-item-name [item]="viewed()" [enchantments]="enchantments()" />
       @if (stat() || owned() !== null) {
         <ul class="values">
           @if (stat()) {
@@ -22,7 +22,19 @@
     </div>
   </header>
   <div class="content">
-    <app-item-special [item]="shown()" />
+    @if (versions().length) {
+      <app-choice-group
+        class="versions"
+        [single]="true"
+        [choices]="versions()"
+        [selected]="[old() ? 'old' : 'current']"
+        (selectedChange)="old.set($event[0] === 'old')"
+      />
+    }
+    <app-item-special [item]="viewed()" />
+    @if (old()) {
+      <app-legacy [lines]="oldLines()" />
+    }
     @for (one of bonuses(); track $index) {
       <section class="exclusiveBonus">
         <span class="groupName">{{ t.exclusiveBonus }}</span>

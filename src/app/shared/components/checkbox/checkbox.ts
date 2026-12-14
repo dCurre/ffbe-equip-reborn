@@ -1,4 +1,4 @@
-import { Component, model } from '@angular/core';
+import { Component, input, model } from '@angular/core';
 
 /** A checkbox with its label as content; `[(checked)]` binds the value. */
 @Component({
@@ -8,4 +8,5 @@ import { Component, model } from '@angular/core';
 })
 export class Checkbox {
   readonly checked = model(false);
+  readonly disabled = input(false);
 }

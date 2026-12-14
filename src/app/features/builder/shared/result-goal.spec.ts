@@ -10,7 +10,7 @@ import type { StaticData } from '../../../shared/services/static-data';
 import type { Toast } from '../../../shared/services/toast';
 import { BuilderState, type BuilderUnit } from './builder-state';
 import { defaultMonsterAttackFormula, formulaByGoal } from './goal';
-import { resultStats } from './result-stats';
+import { damageModifier, resultStats } from './result-stats';
 import { UnitLoader } from './unit-loader';
 
 const UNIT = '401013807';
@@ -46,5 +46,21 @@ describe('the value of the goal in the result', () => {
     const without = calculateBuildValueWithFormula(build.build, build, enemy(), build.formula!, 'max').max;
     expect(goalOf()).toBe(without);
     expect(without).toBeLessThan(expected);
+  });
+});
+
+describe('the modifier of the skill in the result', () => {
+  const attack = (coef: number, mechanism = 'physical', more = {}) => ({ type: 'damage', value: { mechanism, coef, ...more } });
+  const skill = (id: string, value: unknown) => ({ type: 'skill', id, name: id, value });
+
+  it('is the one of each attack, with what the equipment and the stacks add', () => {
+    const items = [{ skillEnhancement: { a: 1.5, allPhysicalAttacks: 0.5, allMagicalAttacks: 9 } }, null] as never;
+    expect(damageModifier(skill('a', attack(5)) as never, items)).toEqual([{ text: '7x Physical', note: '2x from equipment' }]);
+    const both = { type: 'multicast', skills: [skill('b', attack(1.8, 'magical', { stack: 1 })), skill('c', attack(3, 'hybrid'))] };
+    expect(damageModifier(both as never, [])).toEqual([
+      { text: '1.8x Magical', note: '+1x per stack' },
+      { text: '3x Hybrid', note: '' },
+    ]);
+    expect(damageModifier(attack(1) as never, [])).toEqual([]);
   });
 });

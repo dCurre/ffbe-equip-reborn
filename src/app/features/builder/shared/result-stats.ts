@@ -44,9 +44,18 @@ export interface ExtraStat {
   involved: boolean;
 }
 
+export interface DamageModifier {
+  /** "5x Physical" */
+  text: string;
+  /** what the equipment and the stacks add to it */
+  note: string;
+}
+
 export interface DamageLine {
   kind: 'build' | 'physical' | 'magical' | 'hybrid' | 'heal';
   label: string;
+  /** the attacks of the skills of the goal line, absent for a goal that is no skill */
+  modifiers?: DamageModifier[];
   value: Variation;
   secondary: boolean;
 }
@@ -153,6 +162,53 @@ function skillLabel(formula: Formula): string | null {
   if (formula.type === 'skill') return formula.name ?? null;
   if (formula.type === 'multicast') return formula.skills!.map((skill) => skill.name).join(' + ');
   return null;
+}
+
+/**
+ * The damage modifier of every attack of the skills of a goal, as `calculateDamage` reads it: the one of the skill, what
+ * the equipment adds to it, and what each stack adds. None when the goal attacks with no skill.
+ */
+export function damageModifier(formula: Formula, items: UnitBuild['build']): DamageModifier[] {
+  const times = (value: number): string => `${Math.round(value * 100) / 100}x`;
+  const found: DamageModifier[] = [];
+  const visit = (node: any, skill?: string): void => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'damage') {
+      const damage = node.value;
+      const coef = String(damage.mechanism).startsWith('summonerSkill')
+        ? Math.max(damage.magCoef, damage.sprCoef)
+        : (damage.coef ?? (damage.mpCoef === undefined ? undefined : 1));
+      if (!skill || coef === undefined) return;
+      const keys = [skill, 'jumpDamage', `all${damage.mechanism === 'magical' ? 'Magical' : 'Physical'}Attacks`].filter(
+        (key) => (key !== 'jumpDamage' && key !== 'allPhysicalAttacks') || damage.mechanism === 'physical',
+      );
+      const added = keys.reduce(
+        (sum, key) => sum + items.reduce((all, item) => all + (item?.skillEnhancement?.[key] ?? 0), 0),
+        0,
+      );
+      const notes = [
+        ...(added ? [STRINGS.resultStats.fromEquipment(times(added))] : []),
+        ...(damage.stack ? [STRINGS.resultStats.perStack(times(damage.stack))] : []),
+      ];
+      // the mechanisms of the data name their type: "mpMagMagicalDamage", "summonerSkillMAGMechanism", "esperSummon"
+      const name = String(damage.mechanism);
+      const kind = damage.fixedAttack
+        ? 'fixed'
+        : name.startsWith('summonerSkill') || name === 'esperSummon'
+          ? 'summon'
+          : name === 'hybrid'
+            ? 'hybrid'
+            : /magical/i.test(name)
+              ? 'magical'
+              : 'physical';
+      found.push({ text: `${times(coef + added)} ${STRINGS.resultStats.damageKinds[kind]}`, note: notes.join(', ') });
+      return;
+    }
+    const inside = node.type === 'skill' ? String(node.id) : skill;
+    for (const [key, value] of Object.entries(node)) if (key !== 'condition') visit(value, inside);
+  };
+  visit(formula);
+  return found;
 }
 
 /** Everything the page shows about a build: the stats, the resists and killers, and the damage on the enemy (the old `logBuild`). */
@@ -281,6 +337,7 @@ export function resultStats(build: UnitBuild, enemy: EnemyStats, variation: 'min
     damage.unshift({
       kind: 'build',
       label: skillName ?? STRINGS.resultStats.buildGoalValue,
+      ...(skillName && { modifiers: damageModifier(build.formula!, items) }),
       value: goal,
       secondary: false,
     });

@@ -3,11 +3,12 @@
 // `server: 'Offline'`: the site shows an "Exvius Offline" badge (the filter that leaves out the Japan items leaves them out too).
 // Run it after a release of FFBE Offline: node tools/offline/items.mjs, then node tools/ids/sync.mjs (the save import).
 // The Elvlin rows are put in the shape of the aEnigmatic datamine (convert.mjs) and given to the parser of the old site (parser.mjs).
+import { writeSources } from '../skills.mjs';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import { published } from '../events/sources.mjs';
 import { download, rows } from '../ids/elvlin.mjs';
-import { effectsRaw, equipment, ids, itemSkills, n, visionCard } from './convert.mjs';
+import { effectsRaw, equipment, ids, itemSkills, madeByElvlin, n, visionCard } from './convert.mjs';
 import { setup, treatItem, treatVisionCard } from './parser.mjs';
 
 await download([
@@ -52,7 +53,7 @@ const customTexts = (ids) =>
 // --- the items Elvlin made: marked rows, and the TMR (`9mu4boy7`) and STMR (`C74EmZ1I`) of its units ---
 const site = new Map(Object.entries(JSON.parse(fs.readFileSync(published('units'), 'utf8'))));
 const access = new Map();
-for (const unit of units.filter((u) => u.provenance)) {
+for (const unit of units.filter(madeByElvlin)) {
   const id = unit['3HriTp6B'];
   // shortcut: only NV units (id ending in 07, 17…): another rarity needs the TMR-<rarity>* of its own
   assert(/\d7$/.test(id), `unit ${id}: only NV units are handled`);
@@ -114,7 +115,9 @@ assert(items.some((i) => i.id === '1500990407') && visionCards.some((c) => c.id 
 function merge(file, added) {
   const all = JSON.parse(fs.readFileSync(published(file), 'utf8'));
   const ids = new Set(added.map((i) => i.id));
-  fs.writeFileSync(published(file), JSON.stringify([...all.filter((i) => !ids.has(i.id)), ...added]));
+  const merged = [...all.filter((i) => !ids.has(i.id)), ...added];
+  fs.writeFileSync(published(file), JSON.stringify(merged));
+  writeSources({ [file]: merged }); // the source of the built file
 }
 merge('data', items);
 merge('visionCards', visionCards);

@@ -5,7 +5,12 @@
     <div class="left">
       <app-panel class="mode choose-goal" [heading]="t.buildAUnit">
         <app-unit-panel #chooser part="choose" [state]="s" [loader]="loader" />
-        <app-goal-panel [state]="s" [customGoal]="customGoal" />
+        <app-goal-panel
+          [state]="s"
+          [customGoal]="customGoal"
+          [busy]="runner.running()"
+          (legacyChange)="setLegacy($event)"
+        />
       </app-panel>
       <app-unit-panel class="details" [state]="s" [loader]="loader" />
       <app-tab-panel

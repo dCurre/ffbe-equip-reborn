@@ -54,7 +54,11 @@ Latest tables: pack `content-r49` (`F_UNIT_MST`, `F_EQUIP_ITEM_MST`, `F_MATERIA_
 - **Icon tooltips:** `icon-map.ts` titles are drafts; encyclopedia choice tooltips could use that table.
 - **UI strings left:** `src/core` has no user text left but game data (enhancement names, series) and the `Conditions not met` marker. Done 2026-12-09: equipment type names in `STRINGS.itemTypeNames`, formula errors as codes (`FormulaError.code`) with `STRINGS.formulaErrors`, shown in the toast of the custom goal and the monster attack; the item search text uses `STRINGS.itemEffects`. The link loader (`build-sharing.ts`) says the formula of the link cannot be read, with the reason (not tested: no spec for the loader). Left: split sentences need whole ones with placeholders.
 
-## Pre-rework skill damage (list not final; owner's choice 2026-12-11: no Builder work until the list is final)
+## Reworked skills and items
+The site shows the old values from FFBE-Forever only (owner's choice 2026-12-14): `public/ALL/legacyValues.json`, its list in `.claude/forever-reworks.csv` (no LB, no +1/+2, no unit stats).
+- Not checked: the old values are set by skill id, so a unit whose skill differs from the others (mostly Japanese units) gets the same old value.
+
+Datamine list of the reworks of skill damage, not used by the site:
 Goal: let the Builder use a skill's damage before and after a Global rework (e.g. Firaga 1.8x, 1 hit → 20x, 8 hits, CWA). Only skill damage counts: multiplier, hits, chain family. Passives, "Increase the damage of X" boosts, unlock turns, cooldowns, buffs, categories and text are out.
 
 Current list: `.claude/skill-damage-reworks.csv`, 1088 rows (abilities, magic, LB; 2017-10 → 2024-07). Columns: rework date (datamine date), kind, skill id, name, what changes, multipliers / hits / chain before and after, released in Global, effects before and after, first seen in datamine.
@@ -74,11 +78,9 @@ Checks done 2026-12-11:
 Known problems still open:
 - The release check is too loose for skills many units share: a +1/+2 counts as out when any owner unit got any boost. Firaga +1/+2 (70250/70260) and the other magic +1/+2 of 2021-04-08 were not in `enhancements.json` before that day, so they were probably released that day and are not reworks.
 - The datamine has no release flag. Japanese name = not out works for 2019-08 → 2022 only (in 2018 and 2023 the English text arrives before release: 116 pre-release changes of 2023 already had English names). Presence in `enhancements.json` is no release signal either (134 +1/+2 were in it before release, 24 out ones were not).
-- 38 skills inside the 2017-06-22 format wave have a different multiplier; probably text format only, not checked.
+- 38 skills inside the 2017-06-22 format wave have a different multiplier and raw values (see the cross-check below).
 - No history before 2017-02 (the game started 2016); datamine dates can be a few days off the game (Esper buff: game 09-28, datamine 10-03).
 - For skills with consecutive damage increase, the multiplier columns hold several numbers: check how hits and chain read there.
-
-To do (agreed plan, not started): check every row against the wiki page history of the skill (api.php prop=revisions, revisions around the change date). The wiki shows Global values: the page showing the old value before the change date = the old value was live (rework confirmed); a page created after the change with the new value = pre-release change (drop). Expected: about 2000 requests, a few hours. Output three groups: confirmed, disproved, no wiki page (check by hand). Then the list is final, and only then decide how the Builder picks the pre- or post-rework version (Firaga V has two reworks, so three versions).
 
 ## Features
 - **Builder lower rarities:** LB names of the forms are English in every language. Unit Search: a select in the unit detail shows the skills learned at each rarity from the base one (`unitAtForm`, 2026-12-10); the LB of a lower rarity comes from `unitsWithPassives.json` (`<rarity>_form.lb`, loaded once one is picked; Holiday Hero 4★ and 5★ have none and keep the max one); the killers, the resistances and the search itself stay those of the max rarity. The head and the tabs of the unit detail stay at the top while its skills scroll (screens from 900px). The list of results shows the base rarity before the max one (`5★ - NV`) when they differ. "Only show owned units" is kept in localStorage (`unitSearchOnlyOwned`, not in the link; logged out it filters nothing).

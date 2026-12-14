@@ -30,6 +30,16 @@
         </span>
       }
     </div>
+    @if (legacyChoices().length) {
+      <div class="line legacy">
+        <span [title]="legacyText.hint">{{ legacyText.useOld }}:</span>
+        @for (choice of legacyChoices(); track choice.id) {
+          <app-checkbox [checked]="choice.on" [disabled]="busy()" (checkedChange)="toggleLegacy(choice.id, $event)">
+            {{ choice.name }}
+          </app-checkbox>
+        }
+      </div>
+    }
     @for (time of s.multicastTimes(); track time) {
       <div class="line">
         <span class="label">{{ t.skill }} {{ time + 1 }}</span>

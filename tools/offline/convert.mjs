@@ -5,6 +5,8 @@
 import assert from 'node:assert';
 
 export const n = Number;
+/** A unit row Elvlin made. A "Data dump/..." mark is an original unit put back from the Japanese archive: not theirs. */
+export const madeByElvlin = (r) => !!r.provenance && !String(r.provenance).startsWith('Data dump');
 const list = (s) => (s ? String(s).split(',').map(n) : []);
 export const ids = (s) => (s && s !== '0' ? String(s).split(',').map(n) : []);
 const ELEMENTS = ['Fire', 'Ice', 'Lightning', 'Water', 'Wind', 'Earth', 'Light', 'Dark'];

@@ -1,0 +1,8 @@
+@if (lines().length) {
+  <div class="legacy">
+    <span class="label" [title]="t.hint">{{ t.label }}</span>
+    @for (line of lines(); track $index) {
+      <span>{{ line }}</span>
+    }
+  </div>
+}

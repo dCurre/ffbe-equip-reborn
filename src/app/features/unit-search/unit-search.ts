@@ -480,13 +480,12 @@ export class UnitSearch {
   // --- The list and the detail ---
   protected readonly chainingTitle = STRINGS.chainingPanel.chainingFamily;
   protected readonly folds = new Folds();
-  protected readonly picked = signal<string | undefined>(undefined);
   private readonly sort = signal<string | undefined>(undefined);
   protected readonly detailTab = signal<DetailTab>('skills');
   protected readonly columns = computed(() => askedValues(this.state()).slice(0, COLUMNS));
   /** none once its column is gone */
   protected readonly sortedBy = computed(() => this.columns().find((column) => column.id === this.sort())?.id);
-  private readonly pickedResult = computed(() => this.results().find((result) => result.unit.id === this.picked()));
+  private readonly pickedResult = computed(() => this.results().find((result) => result.unit.id === this.state().unit));
   /** the unit of the detail: the one picked, else the first of the list */
   protected readonly selected = computed(() => this.pickedResult() ?? this.visible()[0]);
   /** a unit was picked: where there is room for one of the two only, the detail takes the place of the list */
@@ -539,7 +538,8 @@ export class UnitSearch {
   }
 
   protected pick(unitId: string): void {
-    this.picked.set(unitId);
+    // another unit is shown at its max rarity
+    if (unitId !== this.state().unit) this.patch({ unit: unitId, form: '' });
     this.split()?.picking();
   }
 

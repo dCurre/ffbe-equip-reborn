@@ -9,20 +9,20 @@
             @if (active().equipedConditions) {
               <span class="condition"><app-unit-equiped-condition [conditions]="active().equipedConditions!" /></span>
             }
-            <app-unit-skill-tags [skill]="shown()" />
+            <app-unit-skill-tags [skill]="view()" />
           }
         </span>
       </div>
       @if (!repeated()) {
         <div class="spacer"></div>
-        @if (shown().lbCost) {
+        @if (!old() && shown().lbCost) {
           <div class="lbCost">
             {{ shown().lbCost }}<app-icon class="lbCostImg" name="lb-shard" [title]="t.lbCost" />
           </div>
         }
-        @if (shown().mpCost) {
+        @if (view().mpCost) {
           <div class="mpCost">
-            {{ shown().mpCost }}<span class="mpCostLabel">{{ t.mp }}</span>
+            {{ view().mpCost }}<span class="mpCostLabel">{{ t.mp }}</span>
           </div>
         }
         @if (active().rarity && active().level) {
@@ -38,52 +38,58 @@
       }
     </div>
     @if (!repeated()) {
-      @if (levels().length > 1) {
+      @if (choices().length) {
         <app-choice-group
           class="levels"
           [single]="true"
-          [choices]="levelButtons().choices"
-          [selected]="['' + picked()]"
+          [choices]="choices()"
+          [selected]="selected()"
           (selectedChange)="pick($event)"
         />
       }
-      @if (cooldown(); as first) {
-        <span class="effect"
-          >{{ t.availableTurn }} {{ first.startTurn }} ({{ first.cooldownTurns }} {{ t.turnsCooldown }}</span
-        >
-      }
-      @if (shown().maxCastPerBattle) {
-        <span class="effect"
-          >{{ shown().maxCastPerBattle }} {{ t.useSPerBattle
-          }}{{ shown().noMulticast ? t.uniqueSelectionOnMulticast : '' }}</span
-        >
-      }
-      <app-unit-strange-stats [effects]="shown().effects" />
-      @for (line of unlocks(); track $index) {
-        <div class="unlockedBy">
-          <span class="unlockIcon"><app-icon name="lock-open" /></span>{{ line }}
-        </div>
-      }
-      @if (lastTurn()) {
-        <div class="unlockedBy">
-          <span class="unlockIcon"><app-icon name="lock-open" /></span>{{ lastTurn() }}
-        </div>
-      }
-      @for (effect of effects(); track $index) {
-        <app-unit-effect [entry]="effect" [already]="already()" [skillId]="shown().id" />
-      }
-      @if (more()) {
-        <button
-          app-button
-          variant="link"
-          type="button"
-          class="more"
-          [attr.aria-expanded]="expanded()"
-          (click)="expanded.set(!expanded()); toggled.emit()"
-        >
-          {{ expanded() ? t.showLess : more() }}
-          <app-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />
-        </button>
+      @if (old()) {
+        @for (effect of view().effects; track $index) {
+          <span class="effect">{{ effect.desc }}</span>
+        }
+      } @else {
+        @if (cooldown(); as first) {
+          <span class="effect"
+            >{{ t.availableTurn }} {{ first.startTurn }} ({{ first.cooldownTurns }} {{ t.turnsCooldown }}</span
+          >
+        }
+        @if (shown().maxCastPerBattle) {
+          <span class="effect"
+            >{{ shown().maxCastPerBattle }} {{ t.useSPerBattle
+            }}{{ shown().noMulticast ? t.uniqueSelectionOnMulticast : '' }}</span
+          >
+        }
+        <app-unit-strange-stats [effects]="shown().effects" />
+        @for (line of unlocks(); track $index) {
+          <div class="unlockedBy">
+            <span class="unlockIcon"><app-icon name="lock-open" /></span>{{ line }}
+          </div>
+        }
+        @if (lastTurn()) {
+          <div class="unlockedBy">
+            <span class="unlockIcon"><app-icon name="lock-open" /></span>{{ lastTurn() }}
+          </div>
+        }
+        @for (effect of effects(); track $index) {
+          <app-unit-effect [entry]="effect" [already]="already()" [skillId]="shown().id" />
+        }
+        @if (more()) {
+          <button
+            app-button
+            variant="link"
+            type="button"
+            class="more"
+            [attr.aria-expanded]="expanded()"
+            (click)="expanded.set(!expanded()); toggled.emit()"
+          >
+            {{ expanded() ? t.showLess : more() }}
+            <app-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />
+          </button>
+        }
       }
     }
   </div>

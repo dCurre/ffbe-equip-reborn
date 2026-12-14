@@ -77,6 +77,12 @@ describe('unit search', () => {
     expect(stateFromHash(stateToHash(defaultState())).versions).toEqual([]);
   });
 
+  it('keeps the unit picked and its rarity through a link, without searching again', () => {
+    const state = { ...defaultState(), unit: '2', form: '5' };
+    expect(stateFromHash(stateToHash(state))).toMatchObject({ unit: '2', form: '5' });
+    expect(sameSearch(state, { ...state, unit: '3', form: '' })).toBe(true);
+  });
+
   it('shows nothing until something is asked', () => {
     expect(hasSearch(defaultState())).toBe(false);
     const state = defaultState();

@@ -2,7 +2,15 @@
   <!-- the value of the goal: its name, then min / avg / max (the chosen variance big) and, in line with them, the damage taken -->
   @for (line of result().damage; track line.kind) {
     <div class="goal-line" [class.secondary]="line.secondary">
-      <span class="goal-label">{{ line.label }}</span>
+      <span class="goal-label">
+        {{ line.label }}
+        @for (modifier of line.modifiers; track $index) {
+          <strong class="modifier" [title]="modifierTitle">{{ modifier.text }}</strong>
+          @if (modifier.note) {
+            <small>({{ modifier.note }})</small>
+          }
+        }
+      </span>
       <div class="goal-values">
         @if (line.value && line.value.min !== line.value.max) {
           <div class="variance">
