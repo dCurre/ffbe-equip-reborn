@@ -1,5 +1,6 @@
 import type { BuildItem } from '../../../../core/builder/build-types';
 import type { Item } from '../../../game/helpers/item';
+import { STRINGS } from '../../../strings/en';
 import type { Legacy, LegacyValues } from '../../../shared/services/legacy';
 
 /** A skill, as a unit file or an item holds it. */
@@ -73,6 +74,11 @@ export function withLegacy<T extends Item | BuildItem>(item: T, values: LegacyVa
   return copy as T;
 }
 
+/** The skill or item without the old values, whether they are on or not. */
+function today<T extends object>(object: T): T {
+  return (todays.get(object) ?? { ...object, ...originals.get(object) }) as T;
+}
+
 /** The old values of the chosen ids only (skills and items share no id); null when none is chosen. */
 export function pickLegacy(values: LegacyValues, ids: readonly string[]): LegacyValues | null {
   if (!ids.length) return null;
@@ -129,15 +135,78 @@ export function oldPassives(
   }
 }
 
+/** One thing the rework changed: as it is, and as it was. */
+export interface LegacyChange {
+  current?: string;
+  old: string;
+}
+
+/** Something with an old value. */
+export interface LegacyEntry {
+  id: string;
+  name: string;
+  icon?: string;
+  changes: LegacyChange[];
+}
+
+interface Named {
+  id?: string | number;
+  name?: string;
+  icon?: string;
+}
+
+const NONE = '-';
+
+/** `current` is left out when it cannot be told apart (the object with the old values is not one of ours). */
+function difference(current: string, old: string): LegacyChange[] {
+  return current === old ? [] : [{ current, old }];
+}
+
+function skillChanges(lookup: Pick<Legacy, 'old'>, skill: Named): LegacyChange[] {
+  const old = lookup.old(String(skill.id))!;
+  const now = today(skill) as Named & { effects?: { desc?: string }[]; mpCost?: number };
+  const count = Math.max(old.effects.length, now.effects?.length ?? 0);
+  const changes = Array.from({ length: count }, (_, i) =>
+    difference(now.effects?.[i]?.desc ?? NONE, old.effects[i]?.desc ?? NONE),
+  ).flat();
+  if (old.mpCost !== undefined) changes.push(...difference(`${now.mpCost ?? 0} MP`, `${old.mpCost} MP`));
+  return changes.length ? changes : old.effects.map((effect) => ({ old: effect.desc }));
+}
+
+/** A stat of an item as text: no value and 0 are both a stat it does not have. */
+function fieldText(key: string, value: unknown): string {
+  if (!value) return NONE;
+  if (key !== 'damageVariance') return String(value);
+  const { min, max } = value as { min: number; max: number };
+  return `${Math.round(min * 100)}-${Math.round(max * 100)}%`;
+}
+
+function itemChanges(lookup: Pick<Legacy, 'item'>, item: Named): LegacyChange[] {
+  const { lines, ...fields } = lookup.item(String(item.id))!;
+  const now = today(item) as Record<string, unknown>;
+  const changes = Object.entries(fields).flatMap(([key, value]) => {
+    const label = key === 'damageVariance' ? STRINGS.legacy.damageVariance : key.toUpperCase();
+    const [current, old] = [now[key], value].map((v) => `${label} ${fieldText(key, v)}`);
+    return current === old ? [{ old }] : [{ current, old }];
+  });
+  return [...changes, ...(lines ?? []).map((old) => ({ old }))];
+}
+
 /** What has an old value in calculations among the chosen skills, the passives and the equipment. */
 export function legacyNames(
   lookup: Pick<Legacy, 'old' | 'item'>,
-  skills: readonly { id?: string | number; name?: string }[],
-  items: readonly ({ id?: string | number; name?: string } | null | undefined)[],
-): { id: string; name: string }[] {
+  skills: readonly Named[],
+  items: readonly (Named | null | undefined)[],
+): LegacyEntry[] {
   // a passive with no effect (Last Stand) and an item with texts only change nothing
   const reworked = skills.filter((skill) => lookup.old(String(skill.id))?.effects.some((e) => e.effect));
   const equipped = items.filter((item) => item && Object.keys(lookup.item(String(item.id)) ?? {}).some((key) => key !== 'lines'));
-  const found = [...reworked, ...equipped].map((named) => [String(named!.id), named!.name ?? ''] as const);
-  return [...new Map(found)].map(([id, name]) => ({ id, name }));
+  const entry = (named: Named, changes: LegacyChange[]) =>
+    [String(named.id), { id: String(named.id), name: named.name ?? '', icon: named.icon, changes }] as const;
+  return [
+    ...new Map([
+      ...reworked.map((skill) => entry(skill, skillChanges(lookup, skill))),
+      ...equipped.map((item) => entry(item!, itemChanges(lookup, item!))),
+    ]).values(),
+  ];
 }

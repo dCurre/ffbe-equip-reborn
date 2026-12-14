@@ -5,8 +5,8 @@
     (search)="query.set($event)"
   />
   @if (!story() && !ordered()) {
-    <app-combobox [options]="types()" [(value)]="type" [emptyLabel]="t.allTypes" />
-    <app-combobox [options]="allSeries()" [(value)]="series" [emptyLabel]="t.allSeries" />
+    <app-rich-select [options]="types()" [(value)]="type" [emptyLabel]="t.allTypes" />
+    <app-rich-select [options]="allSeries()" [(value)]="series" [emptyLabel]="t.allSeries" />
   }
   @if (cleared.error() || challenges.error()) {
     <span role="status">{{ t.errorWhileLoadingCompleted }}</span>

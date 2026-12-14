@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { OwnedUnits, UnitCopyStats } from '../../../../core/inventory-data';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import type { ServerContext } from '../../../shared/services/server-context';
 import type { StaticData } from '../../../shared/services/static-data';
@@ -12,9 +13,9 @@ const BASE = '401013807';
 const SHIFTED = '401013817';
 
 /** 2B -Neo Vision- as the game data has it: the base form and its Brave Shift form (`public/ALL/unitsWithPassives.json`). */
-function setup(ids: string[] = [BASE, SHIFTED]) {
+function setup(ids: string[] = [BASE, SHIFTED], owned: OwnedUnits | null = null) {
   const all: Record<string, BuilderUnit> = JSON.parse(readFileSync(join(process.cwd(), 'public/ALL/unitsWithPassives.json'), 'utf8'));
-  const s = new BuilderState({} as unknown as ServerContext);
+  const s = new BuilderState({} as unknown as ServerContext, undefined, () => owned);
   s.units.set(Object.fromEntries(ids.map((id) => [id, all[id]])));
   // the skills are not part of this test: a unit without any
   const staticData = { get: async () => ({ skills: [], actives: [], magics: [], passives: [], lb: { name: 'LB', effects: [] } }) } as unknown as StaticData;
@@ -22,6 +23,71 @@ function setup(ids: string[] = [BASE, SHIFTED]) {
   const dataStorage = { setUnitBuild: () => undefined } as unknown as DataStorage;
   return { s, loader: new UnitLoader(s, staticData, toast, dataStorage) };
 }
+
+describe('UnitLoader with the stats of the user', () => {
+  const owned = (best?: Record<string, UnitCopyStats>) => ({ [BASE]: { number: 0, farmable: 0, nv: 1, best } });
+
+  it('takes level, over level, EX, LB level and pots of the copy, in both Brave Shift forms', async () => {
+    const copy = { level: 110, ex: 1, overLevel: 0, lbLevel: 5, pots: [900, 150, 65, 0, 0, 0] };
+    const { s, loader } = setup(undefined, owned({ NV: copy }));
+    s.onlyOwnedUnits.set(true);
+    await loader.choose(BASE);
+    expect([s.level(), s.overLevel(), s.exLevel(), s.lbLevel()]).toEqual(['110', '0', '1', '5']);
+    expect([s.pots()['hp'], s.pots()['atk'], s.pots()['def']]).toEqual(['900', '65', '0']);
+    loader.braveShift();
+    expect([s.level(), s.overLevel(), s.exLevel(), s.pots()['hp']]).toEqual(['110', '0', '1', '900']);
+  });
+
+  it('keeps the defaults without the filter, without the data, for a link, and for what the file did not say', async () => {
+    for (const [best, only, useOwned] of [
+      [{ NV: { level: 110, ex: 1 } }, false, true],
+      [undefined, true, true],
+      [{ NV: { level: 110, ex: 1 } }, true, false],
+    ] as const) {
+      const { s, loader } = setup(undefined, owned(best));
+      s.onlyOwnedUnits.set(only);
+      await loader.choose(BASE, useOwned);
+      expect([s.level(), s.overLevel(), s.exLevel()]).toEqual(['120', '10', '3']);
+    }
+    const { s, loader } = setup(undefined, owned({ NV: { level: 1, ex: 0 } }));
+    s.onlyOwnedUnits.set(true);
+    await loader.choose(BASE);
+    expect([s.level(), s.overLevel(), s.pots()['hp']]).toEqual(['101', '10', '1350']);
+  });
+});
+
+describe('UnitLoader.reload', () => {
+  const DELITA = '253000205'; // Triple Rend (1323000): three casts of its abilities
+
+  it('keeps the goal and the spells of its multicast', async () => {
+    const { s, loader } = setup([DELITA, '253000237']);
+    s.unitsWithSkills.set(DELITA, JSON.parse(readFileSync(join(process.cwd(), `public/ALL/unit/${DELITA}.json`), 'utf8')));
+    await loader.choose(DELITA);
+    const casts = ['SKILL_202190', 'SKILL_202180', 'SKILL_202360'];
+    s.goalChoice.set('MULTICAST_1323000');
+    s.multicastSelection.set(casts);
+    await loader.reload((item) => item);
+    expect([s.goalChoice(), s.multicastSelection()]).toEqual(['MULTICAST_1323000', casts]);
+  });
+});
+
+describe('UnitLoader with the enhancements of the user', () => {
+  const RAIN = '100000102'; // Blazing Soul: 204580, +1 700610, +2 700620
+
+  it('takes the level the save has, the base one for none, and the default without the data', async () => {
+    for (const [enhanced, level] of [
+      [{ '204580': '700610' }, 1],
+      [{}, 0],
+      [undefined, 2],
+    ] as const) {
+      const { s, loader } = setup([RAIN], { [RAIN]: { number: 1, farmable: 0, best: { '6': { level: 100, ex: 0, enhanced } } } });
+      s.unitsWithSkills.set(RAIN, JSON.parse(readFileSync(join(process.cwd(), `public/ALL/unit/${RAIN}.json`), 'utf8')));
+      s.onlyOwnedUnits.set(true);
+      await loader.choose(RAIN);
+      expect(s.unit()?.enhancementLevels).toEqual([level]);
+    }
+  });
+});
 
 describe('UnitLoader.braveShift', () => {
   it('shows the other form: the unit, the list selection and the stats at the default level, over level and EX', async () => {

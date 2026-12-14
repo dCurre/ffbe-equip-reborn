@@ -17,7 +17,6 @@ export interface UnitData {
   equip: string[];
   stats: {
     maxStats: Record<string, number>;
-    pots: Record<string, number>;
     plus?: { maxStats: Record<string, number>; minStats: Record<string, number> };
   };
   /** The Japan version of a unit with other abilities (`jp-<id>`): the id of the unit it is a version of. */

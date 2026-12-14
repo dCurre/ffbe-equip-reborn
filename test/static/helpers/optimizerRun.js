@@ -32,7 +32,7 @@ export function runOptimizer(unitId, skillId, { enemy = {}, maxCombos = Infinity
     const ctx = loadOptimizerEnv();
     const unit = passives[unitId];
     const stats = {};
-    for (const stat of Object.keys(unit.stats.maxStats)) stats[stat] = unit.stats.maxStats[stat] + (unit.stats.pots?.[stat] || 0);
+    for (const stat of Object.keys(unit.stats.maxStats)) stats[stat] = unit.stats.maxStats[stat] + core.UNIT_POTS[stat];
     const skill = [...withSkills[unitId].actives, ...withSkills[unitId].magics].find((s) => s.id === skillId);
     const formula = ctx.formulaFromSkill(skill);
 

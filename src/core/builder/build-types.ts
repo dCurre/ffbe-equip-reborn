@@ -141,7 +141,7 @@ export interface CoreUnit {
   equip: string[];
   skills: BuildItem[];
   /** `plus`: the minimum and maximum stats of the NV+ form (`nvPlus` units, shown awakened) */
-  stats: { maxStats: StatValues; minStats?: StatValues; pots: StatValues; plus?: { maxStats: StatValues; minStats: StatValues } };
+  stats: { maxStats: StatValues; minStats?: StatValues; plus?: { maxStats: StatValues; minStats: StatValues } };
   /** the stats each EX awakening level adds */
   exAwakening?: StatValues[];
   max_rarity: Rarity;

@@ -50,6 +50,8 @@ describe('legacy values', () => {
     ];
     const items = [{ id: '402001300', name: 'Aegis Shield' }, { id: '504202470', name: 'Thunderfall' }, null];
     expect(legacyNames(lookup, skills, items).map((change) => change.name)).toEqual(['Sword Mastery', 'Aegis Shield']);
+    // each says what was different
+    for (const { changes } of legacyNames(lookup, skills, items)) expect(changes.length).toBeGreaterThan(0);
   });
 
   it('takes the old values of the chosen ones only', () => {

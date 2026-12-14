@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { MAX_POTS } from '../shared/unit-loader';
+import { UNIT_POTS } from '../../../../core/constants/stat-values';
 import { StatePanel } from '../shared/state-panel';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -48,14 +49,18 @@ export class UnitStats extends StatePanel {
     this.s.refresh();
   }
 
+  protected maxPot(stat: string): number {
+    return this.s.unit() ? Math.floor(UNIT_POTS[stat] * MAX_POTS) : 0;
+  }
+
   protected setPot(stat: string, value: string): void {
-    const max = Math.floor((this.s.unit()?.stats.pots[stat] ?? 0) * MAX_POTS);
+    const max = this.maxPot(stat);
     const number = parseInt(value, 10) || 0;
     this.s.pots.update((pots) => ({ ...pots, [stat]: String(Math.min(number, max)) }));
     this.s.refresh();
   }
   protected potClass(stat: string): string {
-    const base = this.s.unit()?.stats.pots[stat] ?? 0;
+    const base = this.s.unit() ? UNIT_POTS[stat] : 0;
     const value = parseInt(this.s.pots()[stat], 10) || 0;
     if (value === Math.floor(base * MAX_POTS)) return 'maxDoor';
     if (value > base) return 'door';
@@ -64,7 +69,7 @@ export class UnitStats extends StatePanel {
   }
   /** The pot button of a stat: none, the pot of the game, then the pot and the door. */
   protected cyclePot(stat: string): void {
-    const base = this.s.unit()?.stats.pots[stat] ?? 0;
+    const base = this.s.unit() ? UNIT_POTS[stat] : 0;
     const value = parseInt(this.s.pots()[stat], 10) || 0;
     const max = Math.floor(base * MAX_POTS);
     this.setPot(stat, String(value < base ? max : value < max ? 0 : base));

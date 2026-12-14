@@ -43,7 +43,7 @@ export function makeSearch(unitId, goal, { itemsPerType = Infinity, races = [], 
   const unit = unitsWithPassives[unitId];
   const skills = unitsWithSkill[unitId];
   const stats = {};
-  for (const s of Object.keys(unit.stats.maxStats)) stats[s] = unit.stats.maxStats[s] + (unit.stats.pots?.[s] || 0);
+  for (const s of Object.keys(unit.stats.maxStats)) stats[s] = unit.stats.maxStats[s] + ctx.UNIT_POTS[s];
   let formula = goal.startsWith('stat:')
     ? { type: 'value', name: goal.slice(5) } // a stat goal: `stat:chainMastery`
     : formulaByGoal[goal]

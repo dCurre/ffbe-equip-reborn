@@ -8,6 +8,7 @@ import type { BuilderState, BuilderUnit } from './builder-state';
 import type { OptimizerRunner, RunCallbacks } from './optimizer-runner';
 import type { UnitLoader } from './unit-loader';
 import { STRINGS } from '../../../strings/en';
+import { UNIT_POTS } from '../../../../core/constants/stat-values';
 
 export type UnitPool = 'sevenStar' | 'potentialSevenStar' | 'rainbows';
 
@@ -32,7 +33,7 @@ export const CHALLENGES = [
 
 /** The stat of a unit at its best before the equipment: maximum level, all the potting and the passive percent. */
 export function baseValue(stat: string, unit: BuilderUnit): number {
-  const base = unit.stats.maxStats[stat] + unit.stats.pots[stat];
+  const base = unit.stats.maxStats[stat] + UNIT_POTS[stat];
   const percent = unit.skills?.[0]?.[`${stat}%`];
   return base * (1 + (percent ? percent / 100 : 0));
 }

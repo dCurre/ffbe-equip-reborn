@@ -4,9 +4,16 @@ import { ImportedUnit } from '../units/unit-import';
 
 /** A unit of the roster of a full save (the one of FFBE Offline). */
 interface SaveUnit {
+  /** the key of the copy in the other sections */
+  instance_id?: string;
   master_id: string;
   level: number;
   nv_ex_level?: number;
+  /** the over levels (0 to 10) */
+  limit_ex_level?: number;
+  lb_level?: number;
+  /** HP, MP, ATK, DEF, MAG, SPR, doors included; missing: none */
+  stat_pots?: unknown;
   /** the TMR and the STMR progress of the copy, 0 to 1000 (`""`: none yet); missing or `null`: complete (`null`: no TMR in that game) */
   affinity_points?: unknown;
   /** 1 for a unit marked as favourite in the game */
@@ -18,6 +25,8 @@ export interface GameSave {
   /** the project that wrote the file (none: FFBE Offline) */
   source?: { name?: unknown; version?: unknown };
   roster: SaveUnit[];
+  /** the enhanced skills of the copies: by `instance_id`, base skill id to the one it is at (missing: none yet) */
+  exvius_sublimation?: { skills?: Record<string, Record<string, unknown>> };
   /** the Clash of Wills seasons: the stage played and the best score */
   exvius_tfa?: { seasons?: Record<string, { mission?: unknown; best_score?: unknown }> };
   /** the Dark Visions seasons: the best of each stage (its score is under an obfuscated key) */
@@ -86,6 +95,8 @@ export const saveSource = ({ source }: GameSave): string =>
 const trust = ({ affinity_points: points }: SaveUnit, index: 0 | 1): number =>
   Array.isArray(points) ? Math.min(1000, Math.max(0, Number(points[index]) || 0)) : 1000;
 
+const within = (value: unknown, max: number): number => Math.min(max, Math.max(0, Math.floor(Number(value) || 0)));
+
 /**
  * The units of the save in the format of the unit file: one entry per unit owned (a copy is a row, like the file of the
  * game). The TMR moogles and the other items stored as units (ids starting with 9) are not units.
@@ -99,6 +110,12 @@ export const unitsFromSave = (save: GameSave): ImportedUnit[] =>
       tmr: trust(u, 0),
       stmr: trust(u, 1),
       exRank: u.nv_ex_level ?? 0,
+      overLevel: within(u.limit_ex_level, 10),
+      lbLevel: within(u.lb_level, 99),
+      enhanced: Object.fromEntries(
+        Object.entries(save.exvius_sublimation?.skills?.[u.instance_id ?? ''] ?? {}).map(([base, at]) => [base, String(at)]),
+      ),
+      statPots: Array.from({ length: 6 }, (_, i) => within(Array.isArray(u.stat_pots) ? u.stat_pots[i] : 0, 2000)),
       ...(u.favourite ? { favourite: true } : {}),
     }));
 

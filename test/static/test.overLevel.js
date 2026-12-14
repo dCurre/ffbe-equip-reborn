@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 import { loadBuilderEnv, makeBaseValues } from './helpers/builderEnv.js';
 
 const ctx = loadBuilderEnv();
-const pots = { hp: 900, mp: 150, atk: 65, def: 65, mag: 65, spr: 65 };
 const nv = { hp: 5101, mp: 344, atk: 450, def: 224, mag: 192, spr: 187 };
 const nvMin = { hp: 1683, mp: 114, atk: 149, def: 74, mag: 63, spr: 62 };
 // Blade Breaker Esther NV+: the stats of the NV and of the NV+ form
@@ -12,7 +11,6 @@ const esther = {
     stats: {
         maxStats: { hp: 5400, mp: 350, atk: 450, def: 230, mag: 170, spr: 200 },
         minStats: { hp: 1782, mp: 116, atk: 149, def: 76, mag: 56, spr: 66 },
-        pots,
         plus: {
             maxStats: { hp: 5940, mp: 385, atk: 470, def: 253, mag: 187, spr: 220 },
             minStats: { hp: 1960, mp: 127, atk: 155, def: 83, mag: 62, spr: 73 },
@@ -32,12 +30,12 @@ describe('the over levels', () => {
     });
 
     it('are none at the maximum level of an NV unit: its maximum stats', () => {
-        const lasswell = { max_rarity: 'NV', equip: [], skills: [], stats: { maxStats: nv, minStats: nvMin, pots } };
+        const lasswell = { max_rarity: 'NV', equip: [], skills: [], stats: { maxStats: nv, minStats: nvMin } };
         assert.deepEqual(build(lasswell, 120), nv);
     });
 
     it('add the same share to an NV unit', () => {
-        const lasswell = { max_rarity: 'NV', equip: [], skills: [], stats: { maxStats: nv, minStats: nvMin, pots } };
+        const lasswell = { max_rarity: 'NV', equip: [], skills: [], stats: { maxStats: nv, minStats: nvMin } };
         assert.equal(build(lasswell, 120, 10).hp, 5101 + 510);
     });
 

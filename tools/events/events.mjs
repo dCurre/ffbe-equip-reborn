@@ -229,6 +229,31 @@ for (const e of unlinked) {
   e.match = 'wikiPage';
 }
 
+// dungeons of another event, given by a shared name or area (checked on the wiki and on Elvlin's archive)
+const NOT_OF_THE_EVENT = {
+  // the Halloween stages the data keep in the area of the chamber
+  'Chamber of Challenges': [90002, 90003, 90004],
+  // a mogcake event without battles: the stages are those of "The Misty Bamboo Forest", a year later
+  'Festival of the Autumn Moon': [90020],
+  'VS Roundworm - EXT': [319101, 715003],
+  'VS Behemoth - EXT': [320501],
+  'Destroy the Machine Lifeform': [991301],
+  'Destroy the Machine Lifeform (2022)': [75701, 84301],
+  'The Formidable Engels': [991401],
+  'The Formidable Engels (2022)': [84401, 101501],
+  'The Tower of Zot': [83201],
+  'First and Last': [995406],
+  'Defiance of Fate|2020-01-16': [99701],
+};
+for (const [key, ids] of Object.entries(NOT_OF_THE_EVENT)) {
+  const [name, date] = key.split('|');
+  // every release of it (reruns too), or they would not be merged any more
+  const releases = events.filter((e) => e.name === name && (!date || e.date === date));
+  const before = releases.flatMap((e) => e.dungeons).filter((d) => ids.includes(d.id));
+  assert(new Set(before.map((d) => d.id)).size === ids.length, `dungeons of another event: ${key}`);
+  for (const e of releases) e.dungeons = e.dungeons.filter((d) => !ids.includes(d.id));
+}
+
 // Dark Visions: the N-th episode is the N-th Elvlin area (by number), the release dates agree
 const visionAreas = archive.filter((a) => a.name === 'Dark Visions').sort((a, b) => a.area - b.area);
 const number = (e) => +e.name.match(/\d+$/)[0];

@@ -6,7 +6,7 @@ import { saveUnitFilter, UnitListFilters } from '../shared/unit-list-filters';
 import { updateGoal } from '../shared/build-inputs';
 import { Choice, ChoiceGroup } from '../../../shared/components/choice-group/choice-group';
 import { Button } from '../../../shared/components/button/button';
-import { Combobox } from '../../../shared/components/combobox/combobox';
+import { RichSelect } from '../../../shared/components/rich-select/rich-select';
 import { Panel } from '../../../shared/components/panel/panel';
 import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { wikiUrl } from '../../../shared/helpers/wiki';
@@ -19,13 +19,14 @@ import { Icon } from '../../../shared/components/icon/icon';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { ServerContext } from '../../../shared/services/server-context';
 import { STRINGS } from '../../../strings/en';
+import { UNIT_POTS } from '../../../../core/constants/stat-values';
 
 const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The unit of the page: its level, enhancements, stats with pots and buffs, and the equipment it can use. */
 @Component({
   selector: 'app-unit-panel',
-  imports: [Button, Combobox, Panel, ChoiceGroup, UnitStats, UnitBuffs, UnitEquipable, Icon, RarityStars, RouterLink],
+  imports: [Button, RichSelect, Panel, ChoiceGroup, UnitStats, UnitBuffs, UnitEquipable, Icon, RarityStars, RouterLink],
   templateUrl: './unit-panel.html',
   styleUrls: ['../shared/form-common.css', './unit-panel.css'],
 })
@@ -36,11 +37,11 @@ export class UnitPanel extends StatePanel {
   readonly loader = input.required<UnitLoader>();
   /** `choose`: the line to choose the unit (inside the card of the goal); `details`: its panel with the stats */
   readonly part = input<'choose' | 'details'>('details');
-  private readonly unitList = viewChild(Combobox);
+  private readonly unitList = viewChild(RichSelect);
 
   /** Opens the list to choose the unit. */
   focusUnit(): void {
-    this.unitList()?.focus();
+    this.unitList()?.show();
   }
 
   /** Up to 6★ from the top of the rarity down to 1; 7★ and NV above 100 (to 120, 130 for NV+), as the core scales them. */
@@ -64,21 +65,25 @@ export class UnitPanel extends StatePanel {
   );
 
   /** A checkbox of the unit list: the page changes and the browser keeps the choice (the page itself turning one off for a unit it hides is not a choice). */
-  protected setFilter(name: keyof UnitListFilters, value: boolean): void {
+  protected async setFilter(name: keyof UnitListFilters, value: boolean): Promise<void> {
     this.s[name].set(value);
     saveUnitFilter(name, value);
     // "Only NV" and "Only NV+" are one choice or the other, never both
     const other = name === 'onlyNvUnits' ? 'onlyNvPlusUnits' : name === 'onlyNvPlusUnits' ? 'onlyNvUnits' : null;
     if (value && other) this.setFilter(other, false);
+    // the unit already on the page takes the user's stats too
+    if (value && name === 'onlyOwnedUnits' && this.s.unit()) {
+      await this.loader().applyOwned();
+      this.afterUnitChange();
+    }
   }
 
   protected readonly elementChoices: Choice[] = elementList.map((value) => ({ value, tooltip: ucFirst(value) }));
 
   protected readonly unitName = computed(() => this.s.unitOptions().find((o) => o.id === this.s.unitId())?.label ?? '');
 
-  protected readonly unitNames = computed(() => this.s.unitOptions().map((o) => o.label));
-  protected readonly unitAliases = computed(
-    () => new Map<string, string | undefined>(this.s.unitOptions().map((o) => [o.label, o.alias])),
+  protected readonly unitChoices = computed(() =>
+    this.s.unitOptions().map((o) => ({ value: o.label, label: o.label, alias: o.alias })),
   );
 
   protected chooseUnitByName(name: string): void {
@@ -120,11 +125,11 @@ export class UnitPanel extends StatePanel {
     const unit = this.s.unit();
     if (!unit) return;
     const values = baseStats.map((stat) => parseInt(this.s.pots()[stat], 10) || 0);
-    const max = baseStats.map((stat) => Math.floor(unit.stats.pots[stat] * MAX_POTS));
+    const max = baseStats.map((stat) => Math.floor(UNIT_POTS[stat] * MAX_POTS));
     let next: number[];
     if (values.every((v) => v === 0)) next = max;
     else if (values.some((v, i) => v < max[i])) next = baseStats.map(() => 0);
-    else next = baseStats.map((stat) => unit.stats.pots[stat]);
+    else next = baseStats.map((stat) => UNIT_POTS[stat]);
     this.s.pots.set(Object.fromEntries(baseStats.map((stat, i) => [stat, String(next[i])])));
     this.s.refresh();
   }
@@ -148,6 +153,20 @@ export class UnitPanel extends StatePanel {
   protected setExLevel(value: string): void {
     this.s.exLevel.set(value);
     this.s.build().setExAwakeningLevel(parseInt(value, 10));
+    this.afterUnitChange();
+  }
+
+  protected readonly lbLevelOptions = computed(() =>
+    Array.from({ length: this.s.lbLevels() }, (_, i) => String(this.s.lbLevels() - i)),
+  );
+  /** The level shown: the maximum one when none was chosen, or the chosen one is over the levels of this LB. */
+  protected readonly lbLevel = computed(() => {
+    const chosen = this.s.lbLevel();
+    return chosen && Number(chosen) < this.s.lbLevels() ? chosen : String(this.s.lbLevels());
+  });
+
+  protected setLbLevel(value: string): void {
+    this.s.lbLevel.set(Number(value) < this.s.lbLevels() ? value : '');
     this.afterUnitChange();
   }
 

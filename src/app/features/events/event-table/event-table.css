@@ -200,13 +200,19 @@ td.region {
   }
 }
 
+/* a fixed width: the chosen text does not move the search field, and the list has room */
+app-rich-select {
+  width: 200px;
+}
+
 @media (max-width: 600px) {
   app-search-box {
     flex-basis: 100%;
   }
 
-  app-combobox {
+  app-rich-select {
     flex: 1 1 0;
+    align-self: stretch;
     min-width: 0;
   }
 

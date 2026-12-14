@@ -34,7 +34,7 @@ const unit = (id: string, min: Rarity, max: Rarity, extra: Partial<GameUnit> = {
   max_rarity: max,
   sex: 'male',
   equip: ['sword'],
-  stats: { maxStats: {}, pots: {} },
+  stats: { maxStats: {} },
   ...extra,
 });
 
@@ -471,5 +471,22 @@ describe('addMissing', () => {
     expect(addMissing(owned, units)).toEqual([units[1]]);
     expect(owned['1'].number).toBe(2);
     expect(owned['2'].number).toBe(1);
+  });
+});
+
+describe('the stats of the strongest copy', () => {
+  it('keeps one per rarity: the higher level, then the higher EX', () => {
+    const released = [unit('100000105', '5', 'NV')];
+    const file = [
+      { id: '100000105', level: 80, tmr: 0 },
+      { id: '100000107', level: 120, tmr: 0, exRank: 0 },
+      { id: '100000107', level: 101, tmr: 0, exRank: 3 },
+      { id: '100000105', level: 80, tmr: 0, exRank: 1, statPots: [1, 0, 0, 0, 0, 0] },
+    ];
+    const { owned } = importUnits(file, { releasedUnits: released, units: { '100000105': released[0] }, items: [] });
+    expect(owned['100000105'].best).toEqual({
+      '5': { level: 80, ex: 1, pots: [1, 0, 0, 0, 0, 0] },
+      '7': { level: 120, ex: 0 },
+    });
   });
 });

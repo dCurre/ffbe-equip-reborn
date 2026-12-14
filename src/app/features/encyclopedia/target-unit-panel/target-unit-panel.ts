@@ -1,13 +1,14 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { baseStats } from '../../../../core/constants/base-lists';
 import type { UnitData } from '../../../game/models/unit.model';
-import { Combobox } from '../../../shared/components/combobox/combobox';
+import { RichSelect } from '../../../shared/components/rich-select/rich-select';
 import { Icon } from '../../../shared/components/icon/icon';
 import { RarityStars } from '../../../shared/components/rarity-stars/rarity-stars';
 import { Panel } from '../../../shared/components/panel/panel';
 import { debouncer } from '../../../shared/helpers/search-input';
 import { pictureId } from '../../../shared/helpers/unit-picture';
 import { STRINGS } from '../../../strings/en';
+import { UNIT_POTS } from '../../../../core/constants/stat-values';
 
 const CRYSTALS: Record<string, string> = {
   NV: 'NV',
@@ -21,7 +22,7 @@ const CRYSTALS: Record<string, string> = {
 /** Picks the unit the items are evaluated for and the base stats the % modifiers apply to. */
 @Component({
   selector: 'app-target-unit-panel',
-  imports: [Panel, Combobox, Icon, RarityStars],
+  imports: [Panel, RichSelect, Icon, RarityStars],
   templateUrl: './target-unit-panel.html',
   styleUrls: ['../../../shared/styles/search-page.css', './target-unit-panel.css'],
 })
@@ -33,8 +34,14 @@ export class TargetUnitPanel {
   /** a unit was chosen: the base stats are replaced and the owner clears what depends on the previous one */
   readonly chosen = output<void>();
 
-  protected readonly unitNames = computed(() => [...new Set(this.unitList().map((u) => u.name))]);
-  protected readonly unitAliases = computed(() => new Map(this.unitList().map((u) => [u.name, u.jpname])));
+  /** one option a name: units of the same name are one choice */
+  protected readonly unitChoices = computed(() =>
+    [...new Map(this.unitList().map((u) => [u.name, u.jpname]))].map(([name, alias]) => ({
+      value: name,
+      label: name,
+      alias,
+    })),
+  );
   protected readonly baseStatList = baseStats;
   protected readonly pictureId = pictureId;
   protected readonly unit = computed(() => this.unitList().find((u) => u.name === this.unitName()));
@@ -50,7 +57,7 @@ export class TargetUnitPanel {
     this.unitName.set(name);
     const unit = this.unitList().find((u) => u.name === name);
     this.baseStatText.set(
-      unit ? Object.fromEntries(baseStats.map((s) => [s, String(unit.stats.maxStats[s] + unit.stats.pots[s])])) : {},
+      unit ? Object.fromEntries(baseStats.map((s) => [s, String(unit.stats.maxStats[s] + UNIT_POTS[s])])) : {},
     );
     this.chosen.emit();
   }

@@ -21,7 +21,7 @@ describe('rarityPictureId', () => {
         ...(unit['7_form'] ? [rarityPictureId(unit.id, '7')] : []),
       ].filter((id) => !existsSync(`public/img/units/unit_icon_${id}.png`)),
     );
-    expect(missing).toEqual(['777700006']); // Holiday Hero has no picture at all
+    expect(missing).toEqual([]);
   });
 });
 

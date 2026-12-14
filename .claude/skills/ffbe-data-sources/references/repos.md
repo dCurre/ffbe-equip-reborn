@@ -30,7 +30,7 @@ Last push 2018-02: an old extract in the format of Deathmax's Brave Frontier dat
 
 ## clbng28/ffbe-forever (gitlab.com, checked 2026-12-14)
 A fork of Elvlin that restarts the game from 2016. **Use the branch `feature/FFBE-Forever`** (`git clone` in the scratchpad, then check it out); `main` only copies Elvlin's data.
-- `docs/data/magic-legacy-changes.csv` (87 spells: old and current MP and modifier), `ability-legacy-changes.csv` (92 abilities, base rank only, raw `mod`/`hits` fields), `source/server/magic_legacy.json` (the overrides, plus some forty equipment rows). Values rebuilt by hand from the wiki, some marked estimated or inferred: use them as a check, not as the truth. Its custom content (monster AI, events) is invented.
+- `docs/data/magic-legacy-changes.csv` (87 spells: old and current MP and modifier), `ability-legacy-changes.csv` (92 abilities, base rank only, raw `mod`/`hits` fields), `source/server/magic_legacy.json` (the overrides, plus some forty equipment rows). Values rebuilt by hand from the wiki, some marked estimated or inferred: use them as a check, not as the truth. Its custom content (monster AI, events) is invented. Monsters: `monster-data.md`.
 - `tools/release_dates/release_dates.json`: earliest **Global** date of units and awakenings, equipment, materia, vision cards, esper ranks, and the dates of each unit's skill upgrade rounds (not which skills). From the wiki, CC BY-NC-SA: credit and same license if the file or a derivative is published.
 
 ## Checked and not useful

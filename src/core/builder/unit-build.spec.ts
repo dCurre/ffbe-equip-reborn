@@ -11,7 +11,7 @@ const unit = (extra: Partial<CoreUnit> = {}): CoreUnit =>
     id: '1',
     equip: ['sword', 'dagger', 'lightShield', 'hat', 'robe'],
     skills: [] as BuildItem[],
-    stats: { minStats: stats(100), maxStats: stats(1000), pots: stats(10) },
+    stats: { minStats: stats(100), maxStats: stats(1000) },
     ...extra,
   }) as CoreUnit;
 

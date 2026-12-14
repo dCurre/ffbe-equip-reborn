@@ -201,7 +201,7 @@ function treatUnit(unitId, unitIn, skills, lbs, enhancementsByUnitId, jpUnits, l
     var data = unit.data;
     var unitData;
     
-    var unitStats = {"minStats":{}, "maxStats":{}, "pots":{}};
+    var unitStats = {"minStats":{}, "maxStats":{}};
     
     var unreleased7Star = false;
 
@@ -242,7 +242,6 @@ function treatUnit(unitId, unitIn, skills, lbs, enhancementsByUnitId, jpUnits, l
         var stat = commonParse.stats[statIndex];
         unitStats.minStats[stat.toLowerCase()] = unitData["stats"][stat][0];
         unitStats.maxStats[stat.toLowerCase()] = unitData["stats"][stat][1];
-        unitStats.pots[stat.toLowerCase()] = unitData["stats"][stat][2];
     }
     data["stats_pattern"] = unitData.stat_pattern;
     if (unitData.ability_slots != 4) {
@@ -278,7 +277,6 @@ function treatUnit(unitId, unitIn, skills, lbs, enhancementsByUnitId, jpUnits, l
         data["max_rarity"] = 7;
     }
     data["game_id"] = unitIn["game_id"];
-    data["game"] = unitIn["game"] ? unitIn["game"] : "Other";
     data["min_rarity"] = unitIn["rarity_min"];
     data["stats"] = unitStats;
     if (!unitIn.sex) {

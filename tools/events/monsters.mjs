@@ -6,6 +6,7 @@
 //   3. the battles rebuilt by Elvlin (`event_encounters.json`) give only the names: their stats are those of another
 //      monster, so they are looked for by name and HP in the gists, the tables and the wiki boss boxes (`wiki`);
 //      `wikiResists` has only the resistances, `unknown` nothing but name, races and the published HP.
+// A Global monster (`datamine`) the Japan tables of its mission give other values also has them, in `jp`.
 // Missing stats are null: no made up number is written.
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -365,6 +366,35 @@ const indexOf = ({ ids = [], part, ...monster }) => {
   return indexes.get(key);
 };
 
+/** The monster with, in `jp`, the values Japan gives it where they differ (`rows`: the table rows of its mission). */
+function withJapan(monster, rows) {
+  const fields = ['hp', ...STATS];
+  const differences = rows
+    .filter((row) => slug(partName(row)) === slug(monster.name))
+    .map((row) => {
+      // column 20, the passive, is left out: the absorbs learned from it are a guess (100033 contradicts the datamine)
+      const japan = fromRow(row.with(20, '0'), monster.name, 'table');
+      const { resist, weak, break: breakable, ...others } = monster.traits;
+      const absorbed = japan.traits.absorb ?? others.absorb ?? [];
+      // the tables only know the elements and the breaks: the rest is what the Global datamine says
+      const found = { ...others, ...japan.traits };
+      if (absorbed.length) found.absorb = absorbed;
+      for (const key of ['resist', 'weak']) {
+        const kept = found[key]?.filter((r) => !absorbed.includes(r.name));
+        if (kept?.length) found[key] = kept;
+        else delete found[key];
+      }
+      if (!japan.traits.break) delete found.break;
+      const jp = Object.fromEntries(fields.filter((f) => japan[f] !== monster[f]).map((f) => [f, japan[f]]));
+      const same = (t) => JSON.stringify([t.absorb, t.resist, t.weak, [...(t.break ?? [])].sort()]);
+      if (same(found) !== same(monster.traits)) jp.traits = found;
+      return jp;
+    })
+    // the closest row first: a mission may have more monsters of the same name
+    .sort((a, b) => Object.keys(a).length - Object.keys(b).length);
+  return differences.length && Object.keys(differences[0]).length ? { ...monster, jp: differences[0] } : monster;
+}
+
 function monstersOf(mission) {
   if (offlineMissions.has(+mission))
     return encounters[mission].bundle.bV34YIJQ.map((r) =>
@@ -379,7 +409,12 @@ function monstersOf(mission) {
     const best = Math.min(...gist.map((g) => g.rank));
     const found = gist.filter((g) => g.rank === best).map(fromGist);
     // a Japan file with names nobody translated: the tables are better
-    if (found.every((m) => m.name)) return found;
+    if (found.every((m) => m.name)) {
+      if (best === 2 || corrected(mission)) return found;
+      const ids = poolsOf(String(mission)).flatMap(groupsOf).flatMap(partsOf);
+      const rows = ids.map((id) => parts.get(id)).filter(Boolean);
+      return found.map((m) => withJapan(m, rows));
+    }
   }
   const found = [];
   const seen = new Set();
@@ -405,7 +440,9 @@ function monstersOf(mission) {
     );
     if (!rebuilt) continue;
     const row = encounterFields.map((f) => rebuilt[f] ?? '');
-    const hp = enemy.published_stats?.hp ? +rebuilt.fh31sk7B : null;
+    // the rebuilt row is sometimes a placeholder (300 for 300,000,000): else its HP, as the published one is of one tier
+    const published = enemy.published_stats?.hp;
+    const hp = published ? (+rebuilt.fh31sk7B < published / 1000 ? published : +rebuilt.fh31sk7B) : null;
     found.push(portrait(fromEncounter(enemy.enemy, row, hp)));
   }
   return found;
@@ -736,6 +773,14 @@ assert(
 const welter = list.find((m) => m.name === 'Warden Welter' && m.hp === 30000000);
 assert(welter.buffs.def === 50 && welter.traits.absorb.includes('light'), 'Warden Welter: buffs and absorbs');
 assert(frostor.icon === '10000004', 'Frostor portrait');
+assert(
+  list.some((m) => m.name === 'Dark Golem' && m.hp === 120000000 && m.jp?.hp === 300000000),
+  'Global and Japan',
+);
+assert(
+  missions[99410105].some((i) => list[i].hp === 300000000),
+  'the published HP of a rebuilt battle',
+);
 assert(
   list.every((m) => m.name && (m.hp === null || Number.isFinite(m.hp)) && m.source),
   'incomplete monster',

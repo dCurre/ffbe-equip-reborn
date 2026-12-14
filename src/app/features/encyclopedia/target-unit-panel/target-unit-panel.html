@@ -1,10 +1,10 @@
 <app-panel>
   <div panelHeading class="heading unit-heading">
     <span>{{ t.targetUnit }}</span>
-    <app-combobox
+    <app-rich-select
       class="unit-input"
-      [options]="unitNames()"
-      [aliases]="unitAliases()"
+      [options]="unitChoices()"
+      [emptyLabel]="t.custom"
       [value]="unitName()"
       (picked)="chooseUnit($event)"
     />

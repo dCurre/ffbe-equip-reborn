@@ -50,6 +50,17 @@
                     }
                     {{ t.shortSources[monster.source] }}
                   </span>
+                  @if (monster.jp) {
+                    <app-choice-group
+                      [single]="true"
+                      class="server"
+                      role="group"
+                      [attr.aria-label]="t.server + ': ' + monster.name"
+                      [choices]="servers"
+                      [selected]="monster.server"
+                      (selectedChange)="setServer(monster.index, $event[0])"
+                    />
+                  }
                 </div>
                 @if (monster.builderParams) {
                   <a

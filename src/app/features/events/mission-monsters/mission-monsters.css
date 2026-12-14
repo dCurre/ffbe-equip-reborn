@@ -94,6 +94,11 @@
   opacity: 0.85;
 }
 
+.server {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
 .to-builder {
   flex: none;
   font-size: 12px;

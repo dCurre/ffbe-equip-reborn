@@ -44,6 +44,7 @@ const COMMON = {
   killers: 'Killers',
   equipmentTypes: 'Equipment types',
   unselectAll: 'Unselect all',
+  damageVariance: 'Damage variance',
   sp: 'SP',
   if: 'if',
   rarity: 'Rarity',
@@ -156,6 +157,9 @@ export const STRINGS = {
     battlesNotSplit: 'battles in this stage: which monsters are in each one is not known.',
     races: 'Races',
     resistances: 'Resistances',
+    server: 'Server of the values',
+    globalValues: 'Global values',
+    japanValues: 'Japan values',
     sources: {
       datamine: 'Datamine',
       datamineJp: 'Datamine (Japan)',
@@ -687,6 +691,11 @@ export const STRINGS = {
     showOrHide: COMMON.showOrHide,
   },
   enemyPanel: {
+    clearDebuffs: 'Clear debuffs',
+    resetEnemy: 'Reset enemy',
+    debuffsCleared: 'Debuffs cleared',
+    enemyReset: 'Enemy reset',
+    undo: 'Undo',
     buff: COMMON.buff,
     imperil: 'imperil',
     monster: COMMON.monster,
@@ -1223,7 +1232,7 @@ export const STRINGS = {
     tryAllowUseOf: 'Try "Allow use of <type>" items',
     tryToReduceOvercap: 'Try to reduce overcap in favor of',
     tryElementConditionedMateria: 'Try element conditioned materia (like Electrifying Might)',
-    damageVariance: 'Damage variance',
+    damageVariance: COMMON.damageVariance,
     experimental: 'Experimental',
     forceUseOfTmr: 'Force use of TMR or STMR',
     minimum: 'Minimum',
@@ -1307,6 +1316,7 @@ export const STRINGS = {
     toggleStats: 'Toggle stats',
   },
   targetUnitPanel: {
+    custom: 'Custom',
     targetUnit: 'Target unit',
   },
   unitAwakenModal: {
@@ -1397,6 +1407,7 @@ export const STRINGS = {
     overLevel: 'Over level :',
     enhancement: 'Enhancement :',
     exAwakening: 'Ex awakening :',
+    lbLevel: 'LB level :',
     imbueS: 'Imbue(s)',
     ex: COMMON.ex,
     rarityOf: (rarity: string | number) => `Rarity ${rarity}`,
@@ -1487,7 +1498,10 @@ export const STRINGS = {
   },
   legacy: {
     label: 'Legacy',
-    useOld: 'Use old values',
+    useOld: (on: number, total: number) => `Old values: ${on} of ${total}`,
+    selectAll: 'Select all',
+    unselectAll: COMMON.unselectAll,
+    damageVariance: COMMON.damageVariance,
     current: 'Current',
     hint: 'Value before the game reworked it. Upgrades (+1, +2) and limit bursts are not covered.',
   },
@@ -1775,9 +1789,6 @@ export const STRINGS = {
   unitEquipable: {
     excluded: (name: string) => `${name}: excluded from build`,
     boostsASkill: (name: string) => `${name}: boosts a skill of the unit`,
-  },
-  combobox: {
-    custom: 'Custom',
   },
   progressBar: {
     progress: 'Progress',

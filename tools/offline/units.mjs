@@ -13,6 +13,7 @@ import { published, ROOT } from '../events/sources.mjs';
 import { readJoined, writeSources } from '../skills.mjs';
 import { download, rows } from '../ids/elvlin.mjs';
 import { active, effectsRaw, ids, limitBurst, madeByElvlin, skillRequirements, unit } from './convert.mjs';
+import { levelTable } from './lbLevels.mjs';
 import { run } from './unitParser.mjs';
 
 await download([
@@ -38,7 +39,6 @@ const known = {};
 for (const [file, type, isActive] of [['skills_ability.json', 'ABILITY', true], ['skills_passive.json', 'PASSIVE', false], ['skills_magic.json', 'MAGIC', true]])
   for (const [id, s] of Object.entries(await datamine(file))) known[id] = { ...s, active: isActive, type };
 const knownLbs = await datamine('limitbursts.json');
-const games = new Map(Object.values(await datamine('units.json')).map((u) => [u.game_id, u.game]));
 const enhancements = await datamine('enhancements.json');
 const latentSkills = await datamine('unit_latent_skills.json');
 
@@ -50,7 +50,6 @@ const t = {
   unitNames: english('F_TEXT_UNITS_NAME', 'MST_UNIT_NAME_'),
   ex: rows('F_NV_EX_CLASS_UP_MST', 'JPW8Vs40'),
   acquire: rows('F_UNIT_SERIES_LV_ACQUIRE_MST', 'woghJa61'),
-  games,
 };
 const abilities = new Map(rows('F_ABILITY_MST', 'Ga5V42LZ').map((r) => [r.Ga5V42LZ, r]));
 const abilityNames = english('F_TEXT_ABILITY_NAME', 'MST_ABILITY_NAME_');
@@ -168,5 +167,12 @@ for (const file of SITE_FILES) {
 const released = JSON.parse(fs.readFileSync(published('releasedUnits'), 'utf8'));
 for (const u of Object.values(out.units)) released[u.id] = { type: 'unknown', name: u.name };
 fs.writeFileSync(published('releasedUnits'), JSON.stringify(released));
+// the levels of their LBs: the ones of the Global datamine are there already
+const limitBursts = JSON.parse(fs.readFileSync(published('limitBursts'), 'utf8'));
+JSON.stringify(out, (_, value) => {
+  if (value?.minEffects && (!limitBursts[value.id] || !knownLbs[value.id])) limitBursts[value.id] = levelTable(lbs[value.id], skills);
+  return value;
+});
+fs.writeFileSync(published('limitBursts'), JSON.stringify(limitBursts));
 for (const u of Object.values(out.units)) console.log(u.id, u.name);
 console.log('converted skills', [...converted.keys()].join(', '));

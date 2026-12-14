@@ -31,3 +31,6 @@ export const goalValuesCaract: Record<string, { statsToMaximize: string[]; type:
   mpSprPhysicalDamage: { statsToMaximize: ['mp', 'spr'], type: 'physical' },
   mpSprMagicalDamage: { statsToMaximize: ['mp', 'spr'], type: 'magical' },
 };
+
+/** The stat pots a unit can take in the game, the same for every unit (the door raises them by `MAX_POTS`). */
+export const UNIT_POTS: Record<string, number> = { hp: 900, mp: 150, atk: 65, def: 65, mag: 65, spr: 65 };

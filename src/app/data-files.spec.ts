@@ -61,7 +61,7 @@ const unit: Record<string, Check> = {
 
 describe('the data files', () => {
   it('units.json', () => {
-    expect(wrong(read('units'), { ...unit, stats: shape({ maxStats: numbers, pots: numbers }) })).toEqual([]);
+    expect(wrong(read('units'), { ...unit, stats: shape({ maxStats: numbers }) })).toEqual([]);
   });
 
   it('unitsWithSkill.json', () => {

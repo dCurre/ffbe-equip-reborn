@@ -49,7 +49,8 @@
   opacity: 0.75;
 }
 
-.goal-select {
+.goal-select,
+.legacy app-legacy-picker {
   flex: 0 1 300px;
   min-width: 240px;
 }

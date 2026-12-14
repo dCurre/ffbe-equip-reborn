@@ -5,27 +5,21 @@ import { UnitBuild } from '../../../../core/builder/unit-build';
 import type { BuildItem, Formula, StatValues } from '../../../../core/builder/build-types';
 import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
 import { learnedSkills, type SkillUnit } from '../../unit-search/unit-search-model';
-import type { LeaderSkill } from '../../../../core/builder/leader-skill';
 import { SUMMON_PREFIX } from '../../espers/esper-model';
 import { typeList } from '../../../../core/constants/item-types';
 import { is7StarOrNV, maxLevelByRarity } from '../../../../core/constants/unit-restrictions';
 import { compareUnitNames, type UnitData } from '../../../game/models/unit.model';
 import { copiesByRarity } from '../../units/unit-model';
 import { hasStack } from '../../../../core/formula/formula-queries';
+import type { UnitCopyStats } from '../../../../core/inventory-data';
 import type { OwnedUnit } from '../../../shared/services/inventory';
 import { ServerContext } from '../../../shared/services/server-context';
-import { readGoal, syncBaseValues, updateGoal } from './build-inputs';
-import {
-  defaultMonsterAttackFormula,
-  GoalOption,
-  goalOptions,
-  type ItemSkill,
-  multicastChoices,
-  multicastEffect,
-  withItemSkills,
-} from './goal';
+import { int, readGoal, syncBaseValues, updateGoal } from './build-inputs';
+import { type LbTables, withLbLevel } from './lb-level';
+import { GoalOption, goalOptions, type ItemSkill, multicastChoices, multicastEffect, replacedLb, withItemSkills } from './goal';
 import { OptimizerRunner } from './optimizer-runner';
 import { savedUnitFilters } from './unit-list-filters';
+import { blankEnemy } from './enemy';
 
 export type EquipmentSource = 'all' | 'global' | 'owned' | 'shop';
 
@@ -46,7 +40,8 @@ export interface BuilderUnit extends UnitData {
   mitigation?: { physical: number; magical: number };
   categories?: string[];
   /** what the unit gives to the team as its leader */
-  leaderSkill?: LeaderSkill;
+  /** id in `leaderSkills.json` */
+  leaderSkill?: string;
 }
 
 /**
@@ -69,6 +64,9 @@ export class BuilderState {
   readonly level = signal('120');
   readonly exLevel = signal('3');
   readonly overLevel = signal('0');
+  /** the level of the LB; empty: its maximum */
+  readonly lbLevel = signal('');
+  readonly lbTables = signal<LbTables>({});
   readonly pots = signal<Record<string, string>>({});
   readonly buffs = signal<Record<string, string>>({});
   readonly lbFillRate = signal('');
@@ -157,11 +155,15 @@ export class BuilderState {
     const skills = unit ? this.unitsWithSkills.get(unit.id.toString()) : null;
     const rarity = Number(unit?.max_rarity);
     const isForm = unit?.max_rarity !== this.units()[unit?.id ?? '']?.max_rarity;
-    if (!skills || !unit || (!isForm && !(rarity <= 6))) return skills;
+    const lbLevel = int(this.lbLevel());
+    const tables = this.lbTables();
+    if (!skills || !unit) return skills;
+    if (!isForm && !(rarity <= 6)) return withLbLevel(skills, lbLevel, tables);
     // a form under the max rarity or a unit up to 6★: the LB of its rarity, and only the skills learned up to it and
     // its level (some files tag NV skills 5★ at level 120: never learned at 5★)
     const level = this.current()?.level || maxLevelByRarity[unit.max_rarity];
-    return { ...skills, lb: unit.lb ?? skills.lb, ...learnedSkills(skills, rarity, level) };
+    const form = { ...skills, lb: unit.lb ?? skills.lb, ...learnedSkills(skills, rarity, level) };
+    return withLbLevel(form, lbLevel, tables);
   });
   /**
    * The abilities the items of the build give, that the unit has not of its own. Read again only when no search runs (the
@@ -177,7 +179,15 @@ export class BuilderState {
       for (const item of build?.build ?? []) {
         for (const skill of item?.skills ?? []) {
           const id = String(skill.id);
-          if (!own.has(id)) found.set(id, { skill: { ...skill, id }, kind: id.startsWith(SUMMON_PREFIX) ? 'summon' : item!.type === 'materia' || item!.type === 'esper' ? item!.type : 'equip' } as ItemSkill);
+          if (!own.has(id))
+            found.set(id, {
+              skill: { ...skill, id },
+              kind: id.startsWith(SUMMON_PREFIX)
+                ? 'summon'
+                : item!.type === 'materia' || item!.type === 'esper'
+                  ? item!.type
+                  : 'equip',
+            } as ItemSkill);
         }
       }
       return [...found.values()];
@@ -214,6 +224,13 @@ export class BuilderState {
   readonly showOverLevel = computed(() => {
     const unit = this.unit();
     return !!unit && is7StarOrNV(unit);
+  });
+  /** The levels of the LB the unit uses (0: they are not known). */
+  readonly lbLevels = computed(() => {
+    const unit = this.unitWithSkills();
+    if (!unit) return 0;
+    const lb = replacedLb(unit) ?? unit.lb;
+    return this.lbTables()[lb.id ?? '']?.levels ?? 0;
   });
   readonly showExLevel = computed(() => {
     const unit = this.unit();
@@ -252,17 +269,17 @@ export class BuilderState {
     private readonly searching: () => boolean = () => false,
   ) {
     this.units = sharedWith?.units ?? signal({});
-    this.races = sharedWith?.races ?? signal([]);
-    this.monster = sharedWith?.monster ?? signal({ atk: '', mag: '', def: '', spr: '' });
-    this.monsterBreaks = sharedWith?.monsterBreaks ?? signal({});
-    this.monsterBuffs = sharedWith?.monsterBuffs ?? signal({});
-    this.morale = sharedWith?.morale ?? signal(false);
+    const blank = blankEnemy();
+    this.races = sharedWith?.races ?? signal(blank.races);
+    this.monster = sharedWith?.monster ?? signal(blank.monster);
+    this.monsterBreaks = sharedWith?.monsterBreaks ?? signal(blank.monsterBreaks);
+    this.monsterBuffs = sharedWith?.monsterBuffs ?? signal(blank.monsterBuffs);
+    this.morale = sharedWith?.morale ?? signal(blank.morale);
     this.legacy = sharedWith?.legacy ?? signal<readonly string[]>([]);
-    this.monsterBreakability =
-      sharedWith?.monsterBreakability ?? signal({ atk: true, def: true, mag: true, spr: true });
-    this.monsterResists = sharedWith?.monsterResists ?? signal({});
-    this.monsterImperils = sharedWith?.monsterImperils ?? signal({});
-    this.monsterAttackFormula = sharedWith?.monsterAttackFormula ?? signal(defaultMonsterAttackFormula);
+    this.monsterBreakability = sharedWith?.monsterBreakability ?? signal(blank.monsterBreakability);
+    this.monsterResists = sharedWith?.monsterResists ?? signal(blank.monsterResists);
+    this.monsterImperils = sharedWith?.monsterImperils ?? signal(blank.monsterImperils);
+    this.monsterAttackFormula = sharedWith?.monsterAttackFormula ?? signal(blank.monsterAttackFormula);
     this.unitsWithSkills = sharedWith?.unitsWithSkills ?? new Map();
     this.hasOwnedUnits = computed(() => !!this.ownedUnits());
     this.unitOptions = computed(() => {
@@ -295,14 +312,29 @@ export class BuilderState {
               (mine) => hasCopy(mine, String(rarity)),
               { id: `${id}-${rarity}`, label: `${unit[`${rarity}_form`]!.name} ${rarity}★`, alias },
             ]);
-          // a [JP] version (`variantOf`) is owned when the unit it is a version of is; a Brave Shift form with the other form
-          const other = unit.braveShift ?? unit.braveShifted ?? '';
-          const records = owned ? [owned[unit.variantOf ?? id], owned[this.units()[other]?.variantOf ?? other]] : [];
+          const records = owned ? this.ownedRecords(owned, id, unit) : [];
           return options
             .filter(([has]) => !owned || records.some((mine) => mine && has(mine)))
             .map(([, option]) => option);
         });
     });
+  }
+
+  /** A [JP] version (`variantOf`) is owned when the unit it is a version of is; a Brave Shift form with the other form. */
+  private ownedRecords(owned: Record<string, OwnedUnit>, id: string, unit: BuilderUnit): (OwnedUnit | undefined)[] {
+    const other = unit.braveShift ?? unit.braveShifted ?? '';
+    return [owned[unit.variantOf ?? id], owned[this.units()[other]?.variantOf ?? other]];
+  }
+
+  /** The strongest copy the user has of a line of the unit list; undefined without "Only owned units" or its stats. */
+  ownedCopy(listId: string): UnitCopyStats | undefined {
+    const owned = this.onlyOwnedUnits() ? this.ownedUnits() : null;
+    const suffix = /-(\d|NV)$/.exec(listId)?.[1];
+    const id = suffix ? listId.slice(0, -suffix.length - 1) : listId;
+    const unit = this.units()[id];
+    if (!owned || !unit) return undefined;
+    const rarity = suffix ?? (unit.nvPlus ? 'NV+' : unit.max_rarity);
+    return this.ownedRecords(owned, id, unit).find((mine) => mine?.best?.[rarity])?.best![rarity];
   }
 
   /** The skills of the unit that the equipment makes active are part of the build (the old `recalculateApplicableSkills`). */

@@ -1,0 +1,43 @@
+<div (click)="$event.stopPropagation()">
+  <button type="button" class="trigger" [title]="t.hint" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+    {{ t.useOld(count(), choices().length) }}
+    <app-icon class="caret" name="caret-down" />
+  </button>
+  @if (open()) {
+    <div class="menu">
+      <div class="all">
+        <button app-button type="button" [disabled]="busy()" (click)="setAll(true)">{{ t.selectAll }}</button>
+        <button app-button type="button" [disabled]="busy()" (click)="setAll(false)">{{ t.unselectAll }}</button>
+      </div>
+      <ul>
+        @for (choice of choices(); track choice.id) {
+          <li>
+            <app-checkbox
+              [checked]="choice.on"
+              [disabled]="busy()"
+              (checkedChange)="chosen.emit({ ids: [choice.id], on: $event })"
+            >
+              <span class="text">
+                <span class="row">
+                  @if (choice.icon) {
+                    <img class="picture" [src]="image(choice.icon)" alt="" />
+                  }
+                  <span class="label">{{ choice.name }}</span>
+                </span>
+                @for (change of choice.changes; track $index) {
+                  <span class="change">
+                    @if (change.current) {
+                      <span class="current">{{ t.current }}: {{ change.current }}</span>
+                    }
+                    <span>{{ t.label }}: {{ change.old }}</span>
+                  </span>
+                }
+              </span>
+            </app-checkbox>
+          </li>
+        }
+      </ul>
+      <p class="hint">{{ t.hint }}</p>
+    </div>
+  }
+</div>
