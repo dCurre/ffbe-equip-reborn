@@ -3,9 +3,19 @@
   gap: 10px;
 }
 
-.to-events {
-  align-self: flex-start;
+/* the enemy to take at the left, what empties it at the right */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+/* the two stay together when the line wraps */
+.clearing {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
 /* a link that looks like a button: no link colour or underline over it */
 .to-events:hover,
 .to-events:focus {

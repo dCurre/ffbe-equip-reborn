@@ -1,6 +1,7 @@
 import { EQUIPPED_SLOT_COUNT, MATERIA_SLOTS, VISION_CARD_SLOT } from '../../../../core/builder/slots';
 import { baseStats } from '../../../../core/constants/base-lists';
 import { is7StarOrNV, maxLevelByRarity, type Rarity } from '../../../../core/constants/unit-restrictions';
+import type { UnitCopyStats } from '../../../../core/inventory-data';
 import type { DataStorage } from '../../../../core/builder/data-storage';
 import { UnitBuild } from '../../../../core/builder/unit-build';
 import type { BuildItem } from '../../../../core/builder/build-types';
@@ -13,9 +14,11 @@ import { adaptEsperMastery } from './item-actions';
 import type { LegacyValues } from '../../../shared/services/legacy';
 import { oldPassives, pickLegacy, swapSkills, type PassiveSkill } from './legacy-apply';
 import type { BuilderState, BuilderUnit } from './builder-state';
+import type { LbTables } from './lb-level';
 import { choiceFromFormula } from './goal';
 import type { SkillUnit } from '../../unit-search/unit-search-model';
 import { STRINGS } from '../../../strings/en';
+import { UNIT_POTS } from '../../../../core/constants/stat-values';
 
 export const MAX_POTS = 1.5;
 
@@ -41,7 +44,10 @@ export class UnitLoader {
     private readonly dataStorage: DataStorage,
   ) {}
 
-  async choose(id: string): Promise<void> {
+  /** `useOwned` false: the stats are not the user's ones (a link says its own). */
+  async choose(id: string, useOwned = true): Promise<void> {
+    // the same line again (an enhancement, a reload) keeps what was changed by hand
+    const changed = id !== this.s.unitId();
     this.s.unitId.set(id);
     if (!id) return;
     const units = this.s.units();
@@ -60,6 +66,7 @@ export class UnitLoader {
     if (this.s.onlyNvPlusUnits() && !data.nvPlus) this.s.onlyNvPlusUnits.set(false);
     try {
       await this.loadSkills(skillsId);
+      this.s.lbTables.set(await this.staticData.get<LbTables>('limitBursts'));
     } catch {
       this.toast.show(STRINGS.unitLoader.errorWhileLoadingThe, 'error');
       return;
@@ -80,10 +87,13 @@ export class UnitLoader {
     build.monsterAttackFormula = this.s.monsterAttackFormula();
     let unitData = data;
     if (unitData.enhancements || old) unitData = jsonCopy(unitData);
+    const mine = useOwned ? this.s.ownedCopy(id) : undefined;
     if (unitData.enhancements) {
       this.initEnhancementLevels(
         unitData,
-        this.pendingEnhancementLevels ?? (same ? previous.unit?.enhancementLevels : undefined),
+        this.pendingEnhancementLevels ??
+          (changed ? this.ownedLevels(unitData, mine) : undefined) ??
+          (same ? previous.unit?.enhancementLevels : undefined),
       );
       this.pendingEnhancementLevels = undefined;
     }
@@ -104,7 +114,7 @@ export class UnitLoader {
     if (shifted) {
       const shift = new UnitForm();
       shift.setUnit(shifted);
-      this.initEnhancementLevels(shifted);
+      this.initEnhancementLevels(shifted, this.ownedLevels(shifted, mine));
       this.applyLegacy(shifted, unitData.braveShift ?? unitData.braveShifted!, old);
       build.setBraveShift(shift);
     } else {
@@ -135,9 +145,10 @@ export class UnitLoader {
     this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
     if (this.s.showExLevel() && !(build.exAwakeningLevel > -1)) build.setExAwakeningLevel(highestEx(build));
     this.resetStats(build, !!same);
+    if (useOwned && changed) this.useOwnedStats();
     const goal = choiceFromFormula(null, null, this.s.unitWithSkills()!, {
-      atk: unitData.stats.pots.atk,
-      mag: unitData.stats.pots.mag,
+      atk: UNIT_POTS.atk,
+      mag: UNIT_POTS.mag,
     });
     this.s.customFormula.set(null);
     this.s.goalChoice.set(goal.choice);
@@ -146,23 +157,88 @@ export class UnitLoader {
     this.s.refresh();
   }
 
+  /** The stats and enhancements of the user's copy for the unit already on the page, which keeps its items. */
+  async applyOwned(): Promise<void> {
+    const unit = this.s.unit();
+    const levels = unit ? this.ownedLevels(unit, this.s.ownedCopy(this.s.unitId())) : undefined;
+    if (levels) {
+      this.pendingEnhancementLevels = levels as number[];
+      await this.reload((item) => item);
+    }
+    this.useOwnedStats();
+  }
+
+  /**
+   * The level of each enhancement of the unit as the user's copy has it; undefined without that data. The unit file
+   * lists the levels of an enhancement one after the other, from the passive with its name: one not found there keeps
+   * the default (undefined in the list).
+   */
+  private ownedLevels(unit: BuilderUnit, mine: UnitCopyStats | undefined): (number | undefined)[] | undefined {
+    const passives = this.s.unitsWithSkills.get(String(unit.id))?.passives ?? [];
+    if (!mine?.enhanced || !unit.enhancements) return undefined;
+    const owned = new Set(Object.values(mine.enhanced));
+    return unit.enhancements.map(({ name, levels }) => {
+      const locked = levels[0].length === 0 ? 1 : 0; // level 0: not unlocked
+      const count = levels.length - locked;
+      const first = passives.findIndex(
+        (p, i) => p.name === name && (count === 1 || !!passives[i + 1]?.name.endsWith('+1')),
+      );
+      if (first < 0) return undefined;
+      const at = passives
+        .slice(first, first + count)
+        .reduce((top, p, i) => (owned.has(String(p.id)) ? i : top), -1);
+      return at < 0 ? 0 : at + locked;
+    });
+  }
+
+  /** Level, over level, EX, LB level and pots of the user's copy (both Brave Shift forms), when there is one. */
+  useOwnedStats(): void {
+    const build = this.s.build();
+    const unit = build.unit as BuilderUnit | null;
+    const mine = unit && this.s.ownedCopy(this.s.unitId());
+    if (!mine) return;
+    // 7★ and NV units are computed only from level 101: a lower one shows as 101
+    const inRange = (of: BuilderUnit): number => {
+      const top = topLevel(of);
+      return Math.min(top, Math.max(top > 100 ? 101 : 1, mine.level));
+    };
+    build.level = inRange(unit);
+    // what the file did not say stays at the default of the page
+    build.overLevel = is7StarOrNV(unit) ? (mine.overLevel ?? highestOverLevel(unit)) : 0;
+    const other = build.getBraveshift();
+    if (other?.unit) {
+      other.level = inRange(other.unit as BuilderUnit);
+      other.overLevel = build.overLevel;
+    }
+    if (this.s.showExLevel()) build.setExAwakeningLevel(mine.ex);
+    this.s.level.set(String(build.level));
+    this.s.overLevel.set(String(build.overLevel));
+    this.s.exLevel.set(String(build.exAwakeningLevel > -1 ? build.exAwakeningLevel : highestEx(build)));
+    this.s.lbLevel.set(mine.lbLevel ? String(mine.lbLevel) : '');
+    if (mine.pots) this.s.pots.set(Object.fromEntries(baseStats.map((stat, i) => [stat, String(mine.pots![i])])));
+  }
+
   /** The old values chosen in the page, null when none is. */
   async legacyValues(): Promise<LegacyValues | null> {
     const ids = this.s.legacy();
     return ids.length ? pickLegacy(await this.staticData.get<LegacyValues>('legacyValues'), ids) : null;
   }
 
-  /** Loads the unit again, keeping its equipment and its goal: the data under them changed. */
+  /** Loads the unit again, keeping its equipment and its goal (spells of a multicast too): the data under them changed. */
   async reload(update: (item: BuildItem) => BuildItem): Promise<void> {
     if (!this.s.unit()) return;
     const updated = (items: (BuildItem | null)[]) => items.map((item) => item && update(item));
     const items = updated(this.s.build().build.slice(0, EQUIPPED_SLOT_COUNT));
     const pinned = updated(this.s.build().fixedItems);
     const goal = this.s.goalChoice();
+    const casts = this.s.multicastSelection();
+    const custom = this.s.customFormula();
     await this.choose(this.s.unitId());
     this.s.build().fixedItems = pinned;
     this.s.build().build = items;
     this.s.goalChoice.set(goal);
+    this.s.multicastSelection.set(casts);
+    this.s.customFormula.set(custom);
     this.s.recalculateApplicableSkills();
     this.s.refresh();
   }
@@ -226,7 +302,7 @@ export class UnitLoader {
     if (other) await this.loadSkills(other);
   }
 
-  private initEnhancementLevels(unit: BuilderUnit, previous?: number[]): void {
+  private initEnhancementLevels(unit: BuilderUnit, previous?: (number | undefined)[]): void {
     unit.enhancementLevels = [];
     if (!unit.enhancements) return;
     for (let i = unit.enhancements.length; i--;) {
@@ -242,7 +318,7 @@ export class UnitLoader {
     const buffs: Record<string, string> = {};
     for (const stat of baseStats) {
       const own = build.baseValues?.[stat];
-      pots[stat] = String(own?.pots !== undefined ? own.pots : Math.floor(build.unit!.stats.pots[stat] * MAX_POTS));
+      pots[stat] = String(own?.pots !== undefined ? own.pots : Math.floor(UNIT_POTS[stat] * MAX_POTS));
       buffs[stat] = own?.buff ? String(own.buff) : '';
     }
     this.s.pots.set(pots);
@@ -250,6 +326,7 @@ export class UnitLoader {
     if (!keep) {
       this.s.lbFillRate.set('');
       this.s.lbShards.set('');
+      this.s.lbLevel.set('');
       this.s.mitigations.set({ physical: '', magical: '', global: '' });
       this.s.drawAttacks.set('');
       this.s.lbDamage.set('');

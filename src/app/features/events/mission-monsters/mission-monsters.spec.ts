@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-import { DungeonMonsters, Monster } from '../events-model';
+import { DungeonMonsters, linkedMonster, Monster } from '../events-model';
 import { MissionMonsters } from './mission-monsters';
 
 const monster = (name: string, race: string): Monster => ({
@@ -100,5 +100,24 @@ describe('MissionMonsters', () => {
     expect(fixture.nativeElement.textContent).toContain('Wolf');
     expect(warn.mock.calls.flat().filter((message) => String(message).includes('NG0956'))).toEqual([]);
     warn.mockRestore();
+  });
+
+  it('switches a monster Japan has other values for, and sends those to the Builder', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const data: DungeonMonsters = {
+      monsters: [{ ...monster('Golem', 'stone'), hp: 120, jp: { hp: 300 } }],
+      missions: { 1: [0] },
+    };
+    const fixture = TestBed.createComponent(MissionMonsters);
+    fixture.componentRef.setInput('data', data);
+    fixture.componentRef.setInput('mission', 1);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    [...element.querySelectorAll<HTMLButtonElement>('.server button')].at(-1)!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-label=HP]')!.textContent!.trim()).toBe('300');
+    expect(element.querySelector('a.to-builder')!.getAttribute('href')).toBe('/builder?enemy=1.0.jp');
+    expect(linkedMonster(data, '1.0.jp')!.hp).toBe(300);
+    expect(linkedMonster(data, '1.0')!.hp).toBe(120);
   });
 });

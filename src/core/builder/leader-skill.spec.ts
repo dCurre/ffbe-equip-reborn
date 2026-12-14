@@ -34,6 +34,19 @@ describe('leaderBoost', () => {
     expect(leaderBoost(undefined, ['Ice'], false)).toEqual({});
   });
 
+  it('asks for the required category too', () => {
+    const both: LeaderSkill = {
+      name: 'King of Destruction and Rebirth',
+      effects: [
+        { categories: ['Elite Soldiers'], requires: 'Fire', atk: 1700 },
+        { categories: ['Elite Soldiers'], atk: 1500 },
+      ],
+    };
+    expect(leaderBoost(both, ['Fire', 'Elite Soldiers'], false).atk).toBe(1700);
+    expect(leaderBoost(both, ['Elite Soldiers'], false).atk).toBe(1500);
+    expect(leaderBoost(both, ['Fire'], false)).toEqual({});
+  });
+
   it('uses the morale boosts in a battle with morale', () => {
     expect(leaderBoost(horizon, ['Clash of Wills'], false)).toEqual({ atk: 900, def: 200, mag: 900, spr: 200 });
     expect(leaderBoost(horizon, ['Clash of Wills'], true)).toEqual({ atk: 1000, def: 750, mag: 1000, spr: 750 });

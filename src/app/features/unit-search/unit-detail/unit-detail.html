@@ -14,23 +14,25 @@
               }
             </select>
           }
-          <span>
+        </div>
+        @if (roles().length) {
+          <div>
             @for (role of roles(); track role.name) {
               <app-icon class="role" [class.dimmed]="role.dimmed" [name]="'restriction-' + role.name" height="22" />
             }
-          </span>
-          <a
-            app-button
-            small
-            class="to-builder"
-            routerLink="/builder"
-            [queryParams]="builderParams()"
-            [title]="t.buildInBuilder"
-            [attr.aria-label]="t.buildInBuilder + ': ' + unit().name"
-          >
-            <app-icon name="build" size="18" /> {{ t.builder }}
-          </a>
-        </div>
+          </div>
+        }
+        <a
+          app-button
+          small
+          class="to-builder"
+          routerLink="/builder"
+          [queryParams]="builderParams()"
+          [title]="t.buildInBuilder"
+          [attr.aria-label]="t.buildInBuilder + ': ' + unit().name"
+        >
+          <app-icon name="build" size="18" /> {{ t.builder }}
+        </a>
         @if (values().length) {
           <ul class="values">
             @for (match of values(); track match.id) {

@@ -3,9 +3,19 @@
     <span>{{ t.monster }}</span>
   </div>
   <div class="enemy">
-    <a app-button small class="to-events" routerLink="/events" [queryParams]="serverContext.linkParams()">
-      <app-icon name="monster" /> {{ t.chooseAnEnemyInEvents }}
-    </a>
+    <div class="actions">
+      <a app-button small class="to-events" routerLink="/events" [queryParams]="serverContext.linkParams()">
+        <app-icon name="monster" /> {{ t.chooseAnEnemyInEvents }}
+      </a>
+      <span class="clearing">
+        <button app-button small type="button" (click)="clearDebuffs()">
+          <app-icon name="delete" /> {{ t.clearDebuffs }}
+        </button>
+        <button app-button small type="button" (click)="resetEnemy()">
+          <app-icon name="reset" /> {{ t.resetEnemy }}
+        </button>
+      </span>
+    </div>
     <label class="line">
       <span class="label">{{ t.dungeonType }}</span>
       <select [value]="s.morale() ? 'cow' : 'trial'" (change)="s.morale.set($any($event.target).value === 'cow')">

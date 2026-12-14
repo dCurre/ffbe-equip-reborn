@@ -225,7 +225,7 @@ export function getPassives(unitId, skillsIn, skills, lbs, enhancements, maxRari
     
     if (unitData.limitburst_id && lbs[unitData.limitburst_id]) {
         var lb = lbs[unitData.limitburst_id];
-        unitOut.lb = parseLb(lb, unitOut, skills);
+        unitOut.lb = parseLb(lb, unitOut, skills); unitOut.lb.id = String(unitData.limitburst_id);
     }
     
     return skillsOut;
@@ -1276,7 +1276,7 @@ export function parsePassiveRawEffet(rawEffect, skillId, skills, unit, lbs) {
     } else if (rawEffect[2] == 72) {
         
         var lbIn = lbs[rawEffect[3][0]];
-        var lb = parseLb(lbIn, unit, skills);
+        var lb = parseLb(lbIn, unit, skills); lb.id = String(rawEffect[3][0]);
         result = {
             "replaceLb": lb
         }
@@ -2947,7 +2947,6 @@ export function getUnitBasicInfo(unit, prefix = "", form = null) {
     }
     result += "\n" + prefix + "\t\t\"id\":\"" + unit.id + "\",";
     result += "\n" + prefix + "\t\t\"game_id\":\"" + unit.game_id + "\",";
-    result += "\n" + prefix + "\t\t\"game\":\"" + unit.game + "\",";
     if (form == 6) {
         result += "\n" + prefix + "\t\t\"sixStarForm\":true,";
     }
@@ -2980,8 +2979,7 @@ export function getUnitBasicInfo(unit, prefix = "", form = null) {
     }
     result += "\n" + prefix + "\t\t\"stats\": {";
     result += "\n" + prefix + "\t\t\t\"maxStats\":" + JSON.stringify(unit.stats.maxStats) + ",";
-    result += "\n" + prefix + "\t\t\t\"minStats\":" + JSON.stringify(unit.stats.minStats) + ",";
-    result += "\n" + prefix + "\t\t\t\"pots\":" + JSON.stringify(unit.stats.pots);
+    result += "\n" + prefix + "\t\t\t\"minStats\":" + JSON.stringify(unit.stats.minStats);
     result += "\n" + prefix + "\t\t},";
     result += "\n" + prefix + "\t\t\"stats_pattern\":" + unit.stats_pattern + ",";
     result += "\n" + prefix + "\t\t\"equip\":" + JSON.stringify(unit.equip);
@@ -3008,7 +3006,6 @@ export function formatForSearch(units) {
             unitOut.equip = unit.equip;
             unitOut.id = unit.id;
             unitOut.game_id = unit.game_id;
-            unitOut.game = unit.game;
             unitOut.minRarity = unit.min_rarity.toString();
             unitOut.maxRarity = unit.max_rarity.toString();
             unitOut.roles = unit.roles;

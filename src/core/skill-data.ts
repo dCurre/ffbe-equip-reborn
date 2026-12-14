@@ -104,6 +104,8 @@ export interface OwnSkill extends Skill {
 }
 
 export interface LimitBurst {
+  /** key in `limitBursts.json` */
+  id?: string;
   name: string;
   minEffects: SkillEntry[];
   maxEffects: SkillEntry[];

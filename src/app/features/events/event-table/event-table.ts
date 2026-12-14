@@ -15,7 +15,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Button } from '../../../shared/components/button/button';
-import { Combobox } from '../../../shared/components/combobox/combobox';
+import { RichSelect } from '../../../shared/components/rich-select/rich-select';
 import { Icon } from '../../../shared/components/icon/icon';
 import { SearchBox } from '../../../shared/components/search-box/search-box';
 import { OfflineBadge } from '../../../shared/components/offline-badge/offline-badge';
@@ -65,7 +65,7 @@ const distinct = (values: (string | undefined)[]): string[] =>
  */
 @Component({
   selector: 'app-event-table',
-  imports: [Button, Combobox, EventDetail, Icon, OfflineBadge, SearchBox, WikiLink],
+  imports: [Button, RichSelect, EventDetail, Icon, OfflineBadge, SearchBox, WikiLink],
   templateUrl: './event-table.html',
   styleUrl: './event-table.css',
 })

@@ -41,6 +41,11 @@ No page shows `monstersAll*.json` since the Builder sends to the Events page: `t
 ## Fields of `monstersAll.json` today (edited by hand, no generator in the repo)
 Besides name, stats, `races`, `hp`/`mp`, `category` (curated rows): each row has `locations` (one object per dungeon where the boss appears: `tab`, `trial`, `dungeon`, `dungeonPage`, `release`; the Builder list shows the boss in each) and `traits` (absorb, resist, weak, statusResist, break, immune, vulnerable, notes, ready for icons). The raw `resist`, `absorb`, `breakability` and `special` fields no longer exist in the file.
 
+## Global and Japan values (`jp` of `dungeonMonsters.json`, 2026-12-14)
+A `datamine` monster (Global) has in `jp` what the Japan tables of the same mission give it otherwise (HP, stats, element resists, break; not the passive, so no learned absorbs): 49 monsters. The list shows a GL | JP switch for them, and the Builder link ends with `.jp`. Checked then: of 466 monsters with both, 432 had the same HP and stats.
+- Passive `100033` (31 rows), learned as "absorbs ice, water, wind, light, dark" from Europa / Ettin / Malacoda of the list, contradicts the Global datamine of the same missions: not verified, still used for the `table` monsters (1 shows it).
+- clbng28/ffbe-forever (`feature/FFBE-Forever`): its `F_MONSTER_PARTS_MST` has the HP, stats, resists and break of Elvlin (older copy, 101 rows less); its `event_encounters.json` has wiki HP for some bosses (many lower tiers are its own estimates: do not copy them).
+
 ## Battles of a mission
 
 `F_MISSION_PHASE_MST` col 1 = battle number, col 2 = `2` for a battle (else a script), col 8 = pool. The Japan split is used only when its number of battles equals `wave_count` of aEnigmatic `missions.json` (Global); a few datamine gists list "1. Wave" with monster ids (Global).

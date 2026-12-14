@@ -8,6 +8,8 @@ import { NumberField } from '../../../shared/components/number-field/number-fiel
 import { Panel } from '../../../shared/components/panel/panel';
 import { enemy } from '../shared/build-inputs';
 import { fieldTone } from '../shared/field-tone';
+import { blankEnemy, EnemyValues, writeEnemy } from '../shared/enemy';
+import { Toast } from '../../../shared/services/toast';
 import { MonsterAttack } from '../monster-attack/monster-attack';
 import { StatePanel } from '../shared/state-panel';
 import { WeaponImperils } from '../weapon-imperils/weapon-imperils';
@@ -41,6 +43,7 @@ const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 export class EnemyPanel extends StatePanel {
   protected readonly t = STRINGS.enemyPanel;
   protected readonly serverContext = inject(ServerContext);
+  private readonly toast = inject(Toast);
   protected readonly stats = ['atk', 'def', 'mag', 'spr'] as const;
   protected readonly elements = elementList;
   protected readonly raceChoices: Choice[] = RACES.map((value) => ({ value, label: ucFirst(value) }));
@@ -55,6 +58,20 @@ export class EnemyPanel extends StatePanel {
       Object.values<number>(foe.imperils).some((value) => value < 0)
     );
   });
+
+  /** Breaks and imperils (elements and weapons): what the team inflicts on the enemy. */
+  protected clearDebuffs(): void {
+    this.replaceEnemy({ monsterBreaks: {}, monsterImperils: {} }, this.t.debuffsCleared);
+  }
+
+  protected resetEnemy(): void {
+    this.replaceEnemy(blankEnemy(), this.t.enemyReset);
+  }
+
+  private replaceEnemy(values: Partial<EnemyValues>, message: string): void {
+    const before = writeEnemy(this.s, values);
+    this.toast.show(message, 'success', { label: this.t.undo, run: () => writeEnemy(this.s, before) });
+  }
 
   protected setMonsterStat(stat: string, value: string): void {
     this.s.monster.update((m) => ({ ...m, [stat]: value }));

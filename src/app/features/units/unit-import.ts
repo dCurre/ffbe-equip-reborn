@@ -1,5 +1,6 @@
 import { isNV } from '../../../core/constants/unit-restrictions';
-import { OwnedUnits } from '../../shared/services/inventory';
+import type { UnitCopyStats } from '../../../core/inventory-data';
+import type { OwnedUnit, OwnedUnits } from '../../shared/services/inventory';
 import { GameUnit, TrustItem, withVersionForms } from './unit-model';
 import { STRINGS } from '../../strings/en';
 
@@ -12,6 +13,11 @@ export interface ImportedUnit {
   tmrId?: string;
   exRank?: number;
   favourite?: boolean;
+  /** only a full save has these three (see `unitsFromSave`) */
+  overLevel?: number;
+  lbLevel?: number;
+  statPots?: number[];
+  enhanced?: Record<string, string>;
 }
 
 const STATS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr'];
@@ -33,6 +39,14 @@ const isImportedUnit = (unit: Record<string, unknown>): boolean =>
   (unit['stmr'] === undefined || inRange(unit['stmr'], 0, 1000)) &&
   (unit['tmrId'] === undefined ||
     (typeof unit['tmrId'] === 'string' && unit['tmrId'].length >= 1 && unit['tmrId'].length <= 10)) &&
+  (unit['overLevel'] === undefined || inRange(unit['overLevel'], 0, 10)) &&
+  (unit['lbLevel'] === undefined || inRange(unit['lbLevel'], 0, 99)) &&
+  (unit['statPots'] === undefined ||
+    (Array.isArray(unit['statPots']) && unit['statPots'].length === 6 && unit['statPots'].every((v) => inRange(v, 0, 2000)))) &&
+  (unit['enhanced'] === undefined ||
+    (typeof unit['enhanced'] === 'object' &&
+      unit['enhanced'] !== null &&
+      Object.values(unit['enhanced']).every((id) => typeof id === 'string'))) &&
   (unit['pots'] === undefined || isStatBlock(unit['pots'])) &&
   (unit['doors'] === undefined || isStatBlock(unit['doors'])) &&
   (unit['enhancements'] === undefined ||
@@ -126,6 +140,24 @@ export function unitIdReader({
   };
 }
 
+/** What makes a copy stronger, the first that differs decides. */
+const strength = ({ level, ex, overLevel, pots, lbLevel, enhanced }: UnitCopyStats): number[] => [
+  level,
+  ex,
+  overLevel ?? 0,
+  pots?.reduce((sum, value) => sum + value, 0) ?? 0,
+  lbLevel ?? 0,
+  Object.keys(enhanced ?? {}).length,
+];
+
+function keepBest(mine: OwnedUnit, rarity: string, copy: UnitCopyStats): void {
+  const kept = mine.best?.[rarity];
+  const before = kept && strength(kept);
+  const after = strength(copy);
+  const differs = before ? after.findIndex((value, i) => value !== before[i]) : 0;
+  if (!before || (differs >= 0 && after[differs] > before[differs])) (mine.best ??= {})[rarity] = copy;
+}
+
 /** The unit collection of the file replaces the one of the user. */
 export function importUnits(file: ImportedUnit[], context: ImportContext): ImportResult {
   const { items } = context;
@@ -153,13 +185,22 @@ export function importUnits(file: ImportedUnit[], context: ImportContext): Impor
       }
       const { base, kind } = copy;
       const mine = entry(base);
+      const ex = Math.min(3, Math.max(0, unit.exRank ?? 0)); // the EX level of each awakened copy
+      const rarity = kind === 'nvPlus' ? 'NV+' : kind === 'nv' ? 'NV' : kind === 'sevenStar' ? '7' : id.slice(-1);
+      keepBest(mine, rarity, {
+        level: unit.level,
+        ex,
+        ...(unit.overLevel !== undefined ? { overLevel: unit.overLevel } : {}),
+        ...(unit.lbLevel ? { lbLevel: unit.lbLevel } : {}),
+        ...(unit.statPots ? { pots: unit.statPots } : {}),
+        ...(unit.enhanced ? { enhanced: unit.enhanced } : {}),
+      });
       mine.exRank ??= 0;
       if (unit.favourite === true) mine.favourite = true; // one favourite copy is enough
       if (unit.tmr < 1000) mine.farmable++;
       if (kind === 'nv' || kind === 'nvPlus') {
         mine.nv = (mine.nv ?? 0) + 1;
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
-        const ex = Math.min(3, Math.max(0, unit.exRank ?? 0)); // the EX level of each awakened copy
         mine.exCopies ??= [0, 0, 0, 0];
         mine.exCopies[ex]++;
         if (kind === 'nvPlus') {
@@ -173,8 +214,7 @@ export function importUnits(file: ImportedUnit[], context: ImportContext): Impor
         if ((unit.stmr ?? 1000) < 1000) mine.farmableStmr!++;
       } else {
         mine.number++;
-        // the id ends with the rarity of the copy: the breakdown of the base copies
-        const rarity = id.slice(-1);
+        // the breakdown of the base copies
         mine.base ??= {};
         mine.base[rarity] = (mine.base[rarity] ?? 0) + 1;
       }

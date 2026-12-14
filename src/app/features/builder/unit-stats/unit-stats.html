@@ -5,6 +5,7 @@
       <app-number-field
         withIcon
         [min]="0"
+        [max]="maxPot(stat)"
         [tone]="potClass(stat)"
         [title]="t.potsOf(stat.toUpperCase())"
         [value]="s.pots()[stat]"

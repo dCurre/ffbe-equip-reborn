@@ -36,7 +36,7 @@ const skillUnit = (id: string, name: string, extra: Partial<SkillUnit> = {}): Sk
   max_rarity: '5',
   sex: 'male',
   equip: [],
-  stats: { maxStats: {}, pots: {} },
+  stats: { maxStats: {} },
   actives: [],
   passives: [],
   magics: [],

@@ -1,6 +1,7 @@
 import type { Item } from '../../../game/helpers/item';
 import type { BuildItem, CoreEsper, ItemEnchantments } from '../../../../core/builder/build-types';
 import { getEsperItem } from '../../../../core/builder/item-conditions';
+import type { LeaderSkill } from '../../../../core/builder/leader-skill';
 import type { LegacyValues } from '../../../shared/services/legacy';
 import { withLegacy } from './legacy-apply';
 import { esperSkills, type EsperBoard, type EsperSummon } from '../../espers/esper-model';
@@ -19,6 +20,8 @@ export class GameData {
   ownedEsperIds: ReadonlySet<string> | null = null;
   /** the boards, by Esper name: the abilities an Esper teaches */
   esperBoards: Record<string, EsperBoard> = {};
+  /** the leader skills, by the id the units have */
+  leaderSkills: Record<string, LeaderSkill> = {};
   /** the evocation of each rarity, by Esper name */
   esperSummons: Record<string, EsperSummon[]> = {};
 

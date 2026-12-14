@@ -86,8 +86,8 @@ export function computeGolden({ onlyUnits } = {}) {
         const skills = withSkills[unitId];
         if (!unit || !skills) continue;
         const stats = {};
-        const base = unit.stats.maxStats, pots = unit.stats.pots || {};
-        for (const stat of Object.keys(base)) stats[stat] = base[stat] + (pots[stat] || 0);
+        const base = unit.stats.maxStats;
+        for (const stat of Object.keys(base)) stats[stat] = base[stat] + ctx.UNIT_POTS[stat];
 
         const formulas = [];
         for (const skill of [...skills.actives, ...skills.magics]) formulas.push([skill.id, ctx.formulaFromSkill(skill)]);

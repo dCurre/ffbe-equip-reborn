@@ -1,6 +1,6 @@
 import type { ServerContext } from '../../../shared/services/server-context';
 import { BuilderState } from './builder-state';
-import { setEnemy } from './enemy';
+import { blankEnemy, setEnemy, writeEnemy } from './enemy';
 
 describe('enemy', () => {
   it('fills the stats, resistances and breaks of the enemy', () => {
@@ -34,5 +34,18 @@ describe('the enemy of the Builder', () => {
     setEnemy(tab, { name: 'b', def: 200, races: ['beast'] }, {});
     expect(first.monster().def).toBe('200');
     expect(first.races()).toEqual(['beast']);
+  });
+});
+
+describe('writeEnemy', () => {
+  it('writes the given inputs only, and gives back what Undo writes again', () => {
+    const tab = new BuilderState({} as unknown as ServerContext);
+    tab.monsterBreaks.set({ atk: '50' });
+    tab.morale.set(true);
+    const before = writeEnemy(tab, { monsterBreaks: blankEnemy().monsterBreaks });
+    expect(tab.monsterBreaks()).toEqual({});
+    expect(tab.morale()).toBe(true);
+    writeEnemy(tab, before);
+    expect(tab.monsterBreaks()).toEqual({ atk: '50' });
   });
 });

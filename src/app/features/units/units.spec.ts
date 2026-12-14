@@ -15,7 +15,7 @@ const unit = (id: string, name: string, min: Rarity, max: Rarity, extra: Partial
   max_rarity: max,
   sex: 'male',
   equip: ['sword'],
-  stats: { maxStats: {}, pots: {} },
+  stats: { maxStats: {} },
   ...extra,
 });
 

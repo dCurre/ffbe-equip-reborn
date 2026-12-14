@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DataStorage } from '../../../core/builder/data-storage';
-import { leaderBoost } from '../../../core/builder/leader-skill';
+import { leaderBoost, type LeaderSkill } from '../../../core/builder/leader-skill';
 import type { EsperBoard, EsperInfo } from '../espers/esper-model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
@@ -345,6 +345,7 @@ export class Builder {
     const unit = tabs[this.leaderIndex()]?.s.unit();
     if (!unit) return null;
     const morale = tabs[0].s.morale();
+    const skill = this.leaderSkillOf(unit);
     const members: LeaderMember[] = tabs.flatMap((tab) => {
       const member = tab.s.unit();
       if (!member) return [];
@@ -352,12 +353,16 @@ export class Builder {
         {
           name: member.name,
           icon: this.iconOf(tab),
-          boost: leaderBoost(unit.leaderSkill, member.categories, morale),
+          boost: leaderBoost(skill, member.categories, morale),
         },
       ];
     });
-    return { name: unit.name, skill: unit.leaderSkill, morale, members };
+    return { name: unit.name, skill, morale, members };
   });
+
+  private leaderSkillOf(unit: BuilderUnit | null | undefined): LeaderSkill | undefined {
+    return this.game.leaderSkills[unit?.leaderSkill ?? ''];
+  }
 
   /** The units of the team the leader is chosen among. */
   protected readonly team = computed(() =>
@@ -390,7 +395,7 @@ export class Builder {
     // the leader skill gives its boost to each unit of the team that has one of its categories
     effect(() => {
       const tabs = this.tabs();
-      const skill = tabs[this.leaderIndex()]?.s.unit()?.leaderSkill;
+      const skill = this.leaderSkillOf(tabs[this.leaderIndex()]?.s.unit());
       const morale = tabs[0].s.morale();
       for (const tab of tabs) {
         const boost = leaderBoost(skill, tab.s.unit()?.categories, morale);
@@ -412,16 +417,18 @@ export class Builder {
   }
 
   private async start(): Promise<void> {
-    const [data, cards, enchantments, units, espers, boards, esperInfo] = await Promise.all([
+    const [data, cards, enchantments, units, leaderSkills, espers, boards, esperInfo] = await Promise.all([
       this.staticData.get<Item[]>('data', true),
       this.staticData.get<Record<string, VisionCard>>('visionCards'),
       this.staticData.get<ItemEnchantments>('itemEnchants'),
       this.staticData.get<Record<string, BuilderUnit>>('unitsWithPassives', true),
+      this.staticData.get<Record<string, LeaderSkill>>('leaderSkills'),
       this.staticData.get<DefaultEsper[]>('defaultBuilderEspers'),
       this.staticData.get<Record<string, EsperBoard>>('esperBoards'),
       this.staticData.get<EsperInfo[]>('espers'),
     ]);
     this.game.esperBoards = boards;
+    this.game.leaderSkills = leaderSkills;
     this.game.esperSummons = Object.fromEntries(esperInfo.map((esper) => [esper.name, esper.summon ?? []]));
     this.game.data = [...data, ...cardsAsItems(cards)];
     this.game.globalData = this.game.data.filter((item) => !item['server']); // no Japan or Exvius Offline items

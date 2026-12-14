@@ -1,6 +1,8 @@
+import type { WritableSignal } from '@angular/core';
 import { elementList } from '../../../../core/constants/base-lists';
 import type { Traits } from '../../../game/components/monster-traits/monster-traits';
 import type { BuilderState } from './builder-state';
+import { defaultMonsterAttackFormula } from './goal';
 
 const STATS = ['atk', 'def', 'mag', 'spr'] as const;
 /** The buffs of the enemy, in percent. */
@@ -45,4 +47,30 @@ export function setEnemy(s: BuilderState, enemy: Enemy, buffs: EnemyBuffs, break
   );
   s.races.set(enemy.races);
   s.refresh();
+}
+
+/** The enemy of a page just opened. */
+export const blankEnemy = () => ({
+  races: [] as readonly string[],
+  monster: { atk: '', mag: '', def: '', spr: '' },
+  monsterBreaks: {} as Record<string, string>,
+  monsterBuffs: {} as Record<string, string>,
+  morale: false,
+  monsterBreakability: { atk: true, def: true, mag: true, spr: true } as Record<string, boolean>,
+  monsterResists: {} as Record<string, string>,
+  monsterImperils: {} as Record<string, string>,
+  monsterAttackFormula: defaultMonsterAttackFormula,
+});
+export type EnemyValues = ReturnType<typeof blankEnemy>;
+
+/** Writes some inputs of the enemy; returns the ones they replaced, to write them back (Undo). */
+export function writeEnemy(s: BuilderState, values: Partial<EnemyValues>): Partial<EnemyValues> {
+  const before: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    const input = s[key as keyof EnemyValues] as WritableSignal<unknown>;
+    before[key] = input();
+    input.set(value);
+  }
+  s.refresh();
+  return before;
 }

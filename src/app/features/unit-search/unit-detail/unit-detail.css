@@ -45,8 +45,9 @@
   font-weight: bold;
 }
 
-/* a link that looks like a button, next to the roles: no link colour or underline over it */
+/* a link that looks like a button, under the roles: no link colour or underline over it */
 .to-builder {
+  align-self: flex-start;
   font-size: 12px;
   white-space: nowrap;
 }

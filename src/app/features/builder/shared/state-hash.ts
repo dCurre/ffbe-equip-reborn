@@ -12,6 +12,7 @@ import { formulaToString } from '../../../../core/formula/formula-text';
 import { encodeEsperLink, type EsperLinkFields } from '../../espers/esper-model';
 import { STRINGS } from '../../../strings/en';
 import type { BuilderUnit } from './builder-state';
+import { UNIT_POTS } from '../../../../core/constants/stat-values';
 
 /**
  * The data of a shared build link (the format of the old page, `version` 2): what is needed to rebuild the units, the enemy
@@ -73,6 +74,7 @@ export interface SharedUnit {
   level?: number;
   overLevel?: number;
   exAwakening?: number;
+  lbLevel?: number;
   calculatedValues: CalculatedValues;
   braveShiftedUnit?: SharedUnit;
   nvPlus?: boolean;
@@ -262,7 +264,7 @@ export function unitState(build: UnitBuild): SharedUnit {
   unit.buffs = {};
   for (const stat of baseStats) {
     unit.pots[stat] = values[stat]!.pots!;
-    unit.maxPots[stat] = data.stats.pots[stat];
+    unit.maxPots[stat] = UNIT_POTS[stat];
     unit.buffs[stat] = values[stat]!.buff;
   }
   unit.buffs.lbFillRate = values.lbFillRate!.buff;

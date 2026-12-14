@@ -23,7 +23,7 @@ import { ShareLinkState } from '../../../shared/state/share-link-state';
 import type { Inventory } from '../../../shared/services/inventory';
 import type { LinkStore } from '../../../shared/services/link-store';
 import type { Toast } from '../../../shared/services/toast';
-import { enemy } from './build-inputs';
+import { enemy, int } from './build-inputs';
 import type { BuilderState, EquipmentSource } from './builder-state';
 import type { CustomGoal } from './custom-goal';
 import type { GameData } from './game-data';
@@ -75,6 +75,7 @@ export class BuildSharing {
     this.s.refresh();
     const build = this.s.build();
     const state = unitState(build);
+    if (this.s.lbLevel()) state.lbLevel = int(this.s.lbLevel());
     if (build.hasBraveShift()) {
       build.braveShift();
       state.braveShiftedUnit = unitState(build);
@@ -333,13 +334,15 @@ export class BuildSharing {
     if (/^\d$/.test(String(state.rarity)) && this.s.units()[state.id]?.[`${Number(state.rarity)}_form`])
       toSelect += `-${state.rarity}`;
     this.loader.pendingEnhancementLevels = state.enhancementLevels;
-    await this.loader.choose(toSelect);
+    await this.loader.choose(toSelect, false);
     if (!this.s.build().unit) return;
     if (monster?.attackFormula) {
       const attack = parseFormula(monster.attackFormula, null);
       this.s.monsterAttackFormula.set(attack);
       this.s.build().monsterAttackFormula = attack;
     }
+    // one level for both Brave Shift forms, set before their goals: they can be the LB
+    this.s.lbLevel.set(state.lbLevel ? String(state.lbLevel) : '');
     this.applyUnitState(state, version);
     if (state.braveShiftedUnit) {
       this.loader.braveShift();

@@ -260,7 +260,7 @@ input[type='checkbox']:checked {
   line-height: 1.42857143;
 }
 
-/* --- The list that opens under a field or a button (`combobox`, `dropdown-menu`): the box and its links; each sets its own position and padding of the links --- */
+/* --- The list that opens under a field or a button (`dropdown-menu`): the box and its links; each sets its own position and padding of the links --- */
 
 .menu-box {
   position: absolute;

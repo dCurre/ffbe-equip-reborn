@@ -19,6 +19,7 @@
         </button>
       } @else {
         <app-rich-select
+          [focusSearch]="false"
           class="goal-select"
           [options]="goalChoices()"
           [value]="s.goalChoice()"
@@ -32,12 +33,7 @@
     </div>
     @if (legacyChoices().length) {
       <div class="line legacy">
-        <span [title]="legacyText.hint">{{ legacyText.useOld }}:</span>
-        @for (choice of legacyChoices(); track choice.id) {
-          <app-checkbox [checked]="choice.on" [disabled]="busy()" (checkedChange)="toggleLegacy(choice.id, $event)">
-            {{ choice.name }}
-          </app-checkbox>
-        }
+        <app-legacy-picker [choices]="legacyChoices()" [busy]="busy()" (chosen)="setLegacy($event)" />
       </div>
     }
     @for (time of s.multicastTimes(); track time) {

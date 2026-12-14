@@ -42,7 +42,7 @@ describe('detectImportKind', () => {
     };
     expect(detectImportKind(save)).toBe('save');
     expect(detectImportKind({ ...save, roster: [] })).toBe('empty');
-    expect(unitsFromSave(save)).toEqual([{ id: '100000102', level: 80, tmr: 1000, stmr: 1000, exRank: 2 }]);
+    expect(unitsFromSave(save)).toEqual([{ id: '100000102', level: 80, tmr: 1000, stmr: 1000, exRank: 2, overLevel: 0, lbLevel: 0, statPots: [0, 0, 0, 0, 0, 0], enhanced: {} }]);
     expect(espersFromSave(save)).toEqual([{ id: '1', rarity: 3, level: 60, board: '62c14' }]);
     expect(itemsFromSave(save)).toEqual([
       { id: '302000100', count: 2 },
@@ -75,7 +75,7 @@ describe('detectImportKind', () => {
       },
     };
     expect(unitsFromSave({ roster: [{ master_id: '100000102', level: 1, affinity_points: null }] })[0].tmr).toBe(1000);
-    expect(unitsFromSave(save)).toEqual([{ id: '100000107', level: 1, tmr: 0, stmr: 1000, exRank: 0 }]);
+    expect(unitsFromSave(save)).toEqual([{ id: '100000107', level: 1, tmr: 0, stmr: 1000, exRank: 0, overLevel: 0, lbLevel: 0, statPots: [0, 0, 0, 0, 0, 0], enhanced: {} }]);
     expect(itemsFromSave(save)).toEqual([
       { id: '1100000702', count: 0 },
       { id: '1100000702', count: 1, enhancements: ['410415'] },

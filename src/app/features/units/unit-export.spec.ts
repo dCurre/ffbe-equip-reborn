@@ -10,7 +10,7 @@ const unit = (id: string, name: string, min: Rarity, max: Rarity): GameUnit => (
   max_rarity: max,
   sex: 'male',
   equip: [],
-  stats: { maxStats: {}, pots: {} },
+  stats: { maxStats: {} },
 });
 
 const units = [unit('1', 'Sakura', '3', '5'), unit('2', 'Rain', '5', '7'), unit('3', 'Lasswell', '5', '7'), unit('4', 'Fina', '4', '6')];

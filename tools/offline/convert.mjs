@@ -139,7 +139,7 @@ const reward = (s) => {
 };
 
 /**
- * One form of a unit (`F_UNIT_MST` row). `t`: categoryNames, unitNames, games (game id -> name), ex (`F_NV_EX_CLASS_UP_MST`),
+ * One form of a unit (`F_UNIT_MST` row). `t`: categoryNames, unitNames, ex (`F_NV_EX_CLASS_UP_MST`),
  * acquire (`F_UNIT_SERIES_LV_ACQUIRE_MST`).
  */
 export function unit(r, t) {
@@ -200,7 +200,6 @@ export function unit(r, t) {
     base_id: n(r.JPW8Vs40),
     name: t.unitNames.get(id),
     game_id: n(r.taQ69cIx),
-    game: t.games.get(n(r.taQ69cIx)),
     sex: { 1: 'Male', 2: 'Female' }[r.UbSL8C7i] ?? 'Other',
     TMR: reward(r['9mu4boy7']),
     sTMR: reward(r.C74EmZ1I),

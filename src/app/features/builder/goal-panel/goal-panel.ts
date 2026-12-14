@@ -9,10 +9,10 @@ import type { CustomGoal } from '../shared/custom-goal';
 import { StatePanel } from '../shared/state-panel';
 import { NumberField, withinLimits } from '../../../shared/components/number-field/number-field';
 import { Icon } from '../../../shared/components/icon/icon';
-import { Checkbox } from '../../../shared/components/checkbox/checkbox';
+import { LegacyPicker } from '../legacy-picker/legacy-picker';
 import { STRINGS } from '../../../strings/en';
 import { Legacy } from '../../../shared/services/legacy';
-import { legacyNames } from '../shared/legacy-apply';
+import { legacyNames, type LegacyEntry } from '../shared/legacy-apply';
 
 const UNSUPPORTED = STRINGS.goal.notSupportedYet;
 const TAGS: Record<string, string | undefined> = {
@@ -32,14 +32,13 @@ const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 /** What the build is for: damage, a stat, a skill... and the conditions of the goal. */
 @Component({
   selector: 'app-goal-panel',
-  imports: [ChoiceGroup, Button, Icon, NumberField, RichSelect, Checkbox],
+  imports: [ChoiceGroup, Button, Icon, NumberField, RichSelect, LegacyPicker],
   templateUrl: './goal-panel.html',
   styleUrls: ['../shared/form-common.css', './goal-panel.css'],
 })
 export class GoalPanel extends StatePanel {
   protected readonly t = STRINGS.goalPanel;
   readonly customGoal = input.required<CustomGoal>();
-  protected readonly legacyText = STRINGS.legacy;
   /** a search runs: the data of the game must not change under it */
   readonly busy = input(false);
   readonly legacyChange = output<readonly string[]>();
@@ -61,23 +60,15 @@ export class GoalPanel extends StatePanel {
     ];
     return legacyNames(this.legacy, skills, this.s.current()?.build ?? []);
   });
-  /** names seen, for a chosen one that this unit and goal do not use any more */
-  private readonly legacyNamesSeen = new Map<string, string>();
-  /** a checkbox for each; a chosen one stays, so that it can be turned off */
+  /** a row for each one this unit and goal use: the choices of the other units are not its own */
   protected readonly legacyChoices = computed(() => {
-    const changes = this.legacyChanges();
-    for (const { id, name } of changes) this.legacyNamesSeen.set(id, name);
     const chosen = this.s.legacy();
-    const others = chosen.filter((id) => !changes.some((change) => change.id === id));
-    return [...changes, ...others.map((id) => ({ id, name: this.legacyNamesSeen.get(id) ?? id }))].map((change) => ({
-      ...change,
-      on: chosen.includes(change.id),
-    }));
+    return this.legacyChanges().map((entry) => ({ ...entry, on: chosen.includes(entry.id) }));
   });
 
-  protected toggleLegacy(id: string, on: boolean): void {
-    const others = this.s.legacy().filter((chosen) => chosen !== id);
-    this.legacyChange.emit(on ? [...others, id] : others);
+  protected setLegacy({ ids, on }: { ids: readonly string[]; on: boolean }): void {
+    const others = this.s.legacy().filter((chosen) => !ids.includes(chosen));
+    this.legacyChange.emit(on ? [...others, ...ids] : others);
   }
 
   protected readonly elements = elementList;

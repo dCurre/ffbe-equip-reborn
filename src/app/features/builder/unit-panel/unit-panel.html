@@ -1,10 +1,9 @@
 @if (part() === 'choose') {
   <div class="line">
     <span class="label">{{ t.unit }}</span>
-    <app-combobox
+    <app-rich-select
       class="unit-input"
-      [options]="unitNames()"
-      [aliases]="unitAliases()"
+      [options]="unitChoices()"
       [value]="unitName()"
       (picked)="chooseUnitByName($event)"
     />
@@ -14,11 +13,19 @@
   </div>
   <div class="line sub">
     <label class="nv-only">
-      <input type="checkbox" [checked]="s.onlyNvUnits()" (change)="setFilter('onlyNvUnits', $any($event.target).checked)" />
+      <input
+        type="checkbox"
+        [checked]="s.onlyNvUnits()"
+        (change)="setFilter('onlyNvUnits', $any($event.target).checked)"
+      />
       {{ t.onlyNvUnits }}
     </label>
     <label class="nv-only">
-      <input type="checkbox" [checked]="s.onlyNvPlusUnits()" (change)="setFilter('onlyNvPlusUnits', $any($event.target).checked)" />
+      <input
+        type="checkbox"
+        [checked]="s.onlyNvPlusUnits()"
+        (change)="setFilter('onlyNvPlusUnits', $any($event.target).checked)"
+      />
       {{ t.onlyNvPlusUnits }}
     </label>
     @if (s.hasOwnedUnits()) {
@@ -98,6 +105,16 @@
               <select [value]="s.overLevel()" (change)="setOverLevel($any($event.target).value)">
                 @for (value of overLevels; track value) {
                   <option [value]="value" [selected]="value === s.overLevel()">{{ value }}</option>
+                }
+              </select>
+            </label>
+          }
+          @if (s.lbLevels() > 1) {
+            <label class="field">
+              <span class="label">{{ t.lbLevel }}</span>
+              <select [value]="lbLevel()" (change)="setLbLevel($any($event.target).value)">
+                @for (value of lbLevelOptions(); track value) {
+                  <option [value]="value" [selected]="value === lbLevel()">{{ value }}</option>
                 }
               </select>
             </label>

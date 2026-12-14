@@ -59,7 +59,9 @@ export class LeaderSkillCard {
   protected readonly effects = computed(() =>
     (this.skill()?.effects ?? []).map((effect) => {
       const used = this.morale() && effect.morale ? effect.morale : effect;
-      return { boost: boostText(used), categories: used.categories.join(` ${this.t.or} `) };
+      const any = used.categories.join(` ${this.t.or} `);
+      const all = effect.requires && `${effect.requires} ${this.t.and} ${used.categories.length > 1 ? `(${any})` : any}`;
+      return { boost: boostText(used), categories: all || any };
     }),
   );
 }

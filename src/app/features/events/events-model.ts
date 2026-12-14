@@ -53,15 +53,7 @@ export interface GameEvent {
  * by hand for the Builder (`builderList`: the permanent trials), or nowhere (`unknown`: name, races and sometimes the HP).
  */
 export type MonsterSource =
-  | 'datamine'
-  | 'datamineJp'
-  | 'table'
-  | 'tableWiki'
-  | 'wiki'
-  | 'wikiResists'
-  | 'builderList'
-  | 'offline'
-  | 'unknown';
+  'datamine' | 'datamineJp' | 'table' | 'tableWiki' | 'wiki' | 'wikiResists' | 'builderList' | 'offline' | 'unknown';
 
 /** A monster of `dungeonMonsters.json`; null is a value nobody published. */
 export interface Monster {
@@ -78,6 +70,8 @@ export interface Monster {
   /** the stats a passive raises, in percent (as the buffs of the enemy in the Builder) */
   buffs?: Partial<Record<'atk' | 'def' | 'mag' | 'spr', number>>;
   source: MonsterSource;
+  /** what Japan gives it where it differs from these values, which are the Global ones */
+  jp?: Partial<Pick<Monster, 'hp' | 'atk' | 'def' | 'mag' | 'spr' | 'traits'>>;
 }
 
 /**
@@ -108,8 +102,8 @@ export interface DungeonMonsters {
 }
 
 /** A monster in a link to the Builder: its stage and its place among the monsters of that stage. */
-export const monsterRef = (data: DungeonMonsters, stage: number, monster: number): string =>
-  `${stage}.${data.missions[stage]?.indexOf(monster)}`;
+export const monsterRef = (data: DungeonMonsters, stage: number, monster: number, japan = false): string =>
+  `${stage}.${data.missions[stage]?.indexOf(monster)}${japan ? '.jp' : ''}`;
 
 /** Whether a mission belongs to a Clash of Wills event (a battle with morale). */
 export const isClashOfWills = (events: GameEvent[], mission: number): boolean =>
@@ -121,8 +115,9 @@ export const isClashOfWills = (events: GameEvent[], mission: number): boolean =>
 
 /** The monster a link points to; undefined when the link is wrong, or older than the data. */
 export function linkedMonster(data: DungeonMonsters, ref: string): Monster | undefined {
-  const [stage, place] = ref.split('.');
-  return data.monsters[data.missions[stage]?.[Number(place)]];
+  const [stage, place, server] = ref.split('.');
+  const monster = data.monsters[data.missions[stage]?.[Number(place)]];
+  return monster && server === 'jp' ? { ...monster, ...monster.jp } : monster;
 }
 
 export interface EventSort {

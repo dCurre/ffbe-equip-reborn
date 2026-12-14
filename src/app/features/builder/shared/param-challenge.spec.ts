@@ -3,7 +3,7 @@ import type { BuilderUnit } from './builder-state';
 import { candidateUnits } from './param-challenge';
 
 // units and copies cut down to what the pool reads
-const unit = (hp: number) => ({ stats: { maxStats: { hp }, pots: { hp: 0 } } });
+const unit = (hp: number) => ({ stats: { maxStats: { hp } } });
 const units = {
   '100000105': unit(5000),
   '100000205': unit(9000),

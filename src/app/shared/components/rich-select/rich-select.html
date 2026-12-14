@@ -1,8 +1,8 @@
-<button type="button" class="trigger" [attr.aria-expanded]="open()" (click)="toggle()">
+<button #trigger type="button" class="trigger" [attr.aria-expanded]="open()" (click)="toggle()">
   @if (current(); as option) {
     <ng-container *ngTemplateOutlet="row; context: { $implicit: option }" />
   } @else {
-    <span class="placeholder">{{ placeholder() }}</span>
+    <span class="placeholder">{{ emptyLabel() || placeholder() }}</span>
   }
   <app-icon class="caret" name="caret-down" />
 </button>
@@ -16,12 +16,22 @@
       [attr.aria-label]="t.search"
       [value]="query()"
       (input)="query.set($any($event.target).value)"
-      (keydown.escape)="open.set(false)"
+      (keydown.enter)="pickFirst()"
+      (keydown.escape)="dismiss()"
     />
     <ul>
+      @if (emptyLabel()) {
+        <li>
+          <a [class.selected]="!value()" (click)="pick('')">{{ emptyLabel() }}</a>
+        </li>
+      }
       @for (option of shown(); track option.value) {
         <li>
-          <a [class.selected]="option.value === value()" [class.disabled]="option.disabled" (click)="pick(option)">
+          <a
+            [class.selected]="option.value === value()"
+            [class.disabled]="option.disabled"
+            (click)="option.disabled || pick(option.value)"
+          >
             <ng-container *ngTemplateOutlet="row; context: { $implicit: option }" />
           </a>
         </li>
