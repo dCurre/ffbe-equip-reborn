@@ -3,6 +3,9 @@
     <app-item-picture [item]="line().item" />
     <div class="info">
       <app-item-name [item]="line().item" [enchantments]="enchantments()" />
+      @if (line().item['description']) {
+        <div class="desc">{{ line().item['description'] }}</div>
+      }
       @if (line().item['exclusiveSex'] || line().item['exclusiveRoles']) {
         <app-item-access [item]="line().item" exclusiveOnly />
       }
@@ -13,10 +16,20 @@
     <div class="foot">
       <span class="stepper">
         @if (line().ownedNumber) {
-          <button app-button type="button" [title]="t.removeOne" [attr.aria-label]="t.removeOne" (click)="remove.emit()">
+          <button
+            app-button
+            type="button"
+            [title]="t.removeOne"
+            [attr.aria-label]="t.removeOne"
+            (click)="remove.emit()"
+          >
             <app-icon name="minus" />
           </button>
-          <span class="count">{{ line().ownedNumber }}</span>
+          @if (consumable()) {
+            <input class="count" type="number" min="0" [value]="line().ownedNumber" (change)="typed($event.target)" />
+          } @else {
+            <span class="count">{{ line().ownedNumber }}</span>
+          }
         }
         <button app-button type="button" [title]="t.addOne" [attr.aria-label]="t.addOne" (click)="add.emit()">
           <app-icon name="add" />
