@@ -24,14 +24,23 @@ export class InventoryCard {
   readonly classes = input.required<string>();
   readonly enchantments = input.required<Enchantments>();
   readonly stmrUnitName = input('');
+  /** a consumable of the game: its quantity can be typed */
+  readonly consumable = input(false);
   readonly add = output<void>();
   readonly remove = output<void>();
   readonly enhance = output<void>();
   readonly levelChange = output<1 | -1>();
+  /** the quantity typed (a consumable) */
+  readonly countChange = output<number>();
 
   /** whether the card has one of the state classes of the page */
   protected has(state: string): boolean {
     return this.classes().split(' ').includes(state);
+  }
+
+  protected typed(target: EventTarget | null): void {
+    const value = parseInt((target as HTMLInputElement).value, 10);
+    this.countChange.emit(Number.isNaN(value) ? 0 : Math.max(0, value));
   }
 
   protected canEnhance(): boolean {

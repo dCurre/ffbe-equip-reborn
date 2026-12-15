@@ -41,4 +41,6 @@ export interface Item extends BuildItem {
   /** shown by the item name, set by no data of this site (the old site had them) */
   outclassedBy?: string;
   userPseudo?: string;
+  /** a consumable: what it does */
+  description?: string;
 }

@@ -1,7 +1,7 @@
 import { texts } from '../../shared/helpers/unknown-values';
 
 /** What the Inventory page shows (the tab and its filters), remembered in the browser. */
-export const SAVED_TABS = ['equipment', 'materia', 'farmableStmr', 'history'] as const;
+export const SAVED_TABS = ['equipment', 'materia', 'consumables', 'farmableStmr', 'history'] as const;
 export const SORTS = ['hp', 'mp', 'atk', 'def', 'mag', 'spr', 'name'];
 
 export type SortChoice = { stat: string; ascending: boolean };
@@ -13,6 +13,8 @@ export interface InventoryView {
   onlyEnhanced: boolean;
   onlyExAbilities: boolean;
   onlyTimeLimited: boolean;
+  /** the consumables with a Japanese name (Japan only) are hidden; on unless turned off */
+  excludeJp: boolean;
   stmrMoogle: number;
   types: string[];
   excludedTypes: string[];
@@ -38,6 +40,7 @@ export function savedView(): InventoryView {
     onlyEnhanced: saved.onlyEnhanced === true,
     onlyExAbilities: saved.onlyExAbilities === true,
     onlyTimeLimited: saved.onlyTimeLimited === true,
+    excludeJp: saved.excludeJp !== false,
     stmrMoogle: Number.isFinite(saved.stmrMoogle) ? (saved.stmrMoogle as number) : 0,
     types: texts(saved.types),
     excludedTypes: texts(saved.excludedTypes),

@@ -17,6 +17,6 @@
   />
 } @else if (item().type === 'esper') {
   <app-icon [name]="icon()" class="icon" size="64" />
-} @else if (item().type !== 'unavailable') {
+} @else if (item().type !== 'unavailable' && item().type !== 'consumable') {
   <app-icon [name]="'equipment-' + item().type" class="icon" size="64" />
 }

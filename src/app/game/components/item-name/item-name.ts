@@ -29,7 +29,7 @@ export class ItemName {
   protected readonly stats = computed(() => itemStats(this.item()));
   /** the wiki page of a placeholder item is the one of its category */
   protected readonly categoryPage = computed(() => (typeCategories as Record<string, string>)[this.item().type]);
-  protected readonly showTypeIcon = computed(() => !['esper', 'monster', 'fake'].includes(this.item().type));
+  protected readonly showTypeIcon = computed(() => !['esper', 'monster', 'fake', 'consumable'].includes(this.item().type));
   protected readonly enhancements = computed(() =>
     ((this.item()['enhancements'] as (string | number)[] | undefined) ?? [])
       .map((enhancement) =>

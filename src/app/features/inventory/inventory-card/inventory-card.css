@@ -30,6 +30,9 @@
   border: 2px solid var(--color-unit-pill-border);
   border-radius: 8px;
   zoom: 0.8125;
+  /* an item without a picture (some consumables) keeps the box */
+  min-width: 64px;
+  min-height: 64px;
 }
 
 .item.owned app-item-picture {
@@ -88,6 +91,33 @@
   font-weight: bold;
   color: var(--color-on-accent);
   background-color: var(--color-unit-pill-owned);
+}
+
+.desc {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+/* a quantity typed in (the stacks of consumables are big): the + and - beside it are the only steppers */
+input.count {
+  min-width: 32px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: bold;
+  color: var(--color-on-accent);
+  text-align: center;
+  background-color: var(--color-unit-pill-owned);
+  border: 0;
+  border-radius: 0;
+  field-sizing: content;
+  appearance: textfield;
+}
+
+input.count::-webkit-inner-spin-button,
+input.count::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
 
 .stmr-recipe {

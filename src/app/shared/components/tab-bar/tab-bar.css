@@ -72,6 +72,14 @@ li.active a {
   margin: 5px;
 }
 
+/* a picture with empty margins (a potion), drawn bigger than the tab so that the bar keeps its height */
+.large-tab img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: -19px;
+}
+
 /* a picture of its own at the size of the sprite tabs (`tab-<icon>`) */
 .picture-tab img {
   display: block;

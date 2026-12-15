@@ -392,6 +392,27 @@ for (const e of groups)
     if (found.length) e.dungeons.splice(e.dungeons.indexOf(ext), 0, { id: ext.id, name, page: name, missions: found });
   }
 list.push(...groups);
+// permanent dungeons of the game that no schedule lists: one event, a section for each challenge (BGN / INT / ADV...)
+for (const [name, id, page] of [
+  ['Chamber of Challenges (Permanent)', 89921, 'Chamber of Challenges'],
+  ['The Crystal Tower', 70701, 'The Crystal Tower'],
+]) {
+  // the schedule may list the dungeon as an exploration event, which the site drops for lack of monsters
+  take((e) => e.dungeons?.some((d) => d.id === id));
+  const sections = Map.groupBy(dungeons.get(id).missions, ([, m]) => m.replace(/\s*-\s*(BGN|INT|ADV|PRO|ELT)$/, ''));
+  list.push({
+    name,
+    page,
+    kind: 'Permanent dungeon',
+    eventIds: [],
+    dungeons: [...sections].map(([title, found]) => ({
+      id,
+      name: title,
+      missions: found.map(([m, mName]) => ({ id: m, name: mName })),
+    })),
+    match: 'permanent',
+  });
+}
 
 // the same dungeons released again (reruns, the monthly Melfikya) are the same event: one row, at its first release
 const releasedFirst = new Map();
@@ -441,6 +462,8 @@ const tableBattles = new Set(
 const waves = (id) => clientMissions[id]?.wave_count ?? (tableBattles.has(id) ? 1 : 0);
 // battles only, without the episodes of the characters (left out as for the events)
 const storyStage = (m) => waves(m.id) > 0 && !/'s Episode \d+\/\d+$/.test(m.name);
+// the explorations of a dungeon that has battles are listed too (no monsters, but the rewards and the objectives)
+const storyExploration = (m) => clientMissions[m.id]?.type === 'EXPLORATION' && !/Episode \d+\/\d+$|編\s*\d+\/\d+$/.test(m.name);
 /** One area of the story with its battle stages. */
 const storyArea = (area, ids, season, world, region) => ({
   name: areas.get(area),
@@ -450,8 +473,8 @@ const storyArea = (area, ids, season, world, region) => ({
   world,
   region,
   dungeons: dungeonsOf(ids)
-    .map((d) => ({ ...d, missions: d.missions.filter(storyStage) }))
-    .filter((d) => d.missions.length),
+    .filter((d) => d.missions.some(storyStage))
+    .map((d) => ({ ...d, missions: d.missions.filter((m) => storyStage(m) || storyExploration(m)) })),
 });
 const storyAreas = Map.groupBy(
   Object.keys(AE)

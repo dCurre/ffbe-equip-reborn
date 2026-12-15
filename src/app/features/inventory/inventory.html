@@ -58,7 +58,7 @@
           <div class="filter-panel" [class.open]="filtersOpen()">
             <span class="filter-label">{{ t.show }}</span>
             <div class="chips">
-              @if (tab() === 'equipment' || tab() === 'materia') {
+              @if (tab() === 'equipment' || tab() === 'materia' || tab() === 'consumables') {
                 <button
                   app-button
                   small
@@ -95,6 +95,19 @@
                   (click)="onlyEnhanced.set(!onlyEnhanced())"
                 >
                   <app-icon name="dwarf" height="16" title="" />{{ t.enhanced }}
+                </button>
+              }
+              @if (tab() === 'consumables') {
+                <button
+                  app-button
+                  small
+                  type="button"
+                  class="chip"
+                  [active]="excludeJp()"
+                  [title]="t.hideJapanOnlyItems"
+                  (click)="excludeJp.set(!excludeJp())"
+                >
+                  <app-icon name="check" />{{ t.excludeJpItems }}
                 </button>
               }
               @if (tab() === 'farmableStmr') {
@@ -138,6 +151,10 @@
                 [(selected)]="selectedRestrictions"
               />
             }
+            @if (tab() === 'consumables') {
+              <span class="filter-label">{{ t.type }}</span>
+              <app-choice-group ownSize [choices]="groupChoices" [(selected)]="selectedGroups" />
+            }
             <span class="filter-label">{{ t.sortBy }}</span>
             <app-choice-group
               [single]="true"
@@ -162,6 +179,12 @@
               (undo)="undoAddAll()"
               (removeAll)="removeAllOpen.set(true)"
             />
+          } @else if (tab() === 'consumables') {
+            <ng-container *ngTemplateOutlet="cardList; context: { lines: visibleConsumables() }" />
+            @if (consumables().length === 0) {
+              <p>{{ t.noItemsFound }}</p>
+            }
+            <div #end class="end"></div>
           } @else if (tab() === 'history') {
             @if (!search()) {
               <p class="sort-label">{{ t.sortedByReleaseDate }}</p>
@@ -256,10 +279,12 @@
         [classes]="classes(line)"
         [enchantments]="enchantments()"
         [stmrUnitName]="stmrUnitName(line)"
+        [consumable]="tab() === 'consumables'"
         (add)="add(line)"
         (remove)="remove(line)"
         (enhance)="openEnhancements(line)"
         (levelChange)="cardLevel(line, $event)"
+        (countChange)="setConsumable(line.item.id, $event)"
       />
     }
   </div>
