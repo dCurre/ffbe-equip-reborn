@@ -47,6 +47,17 @@ describe('the value of the goal in the result', () => {
     expect(goalOf()).toBe(without);
     expect(without).toBeLessThan(expected);
   });
+
+  it('takes off the damage resistance of the enemy', async () => {
+    const build = await setup();
+    const value = (physical: number, magical: number): number => {
+      const foe = enemy();
+      foe.damageResists = { physical, magical };
+      return calculateBuildValueWithFormula(build.build, build, foe, build.formula!, 'max').max;
+    };
+    expect(value(25, 0)).toBeCloseTo(value(0, 0) * 0.75);
+    expect(value(0, 25)).toBe(value(0, 0));
+  });
 });
 
 describe('the modifier of the skill in the result', () => {
@@ -55,7 +66,7 @@ describe('the modifier of the skill in the result', () => {
 
   it('is the one of each attack, with what the equipment and the stacks add', () => {
     const items = [{ skillEnhancement: { a: 1.5, allPhysicalAttacks: 0.5, allMagicalAttacks: 9 } }, null] as never;
-    expect(damageModifier(skill('a', attack(5)) as never, items)).toEqual([{ text: '7x Physical', note: '2x from equipment' }]);
+    expect(damageModifier(skill('a', attack(5)) as never, items)).toEqual([{ text: '7x Physical', note: '2x from passives and equipment' }]);
     const both = { type: 'multicast', skills: [skill('b', attack(1.8, 'magical', { stack: 1 })), skill('c', attack(3, 'hybrid'))] };
     expect(damageModifier(both as never, [])).toEqual([
       { text: '1.8x Magical', note: '+1x per stack' },

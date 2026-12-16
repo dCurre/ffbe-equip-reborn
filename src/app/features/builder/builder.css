@@ -5,6 +5,8 @@
 .columns {
   display: flex;
   align-items: flex-start;
+  max-width: 1730px; /* the 1700px of the search pages (search-page.css) plus the outer padding of the two columns */
+  margin-inline: auto;
 }
 
 .left,

@@ -466,7 +466,8 @@ export class Builder {
     // used once, as the monster of Events
     delete url.queryParams['unit'];
     await this.router.navigateByUrl(url, { replaceUrl: true });
-    if (!this.s.units()[id]) {
+    // the id may say the rarity (`-5`, `-NV`): `choose` reads it
+    if (!this.s.units()[String(id).replace(/-(\d|NV)$/, '')]) {
       this.toast.show(STRINGS.builder.unitNotFound, 'warn');
       return;
     }

@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { Button } from '../../../shared/components/button/button';
 import { Checkbox } from '../../../shared/components/checkbox/checkbox';
 import { Icon } from '../../../shared/components/icon/icon';
+import { iconSrc } from '../../../game/helpers/icon-src';
 import { STRINGS } from '../../../strings/en';
 import type { LegacyEntry } from '../shared/legacy-apply';
 
@@ -30,8 +31,5 @@ export class LegacyPicker {
   protected setAll(on: boolean): void {
     this.chosen.emit({ ids: this.choices().map((choice) => choice.id), on });
   }
-
-  protected image(icon: string): string {
-    return icon.startsWith('img/') ? icon : `img/items/${icon}`;
-  }
+  protected readonly image = iconSrc;
 }

@@ -14,6 +14,8 @@ export interface LegacyValues {
   skills: Record<string, OldSkill>;
   /** the fields of the item that were different, and texts for what is not a field */
   items: Record<string, Record<string, unknown> & { lines?: string[] }>;
+  /** skill -> the units that did not have it yet (they learned it with their NV) */
+  removed: Record<string, string[]>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -40,6 +42,10 @@ export class Legacy {
     if (!old) return [];
     const lines = old.effects.map((e) => e.desc);
     return old.mpCost === undefined ? lines : [...lines, `${old.mpCost} MP`];
+  }
+
+  removed(id: string | number, unitId: string | number): boolean {
+    return !!this.values()?.removed?.[id]?.includes(String(unitId));
   }
 
   item(id: string | number) {

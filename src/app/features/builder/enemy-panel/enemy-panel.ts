@@ -14,6 +14,7 @@ import { MonsterAttack } from '../monster-attack/monster-attack';
 import { StatePanel } from '../shared/state-panel';
 import { WeaponImperils } from '../weapon-imperils/weapon-imperils';
 import { Button } from '../../../shared/components/button/button';
+import { WikiLink } from '../../../shared/components/wiki-link/wiki-link';
 import { ServerContext } from '../../../shared/services/server-context';
 import { STRINGS } from '../../../strings/en';
 
@@ -36,7 +37,7 @@ const ucFirst = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 /** The stats, races, resistances and imperils of the enemy. */
 @Component({
   selector: 'app-enemy-panel',
-  imports: [Panel, ChoiceGroup, Icon, InputGroup, NumberField, WeaponImperils, MonsterAttack, Button, RouterLink],
+  imports: [Panel, ChoiceGroup, Icon, InputGroup, NumberField, WeaponImperils, MonsterAttack, Button, RouterLink, WikiLink],
   templateUrl: './enemy-panel.html',
   styleUrls: ['../shared/form-common.css', './enemy-panel.css'],
 })
@@ -45,6 +46,7 @@ export class EnemyPanel extends StatePanel {
   protected readonly serverContext = inject(ServerContext);
   private readonly toast = inject(Toast);
   protected readonly stats = ['atk', 'def', 'mag', 'spr'] as const;
+  protected readonly damageKinds = ['physical', 'magical'] as const;
   protected readonly elements = elementList;
   protected readonly raceChoices: Choice[] = RACES.map((value) => ({ value, label: ucFirst(value) }));
   protected readonly tone = fieldTone;
@@ -92,6 +94,11 @@ export class EnemyPanel extends StatePanel {
 
   protected setMonsterResist(element: string, value: string): void {
     this.s.monsterResists.update((r) => ({ ...r, [element]: value }));
+    this.s.refresh();
+  }
+
+  protected setDamageResist(kind: 'physical' | 'magical', value: string): void {
+    this.s.monsterDamageResists.update((r) => ({ ...r, [kind]: value }));
     this.s.refresh();
   }
 

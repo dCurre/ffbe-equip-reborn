@@ -12,6 +12,8 @@ export class EnemyStats {
   breakability: Record<string, boolean | number>;
   imperils: Record<string, number>;
   monsterAttack: Formula | null;
+  /** the percent of the damage of each kind the enemy takes off ("25% physical resistance") */
+  damageResists: Record<'physical' | 'magical', number>;
 
   constructor(
     races: string[],
@@ -25,6 +27,7 @@ export class EnemyStats {
     breakability: Record<string, boolean | number>,
     imperils: Record<string, number>,
     monsterAttack: Formula | null,
+    damageResists = { physical: 0, magical: 0 },
   ) {
     this.races = races;
     this.atk = atk;
@@ -37,6 +40,7 @@ export class EnemyStats {
     this.breakability = breakability;
     this.imperils = imperils;
     this.monsterAttack = monsterAttack;
+    this.damageResists = damageResists;
   }
 
   static copy(enemyStats: EnemyStats) {
@@ -92,6 +96,7 @@ export class EnemyStats {
         fist: enemyStats.imperils.fist,
       },
       enemyStats.monsterAttack,
+      enemyStats.damageResists,
     );
   }
 }

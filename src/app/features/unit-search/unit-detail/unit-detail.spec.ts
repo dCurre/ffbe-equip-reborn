@@ -9,6 +9,7 @@ const skill = (id: string, name: string, effects: unknown[]): unknown => ({ id, 
 const unit = {
   id: '100000105',
   name: 'Rain',
+  min_rarity: '3',
   max_rarity: '5',
   actives: [
     skill('a1', 'Sword Slash', [
@@ -36,7 +37,7 @@ describe('UnitDetail', () => {
     fixture = TestBed.createComponent(UnitDetail);
     const result = {
       unit,
-      searchData: { id: unit.id, passives: { elementalResist: { fire: 20 } } },
+      searchData: { id: unit.id, maxRarity: unit.max_rarity, passives: { elementalResist: { fire: 20 } } },
     } as unknown as Result;
     fixture.componentRef.setInput('result', result);
     fixture.componentRef.setInput('state', { ...defaultState(), fullyDisplayedUnits: [unit.id] });
@@ -58,6 +59,13 @@ describe('UnitDetail', () => {
   it('links to the Builder with the unit in the link', async () => {
     const link = (await render()).querySelector('a.to-builder');
     expect(link?.getAttribute('href')).toBe('/builder?unit=100000105');
+  });
+
+  it('links to the Builder at the rarity shown', async () => {
+    const page = await render();
+    fixture.componentRef.setInput('pickedForm', unit.min_rarity);
+    await fixture.whenStable();
+    expect(page.querySelector('a.to-builder')?.getAttribute('href')).toBe(`/builder?unit=100000105-${unit.min_rarity}`);
   });
 
   it('writes the resistances of an effect with pictures', async () => {

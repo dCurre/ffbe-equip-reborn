@@ -26,7 +26,8 @@ import { rarityPictureId } from '../../../shared/helpers/unit-picture';
 import { ServerContext } from '../../../shared/services/server-context';
 import { StaticData } from '../../../shared/services/static-data';
 import { STRINGS } from '../../../strings/en';
-import { latestUpgrades } from '../latest-upgrades';
+import { BuilderForms, formSearchData, withFormData } from '../form-search-data';
+import { baseName, latestUpgrades } from '../latest-upgrades';
 import { askedValues, effectAmounts, matchedValues, valueId, whereFound } from '../matched-values';
 import { UnitContext } from '../unit-context';
 import { UnitLimitBurst } from '../unit-limit-burst/unit-limit-burst';
@@ -41,7 +42,7 @@ import {
   UnitSearchState,
 } from '../unit-search-model';
 import { UnitSkill } from '../unit-skill/unit-skill';
-import type { LimitBurst, OwnSkill, SkillEntry } from '../../../../core/skill-data';
+import type { OwnSkill, SkillEntry } from '../../../../core/skill-data';
 import { ItemsById } from '../unit-skill-model';
 
 export type DetailTab = 'skills' | 'traits';
@@ -108,25 +109,34 @@ export class UnitDetail {
   protected readonly form = computed(
     () => this.forms().find((form) => form === this.pickedForm()) ?? this.result().unit.max_rarity,
   );
-  /** the LB of a lower rarity is only in the Builder data: loaded once a lower rarity is picked */
-  private readonly formLbs = resource({
+  /** the Builder data of a lower rarity (`withFormData`): loaded once one is picked */
+  private readonly builderForms = resource({
     params: () => (this.form() === this.result().unit.max_rarity ? undefined : true),
-    loader: () => this.staticData.get<Record<string, Record<string, { lb?: LimitBurst }>>>('unitsWithPassives', true),
+    loader: () => this.staticData.get<BuilderForms>('unitsWithPassives', true),
   });
   protected readonly unit = computed(() => {
     const unit = unitAtForm(this.result().unit, this.form());
-    const lb = this.formLbs.hasValue() ? this.formLbs.value()[unit.id]?.[`${unit.max_rarity}_form`]?.lb : undefined;
-    return lb && unit !== this.result().unit ? { ...unit, lb } : unit;
+    return unit !== this.result().unit && this.builderForms.hasValue() ? withFormData(unit, this.builderForms.value()) : unit;
   });
-  protected readonly nvPlus = computed(() => !!this.result().searchData.nvPlus);
+  protected readonly nvPlus = computed(() => !!this.result().searchData.nvPlus && !this.result().searchData.plainNv);
   // in the link itself, as the monsters of Events: it works in a new tab too
-  protected readonly builderParams = computed(() => ({ ...this.serverContext.linkParams(), unit: this.unit().id }));
+  protected readonly builderParams = computed(() => {
+    const { maxRarity, plainNv } = this.result().searchData;
+    // the Builder's list: `<unit>-<rarity>` for a lower one, `<unit>-NV` for an NV+ unit as plain NV
+    const suffix = this.form() !== maxRarity ? `-${this.form()}` : plainNv ? '-NV' : '';
+    return { ...this.serverContext.linkParams(), unit: this.unit().id + suffix };
+  });
   protected readonly roles = computed(() => unitRoles(this.unit(), this.state().roles));
   protected readonly figure = computed(() => unitPicture(this.unit(), 'ills'));
   protected readonly rarity = computed(() => (this.nvPlus() && this.form() === 'NV' ? 'NV+' : this.form()));
+  /** the amounts, killers and resistances of the rarity shown */
+  private readonly searchData = computed(() => {
+    const { unit, searchData } = this.result();
+    return this.form() === unit.max_rarity ? searchData : formSearchData(this.unit(), searchData);
+  });
   protected readonly values = computed(() => {
     const asked = askedValues(this.state());
-    return matchedValues(this.result().searchData, this.state()).map((match) => ({
+    return matchedValues(this.searchData(), this.state()).map((match) => ({
       ...match,
       ...asked.find((value) => value.id === valueId(match))!,
       where: whereFound(match),
@@ -157,21 +167,24 @@ export class UnitDetail {
   protected readonly compact = computed(() => {
     const unit = this.unit();
     const ids = this.ids();
-    const group = (cls: string, skills: OwnSkill[]) => ({
-      cls,
-      skills: latestUpgrades(skills)
+    const group = (cls: 'actives' | 'passives' | 'magics') => {
+      const names = new Set(unit[cls].map(baseName));
+      const locked = new Set((unit.locked?.[cls] ?? []).filter((skill) => names.has(baseName(skill))));
+      return {
+        cls,
+        skills: latestUpgrades([...unit[cls], ...locked])
         .filter(({ levels }) => levels.some((level) => ids.includes(level.id)))
         .map(({ skill, levels }) => ({
           skill,
           levels: levels.map((level) => ({
             skill: level,
             only: this.only(level, cls === 'passives' ? cls : 'actives'),
+            locked: locked.has(level),
           })),
         })),
-    });
-    return [group('actives', unit.actives), group('passives', unit.passives), group('magics', unit.magics)].filter(
-      (g) => g.skills.length,
-    );
+      };
+    };
+    return [group('actives'), group('passives'), group('magics')].filter((g) => g.skills.length);
   });
   protected readonly onlyLb = computed(() => this.only({}, 'lb'));
   /** a skill opened or closed, or another level picked: its texts are marked again */
@@ -180,23 +193,25 @@ export class UnitDetail {
   private readonly marked = computed(() => {
     if (this.open()) return [];
     const lines = this.compact().flatMap((group) =>
-      group.skills.flatMap(({ levels }) => levels.flatMap(({ skill, only }) => skill.effects.filter(only!))),
+      group.skills.flatMap(({ levels }) =>
+        levels.flatMap(({ skill, only, locked }) => (locked ? [] : skill.effects.filter(only!))),
+      ),
     );
     if (this.showLb()) lines.push(...this.unit().lb.maxEffects.filter(this.onlyLb()!));
     return effectAmounts(lines, this.state()).map((amount) => `${amount}%`);
   });
 
   // --- The killers and resistances ---
-  protected readonly killers = computed(() => passiveKillers(this.result().searchData));
+  protected readonly killers = computed(() => passiveKillers(this.searchData()));
   protected readonly killerSelection = computed(() => {
     const { criteria } = this.state();
     return { physical: criteria.physicalKillers.values, magical: criteria.magicalKillers.values };
   });
   protected readonly elementResists = computed(() =>
-    resistances(this.result().searchData.passives.elementalResist, elementList, this.state().criteria.elements.values),
+    resistances(this.searchData().passives.elementalResist, elementList, this.state().criteria.elements.values),
   );
   protected readonly ailmentResists = computed(() =>
-    resistances(this.result().searchData.passives.ailmentResist, ailmentList, this.state().criteria.ailments.values),
+    resistances(this.searchData().passives.ailmentResist, ailmentList, this.state().criteria.ailments.values),
   );
   protected readonly elementGroups = computed(() => byValue(this.elementResists()));
   protected readonly ailmentGroups = computed(() => byValue(this.ailmentResists()));

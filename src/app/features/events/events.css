@@ -1,3 +1,9 @@
+/* the 1700px of the search pages (search-page.css) plus the padding of the page */
+app-page-content {
+  max-width: 1730px;
+  margin-inline: auto;
+}
+
 app-tab-bar {
   display: block;
   margin-bottom: 8px;

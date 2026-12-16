@@ -57,6 +57,7 @@ Latest tables: pack `content-r49` (`F_UNIT_MST`, `F_EQUIP_ITEM_MST`, `F_MATERIA_
 The site shows the old values from FFBE-Forever only (owner's choice 2026-12-14): `public/ALL/legacyValues.json`, its list in `.claude/forever-reworks.csv` (no LB, no +1/+2, no unit stats).
 - The 8 materia that are a reworked ability (5 Mastery, Attacker, Defender, The Subservient) have old values by hand in `items` (2026-12-14): the ones of their ability.
 - Not checked: the old values are set by skill id, so a unit whose skill differs from the others (mostly Japanese units) gets the same old value.
+- `removed` in `legacyValues.json`: skills a unit learns with its NV; the Builder picker takes them away, with their +1/+2 and what they unlock. Two sources: FFBE-Forever `source/server/ability_removal.json` (Lightning, Delita, Ramza, Orlandeau, Amarant, Gilgamesh FFV) and the notes of the wiki unit pages (Nyx, Gladiolus, Aranea, Prompto, Raegen, Shadow Lord, Ignacio, Dark Knight Luneth, Onion Knight Refia, Edgar, Sabin, Kefka, Assassin Shadow: Forever does not hide these; the list may be incomplete). Not in Unit Search; the save import does not switch it on by itself (`meta.era_settings`).
 
 Datamine list of skill damage reworks (`.claude/skill-damage-reworks.csv`, 1088 rows, not used by the site): how it was built and its open problems are in `ffbe-data-sources/references/site-data.md`.
 

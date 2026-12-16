@@ -19,7 +19,7 @@ import { type LbTables, withLbLevel } from './lb-level';
 import { GoalOption, goalOptions, type ItemSkill, multicastChoices, multicastEffect, replacedLb, withItemSkills } from './goal';
 import { OptimizerRunner } from './optimizer-runner';
 import { savedUnitFilters } from './unit-list-filters';
-import { blankEnemy } from './enemy';
+import { blankEnemy, EnemyInfo } from './enemy';
 
 export type EquipmentSource = 'all' | 'global' | 'owned' | 'shop';
 
@@ -92,6 +92,7 @@ export class BuilderState {
 
   // --- The enemy: one for the whole page, shared by every tab (set in the constructor) ---
   readonly races: WritableSignal<readonly string[]>;
+  readonly monsterInfo: WritableSignal<EnemyInfo | null>;
   readonly monster: WritableSignal<{ atk: string; mag: string; def: string; spr: string }>;
   readonly monsterBreaks: WritableSignal<Record<string, string>>;
   readonly monsterBuffs: WritableSignal<Record<string, string>>;
@@ -104,6 +105,8 @@ export class BuilderState {
   /** A stat that cannot be broken keeps its break at 0. */
   readonly monsterBreakability: WritableSignal<Record<string, boolean>>;
   readonly monsterResists: WritableSignal<Record<string, string>>;
+  /** the damage resistances of the enemy, in percent */
+  readonly monsterDamageResists: WritableSignal<{ physical: string; magical: string }>;
   /** The imperils of the elements and of the weapons (they share the record of the core). */
   readonly monsterImperils: WritableSignal<Record<string, string>>;
   readonly monsterAttackFormula: WritableSignal<Formula>;
@@ -271,6 +274,7 @@ export class BuilderState {
     this.units = sharedWith?.units ?? signal({});
     const blank = blankEnemy();
     this.races = sharedWith?.races ?? signal(blank.races);
+    this.monsterInfo = sharedWith?.monsterInfo ?? signal(blank.monsterInfo);
     this.monster = sharedWith?.monster ?? signal(blank.monster);
     this.monsterBreaks = sharedWith?.monsterBreaks ?? signal(blank.monsterBreaks);
     this.monsterBuffs = sharedWith?.monsterBuffs ?? signal(blank.monsterBuffs);
@@ -278,6 +282,7 @@ export class BuilderState {
     this.legacy = sharedWith?.legacy ?? signal<readonly string[]>([]);
     this.monsterBreakability = sharedWith?.monsterBreakability ?? signal(blank.monsterBreakability);
     this.monsterResists = sharedWith?.monsterResists ?? signal(blank.monsterResists);
+    this.monsterDamageResists = sharedWith?.monsterDamageResists ?? signal(blank.monsterDamageResists);
     this.monsterImperils = sharedWith?.monsterImperils ?? signal(blank.monsterImperils);
     this.monsterAttackFormula = sharedWith?.monsterAttackFormula ?? signal(blank.monsterAttackFormula);
     this.unitsWithSkills = sharedWith?.unitsWithSkills ?? new Map();

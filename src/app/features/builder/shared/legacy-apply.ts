@@ -75,7 +75,7 @@ export function withLegacy<T extends Item | BuildItem>(item: T, values: LegacyVa
 }
 
 /** The skill or item without the old values, whether they are on or not. */
-function today<T extends object>(object: T): T {
+export function today<T extends object>(object: T): T {
   return (todays.get(object) ?? { ...object, ...originals.get(object) }) as T;
 }
 
@@ -84,7 +84,67 @@ export function pickLegacy(values: LegacyValues, ids: readonly string[]): Legacy
   if (!ids.length) return null;
   const pick = <T>(all: Record<string, T>): Record<string, T> =>
     Object.fromEntries(Object.entries(all).filter(([id]) => ids.includes(id)));
-  return { skills: pick(values.skills), items: pick(values.items) };
+  return { skills: pick(values.skills), items: pick(values.items), removed: pick(values.removed) };
+}
+
+/** The skills of a unit, as its file has them. */
+interface UnitSkills<T extends Named> {
+  actives: T[];
+  magics: T[];
+  passives: T[];
+}
+
+/** The unit whose skills are read: a form has the rarity it was chosen by. */
+interface Learner {
+  id?: string | number;
+  max_rarity: string | number;
+}
+
+/** The skills the unit learns at its rarity that `removed` says it did not have yet. */
+export function notYetLearned<T extends Named>(
+  skills: UnitSkills<T>,
+  unit: Learner,
+  removed: (id: string) => boolean,
+): T[] {
+  return [...skills.actives, ...skills.magics, ...skills.passives].filter(
+    (skill) =>
+      (unit.max_rarity === 'NV' || Number(skill.rarity) <= Number(unit.max_rarity)) && removed(String(skill.id)),
+  );
+}
+
+/** The +1 and +2 of the skills in `hidden`, and what only they unlock. */
+function withTheirs<T extends Named>(all: readonly T[], hidden: readonly T[]): Set<T> {
+  const found = new Set(hidden);
+  const ids = () => new Set([...found].map((skill) => String(skill.id)));
+  const upgrades = new Set(
+    hidden.flatMap((skill) => [1, 2].map((level) => `${(skill.name ?? '').replace(/\+$/, '')} +${level}`)),
+  );
+  for (const skill of all) if (upgrades.has(skill.name ?? '')) found.add(skill);
+  // an unlocked skill has no rarity: it is learned with the ones that give it
+  for (let size = 0; size !== found.size; ) {
+    size = found.size;
+    const gone = ids();
+    for (const skill of all) {
+      if (skill.rarity === undefined && skill.unlockedBy?.every((id) => gone.has(String(id)))) found.add(skill);
+    }
+  }
+  return found;
+}
+
+/**
+ * Takes out of the skills of the unit the ones it did not have yet (all back with null); returns the passives taken out.
+ */
+export function hideSkills<T extends Named>(skills: UnitSkills<T>, unit: Learner, values: LegacyValues | null): T[] {
+  restore(skills);
+  const direct = values
+    ? notYetLearned(skills, unit, (id) => !!values.removed[id]?.includes(String(unit.id)))
+    : [];
+  if (!direct.length) return [];
+  const hidden = withTheirs([...skills.actives, ...skills.magics, ...skills.passives], direct);
+  const passives = skills.passives.filter((skill) => hidden.has(skill));
+  const kept = (all: T[]) => all.filter((skill) => !hidden.has(skill));
+  change(skills, { actives: kept(skills.actives), magics: kept(skills.magics), passives: kept(skills.passives) });
+  return passives;
 }
 
 /** A passive as the unit file has it. */
@@ -93,6 +153,59 @@ export interface PassiveSkill {
   name?: string;
   level?: number;
   effects: { effect: Fields | null }[];
+}
+
+/** The one of `entries` a passive was added to: the one learned at its level, else the one without a level. */
+function entryOf(
+  entries: readonly object[],
+  effect: Fields,
+  passive: PassiveSkill,
+  holds: (entry: Fields) => boolean,
+): Fields | undefined {
+  const condition = JSON.stringify(effect['equipedConditions']);
+  const candidates = (entries as Fields[]).filter(
+    (entry) => JSON.stringify(entry['equipedConditions']) === condition && holds(entry),
+  );
+  const level = effect['levelCondition'] ?? passive.level;
+  return candidates.find((e) => e['levelCondition'] === level) ?? candidates.find((e) => e['levelCondition'] === undefined);
+}
+
+/**
+ * Takes `part` out of `total`: numbers are subtracted, objects field by field, lists (resistances, killers) name by
+ * name, the rest (a replaced LB) goes.
+ */
+function subtract(total: Fields, part: Fields): void {
+  for (const [key, value] of Object.entries(part)) {
+    if (key === 'equipedConditions' || key === 'levelCondition') continue;
+    const sum = total[key];
+    if (typeof value === 'number') {
+      const rest = (sum as number) - value;
+      if (rest) total[key] = rest;
+      else delete total[key];
+    } else if (Array.isArray(value) && Array.isArray(sum)) {
+      for (const { name, ...numbers } of value as Fields[]) {
+        const at = sum.findIndex((item: Fields) => item['name'] === name);
+        if (at < 0) continue;
+        subtract(sum[at] as Fields, numbers);
+        if (Object.keys(sum[at] as Fields).length === 1) sum.splice(at, 1);
+      }
+      if (!sum.length) delete total[key];
+    } else if (key !== 'replaceLb' && sum) {
+      subtract(sum as Fields, value as Fields);
+      if (!Object.keys(sum).length) delete total[key];
+    } else delete total[key];
+  }
+}
+
+/** Takes the passives the unit did not have yet out of its `entries` (a copy of the data of the unit). */
+export function removePassives(entries: readonly object[], passives: readonly PassiveSkill[]): void {
+  for (const passive of passives) {
+    for (const { effect } of passive.effects) {
+      if (!effect) continue;
+      const entry = entryOf(entries, effect, passive, (e) => Object.keys(effect).every((key) => e[key] !== undefined));
+      if (entry) subtract(entry, effect);
+    }
+  }
 }
 
 const percents = (effect: Fields): [string, number][] =>
@@ -115,16 +228,9 @@ export function oldPassives(
     passive.effects.forEach(({ effect }, index) => {
       const before = old.effects[index]?.effect as Fields | null | undefined;
       if (!effect || !before) return;
-      const condition = JSON.stringify(effect['equipedConditions']);
-      const candidates = (entries as Fields[]).filter(
-        (entry) =>
-          JSON.stringify(entry['equipedConditions']) === condition &&
-          percents(effect).every(([key, value]) => (entry[key] as number) >= value),
+      const entry = entryOf(entries, effect, passive, (e) =>
+        percents(effect).every(([key, value]) => (e[key] as number) >= value),
       );
-      // the entry learned at the level of the passive, else the one without a level
-      const level = effect['levelCondition'] ?? passive.level;
-      const entry =
-        candidates.find((e) => e['levelCondition'] === level) ?? candidates.find((e) => e['levelCondition'] === undefined);
       if (!entry) return;
       for (const [key, value] of percents(effect)) {
         const result = (entry[key] as number) - value + ((before[key] as number | undefined) ?? 0);
@@ -153,6 +259,8 @@ interface Named {
   id?: string | number;
   name?: string;
   icon?: string;
+  rarity?: unknown;
+  unlockedBy?: readonly (string | number)[];
 }
 
 const NONE = '-';
@@ -192,11 +300,15 @@ function itemChanges(lookup: Pick<Legacy, 'item'>, item: Named): LegacyChange[] 
   return [...changes, ...(lines ?? []).map((old) => ({ old }))];
 }
 
-/** What has an old value in calculations among the chosen skills, the passives and the equipment. */
+/**
+ * What has an old value in calculations among the chosen skills, the passives and the equipment, then the skills the unit
+ * did not have yet (`hidden`).
+ */
 export function legacyNames(
   lookup: Pick<Legacy, 'old' | 'item'>,
   skills: readonly Named[],
   items: readonly (Named | null | undefined)[],
+  hidden: readonly Named[] = [],
 ): LegacyEntry[] {
   // a passive with no effect (Last Stand) and an item with texts only change nothing
   const reworked = skills.filter((skill) => lookup.old(String(skill.id))?.effects.some((e) => e.effect));
@@ -207,6 +319,7 @@ export function legacyNames(
     ...new Map([
       ...reworked.map((skill) => entry(skill, skillChanges(lookup, skill))),
       ...equipped.map((item) => entry(item!, itemChanges(lookup, item!))),
+      ...hidden.map((skill) => entry(skill, [{ old: STRINGS.legacy.notLearned }])),
     ]).values(),
   ];
 }

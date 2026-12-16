@@ -3184,7 +3184,7 @@ export function addSkillEffectToSearch(skill, effects, unitOut, effectType) {
                 if (!effectOut.break.def || effectOut.break.def < effect.effect.break.def) {
                     effectOut.break.def = effect.effect.break.def;
                 }
-                if (!effectOut.break.mag || effectOut.break.atk < effect.effect.break.mag) {
+                if (!effectOut.break.mag || effectOut.break.mag < effect.effect.break.mag) {
                     effectOut.break.mag = effect.effect.break.mag;
                 }
                 if (!effectOut.break.spr || effectOut.break.spr < effect.effect.break.spr) {
@@ -3207,15 +3207,15 @@ export function addSkillEffectToSearch(skill, effects, unitOut, effectType) {
                     effectOut.statsBuff.spr = effect.effect.statsBuff.spr;
                 }
             } else if (effect.effect.globalMitigation){
-                if(!effectOut.globalMitigation){
+                if(!effectOut.globalMitigation || effectOut.globalMitigation < effect.effect.globalMitigation){
                     effectOut.globalMitigation = effect.effect.globalMitigation
                 }
             } else if (effect.effect.magicalMitigation){
-                if(!effectOut.magicalMitigation){
+                if(!effectOut.magicalMitigation || effectOut.magicalMitigation < effect.effect.magicalMitigation){
                     effectOut.magicalMitigation = effect.effect.magicalMitigation
                 }
             } else if(effect.effect.physicalMitigation){
-                if(!effectOut.physicalMitigation){
+                if(!effectOut.physicalMitigation || effectOut.physicalMitigation < effect.effect.physicalMitigation){
                     effectOut.physicalMitigation = effect.effect.physicalMitigation
                 }
             } else if(effect.effect.racialMitigations) {

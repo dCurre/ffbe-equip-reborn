@@ -7,6 +7,7 @@ import {
   HostListener,
   inject,
   linkedSignal,
+  resource,
   signal,
   viewChild,
 } from '@angular/core';
@@ -38,6 +39,7 @@ import { TabPanel } from '../../shared/components/tab-panel/tab-panel';
 import { tabsWithCounts } from '../../shared/components/tab-bar/tab-bar';
 import { ActiveFilter, ActiveFilters } from '../../shared/components/active-filters/active-filters';
 import { ChainingPanel } from './chaining-panel/chaining-panel';
+import { atOwnedRank, BuilderForms } from './form-search-data';
 import { askedValues, matchedValues, valueId } from './matched-values';
 import { DetailTab, UnitDetail } from './unit-detail/unit-detail';
 import { UnitList } from './unit-list/unit-list';
@@ -326,11 +328,21 @@ const PANELS: PanelConfig[] = [
 /** Looks for the units by what their skills do (killers, imperils, chains, resistances...): a list of units and the detail of one. */
 const ONLY_OWNED_KEY = 'unitSearchOnlyOwned';
 
-function savedOnlyOwned(): boolean {
+const OWNED_RANK_KEY = 'unitSearchOwnedRank';
+
+function savedFlag(key: string): boolean {
   try {
-    return localStorage.getItem(ONLY_OWNED_KEY) === 'true';
+    return localStorage.getItem(key) === 'true';
   } catch {
     return false;
+  }
+}
+
+function saveFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // private window or blocked storage: the choice just lasts for this visit
   }
 }
 
@@ -374,7 +386,11 @@ export class UnitSearch {
   protected readonly ready = signal(false);
 
   // --- The search ---
-  protected readonly state = signal<UnitSearchState>({ ...defaultState(), onlyOwned: savedOnlyOwned() });
+  protected readonly state = signal<UnitSearchState>({
+    ...defaultState(),
+    onlyOwned: savedFlag(ONLY_OWNED_KEY),
+    ownedRank: savedFlag(OWNED_RANK_KEY),
+  });
   protected readonly versionChoices = versionChoices;
   protected readonly versionsLabel = STRINGS.gameVersions.label;
   private readonly searchBox = viewChild(SearchBox);
@@ -459,16 +475,27 @@ export class UnitSearch {
   }
 
   // --- The results ---
-  private readonly context = computed<SearchContext>(() => ({
+  private readonly allRanks = computed<SearchContext>(() => ({
     searchUnits: this.searchUnits(),
     units: this.units(),
     released: this.released(),
     owned: this.loggedIn() ? this.inventory.units() : undefined,
   }));
+  private readonly atRank = computed(() => this.state().onlyOwned && this.state().ownedRank && this.loggedIn());
+  /** the Builder data of the lower rarities (`withFormData`): loaded once the owned rank is asked */
+  protected readonly builderForms = resource({
+    params: () => this.atRank() || undefined,
+    loader: () => this.staticData.get<BuilderForms>('unitsWithPassives', true),
+  });
+  protected readonly loadingRank = computed(() => this.atRank() && !this.builderForms.hasValue());
+  private readonly context = computed<SearchContext>(() => {
+    const context = this.allRanks();
+    return this.atRank() && this.builderForms.hasValue() ? atOwnedRank(context, this.builderForms.value()) : context;
+  });
   /** the state the results come from: they are not searched again (back to the first page) when skills are opened */
   private readonly search = computed(() => this.state(), { equal: sameSearch });
   protected readonly results = computed<Result[]>(() =>
-    this.ready() && hasSearch(this.search())
+    this.ready() && hasSearch(this.search()) && !this.loadingRank()
       ? sortResults(filterUnits(this.search(), this.context()), this.search())
       : [],
   );
@@ -496,7 +523,7 @@ export class UnitSearch {
     // a link pasted while the page is open (only the # changes): its filters replace the ones on screen
     this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
       if (!this.ready() || !fragment) return;
-      this.state.set({ ...stateFromHash(fragment), onlyOwned: this.state().onlyOwned });
+      this.state.set({ ...stateFromHash(fragment), onlyOwned: this.state().onlyOwned, ownedRank: this.state().ownedRank });
       this.searchBox()?.show(this.state().searchText);
     });
     // the filters in the URL, so a search can be shared
@@ -557,6 +584,7 @@ export class UnitSearch {
 
   /** at start, and again after a failed download */
   protected load(): void {
+    if (this.builderForms.error()) this.builderForms.reload();
     runLoad(this.failed, () => this.start());
   }
 
@@ -576,20 +604,24 @@ export class UnitSearch {
     this.searchUnits.set(searchUnits);
     this.released.set(released);
     const fragment = this.route.snapshot.fragment;
-    if (fragment) this.state.set({ ...stateFromHash(fragment), onlyOwned: this.state().onlyOwned });
+    if (fragment) {
+      const { onlyOwned, ownedRank } = this.state();
+      this.state.set({ ...stateFromHash(fragment), onlyOwned, ownedRank });
+    }
     this.ready.set(true);
   }
 
   // --- Changing the filters ---
 
-  /** the choice is kept for the next visits: a link does not carry it */
+  /** the choices are kept for the next visits: a link does not carry them */
   protected setOnlyOwned(checked: boolean): void {
     this.patch({ onlyOwned: checked });
-    try {
-      localStorage.setItem(ONLY_OWNED_KEY, String(checked));
-    } catch {
-      // private window or blocked storage: the choice just lasts for this visit
-    }
+    saveFlag(ONLY_OWNED_KEY, checked);
+  }
+
+  protected setOwnedRank(checked: boolean): void {
+    this.patch({ ownedRank: checked });
+    saveFlag(OWNED_RANK_KEY, checked);
   }
 
   protected patch(change: Partial<UnitSearchState>): void {

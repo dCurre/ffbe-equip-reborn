@@ -1,5 +1,7 @@
 :host {
   display: block;
+  max-width: 1700px; /* as the search pages (search-page.css) */
+  margin-inline: auto;
 }
 
 .wrapper {
@@ -51,7 +53,8 @@
   }
 }
 
-@media (min-width: 1200px) {
+/* from the width where the page is centred, the content fills it: a gap at the right only would look off centre */
+@media (min-width: 1200px) and (max-width: 1729px) {
   .content.narrow {
     max-width: 85%;
   }

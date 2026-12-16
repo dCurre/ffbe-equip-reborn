@@ -12,7 +12,7 @@ import type { Toast } from '../../../shared/services/toast';
 import { updateGoal } from './build-inputs';
 import { adaptEsperMastery } from './item-actions';
 import type { LegacyValues } from '../../../shared/services/legacy';
-import { oldPassives, pickLegacy, swapSkills, type PassiveSkill } from './legacy-apply';
+import { hideSkills, oldPassives, pickLegacy, removePassives, swapSkills, type PassiveSkill } from './legacy-apply';
 import type { BuilderState, BuilderUnit } from './builder-state';
 import type { LbTables } from './lb-level';
 import { choiceFromFormula } from './goal';
@@ -239,6 +239,12 @@ export class UnitLoader {
     this.s.goalChoice.set(goal);
     this.s.multicastSelection.set(casts);
     this.s.customFormula.set(custom);
+    // the goal and the casts can be skills the unit no longer has
+    updateGoal(this.s);
+    const castable = this.s.multicastOptions();
+    this.s.multicastSelection.update((all) =>
+      all.map((id) => (castable.some((o) => o.id === id) ? id : (castable[0]?.id ?? ''))),
+    );
     this.s.recalculateApplicableSkills();
     this.s.refresh();
   }
@@ -249,7 +255,9 @@ export class UnitLoader {
     if (!skills) return;
     swapSkills(skills.actives, old);
     swapSkills(skills.magics, old);
+    const hidden = hideSkills<PassiveSkill | (typeof skills.actives)[number]>(skills, unit, old);
     if (!old) return;
+    removePassives(unit.skills, hidden as unknown as PassiveSkill[]);
     // the unit at +1 / +2 of a passive: that one was not reworked
     const enhanced = new Set(
       unit.enhancements?.filter((_, i) => unit.enhancementLevels![i] > 0).map((enhancement) => enhancement.name),

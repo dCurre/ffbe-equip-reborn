@@ -133,6 +133,11 @@ export function getElementCoef(elements: string[], enemyStats: EnemyStats) {
   return resistModifier;
 }
 
+/** What is left of the damage of a kind after the damage resistance of the enemy. */
+export function getDamageResistCoef(enemyStats: EnemyStats, kind: 'physical' | 'magical') {
+  return 1 - enemyStats.damageResists[kind] / 100;
+}
+
 export function getElementBoostModifier(elements: string[], elementBuffs: Record<string, number>) {
   if (!elements.length) return 1;
   return 1 + elements.map((e) => elementBuffs[e] || 0).reduce((acc, value) => acc + value, 0) / 100 / elements.length;

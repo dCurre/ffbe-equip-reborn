@@ -8,7 +8,7 @@ describe('enemy', () => {
       let value: unknown;
       return { set: (v: unknown) => (value = v), get: () => value };
     };
-    const names = ['monster', 'monsterBuffs', 'monsterBreaks', 'monsterBreakability', 'monsterResists', 'races'];
+    const names = ['monsterInfo', 'monster', 'monsterBuffs', 'monsterBreaks', 'monsterBreakability', 'monsterResists', 'monsterDamageResists', 'races'];
     const signals = Object.fromEntries(names.map((name) => [name, state()]));
     const s = { ...signals, refresh: () => undefined } as unknown as BuilderState;
     const enemy = {
@@ -16,9 +16,10 @@ describe('enemy', () => {
       def: 100,
       spr: null,
       races: ['demon'],
-      traits: { absorb: ['dark'], weak: [{ name: 'fire', percent: -50 }] },
+      traits: { absorb: ['dark'], weak: [{ name: 'fire', percent: -50 }], notes: ['25% physical resistance.'] },
     };
     setEnemy(s, enemy, { def: 50 });
+    expect(signals['monsterDamageResists'].get()).toEqual({ physical: '25', magical: '' });
     expect(signals['monster'].get()).toEqual({ atk: '', mag: '', def: '100', spr: '' });
     expect(signals['monsterResists'].get()).toMatchObject({ fire: '-50', dark: '999', ice: '' });
     expect(signals['monsterBreakability'].get()).toEqual({ atk: false, def: false, mag: false, spr: false });

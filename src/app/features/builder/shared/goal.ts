@@ -12,6 +12,7 @@ import {
 } from '../../../../core/formula/formula-queries';
 import type { Formula, FormulaSkill } from '../../../../core/builder/build-types';
 import type { LimitBurst, OwnSkill } from '../../../../core/skill-data';
+import { iconSrc } from '../../../game/helpers/icon-src';
 import { STRINGS } from '../../../strings/en';
 import type { SkillUnit } from '../../unit-search/unit-search-model';
 
@@ -312,7 +313,7 @@ export function goalOptions(unit: SkillUnit, level = Infinity, itemSkills: reado
       label: skill.name,
       disabled: nothing,
       kind,
-      icon: skill.icon?.startsWith('img/') ? skill.icon : `img/items/${skill.icon}`,
+      icon: iconSrc(skill.icon),
       note: nothing ? missing : undefined,
     };
   };
@@ -341,7 +342,7 @@ export function goalOptions(unit: SkillUnit, level = Infinity, itemSkills: reado
     label: skill.name + notSupported(formula),
     disabled: !!formula.notSupported,
     kind: formula.notSupported ? '' : kind,
-    icon: skill.icon?.startsWith('img/') ? skill.icon : `img/items/${skill.icon}`,
+    icon: iconSrc(skill.icon),
     upgraded: skill.ifUsedLastTurn
       ? STRINGS.goal.usedLastTurn([...new Set<string>(skill.ifUsedLastTurn.map((x) => x.name))].sort().join(','))
       : undefined,

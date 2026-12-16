@@ -3,6 +3,7 @@ import { typeList } from '../../../core/constants/item-types';
 import { KillerEntry } from '../components/killer-list/killer-list';
 import { ResistEntry } from '../components/resist-list/resist-list';
 import type { Skill } from '../../../core/skill-data';
+import { iconSrc } from './icon-src';
 import { Item } from './item';
 import { STRINGS } from '../../strings/en';
 
@@ -32,7 +33,7 @@ const line = (...parts: (EffectPart | string)[]): ItemEffect => ({
 });
 const skillPart = (skill: Skill): EffectPart => ({
   type: 'skill',
-  icon: skill.icon!,
+  icon: iconSrc(skill.icon),
   name: skill.name,
   description: skill.effects.map((effect) => effect.desc).join(', '),
 });

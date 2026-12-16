@@ -30,7 +30,7 @@ The Christmas and Halloween themes (`src/themes/christmas.css`, `halloween.css`,
 ## Art
 - **Home background:** `battle_bg/battle_bg_<n>_01.jpg` of the asset dump (skill `ffbe-data-sources`); the `.png` with the same number is its sprite sheet with separate layers. Christmas used 0098, cut in `home-sky.jpg`, `home-village.png`, `home-front.png`, `home-fixed.jpg`; the layer position rules are at the end of `christmas.css`.
 - A small background (some are about 690px wide) is soft on a large screen: with the owner's OK, enlarge it 4x with Real-ESRGAN (`realesrgan-ncnn-vulkan -n realesrgan-x4plus`, release v0.2.5.0 of `xinntao/Real-ESRGAN`, run from the scratchpad) and save at 1920px; done for Halloween.
-- **Banner scene, hat, particles, caps:** small hand-made SVGs (`scene.svg`, `hat.svg`, `snow*.svg`). The scene band starts at y=29 like the normal banner (else the header looks taller), darkened on the left under the title.
+- **Banner scene, hat, particles, caps:** small hand-made SVGs (`scene.svg`, `hat.svg`, `snow*.svg`). The scene band starts at y=29 like the normal banner (else the header looks taller), darkened on the left under the title; 4800px wide, the second half a mirrored `<use>` of the first (very wide screens).
 - **Sprites:** from `public/img/units/unit_ills_<unit id>.png`, the same native box for all, so they come out at the same size (needs Pillow; run with `python -I`, from the repo root):
 
 ```python
