@@ -96,8 +96,22 @@ export const PERMANENT_TRIALS = {
 /** The wiki page of a place of the monster list ('' when it has none). */
 export const trialPage = (location) => decodeURIComponent(location.dungeonPage ?? '').replace(/_/g, ' ');
 
-/** Rebuilt battles with no published HP: the HP of their box on the wiki page, to find the other stats. */
-export const WIKI_HP = { 7210101: 1000000 }; // Trial of the Creator (the ELT one has them)
+/**
+ * Rebuilt battles with no published HP: per mission and monster, the HP of its box on the wiki page, to find the rest.
+ * Only where the heading of the box says which battle it is, or the page has one battle.
+ */
+export const WIKI_HP = {
+  7210101: { Maxwell: 1_000_000 }, // Trial of the Creator
+  8130104: { Apep: 4_000_000 }, // March on Apep - ELT
+  8140101: { 'King Apep': 12_000_000 }, // God of Chaos
+  9000905: { 'Resentful Noise Spirit': 125_000 }, // Dangerous Woman Tour - Main Hall
+  9000906: { 'Resentful Noise Spirit': 511_000 }, // Dangerous Woman Tour - The Stage
+  30450104: { Mordegon: 3_500_000 }, // Vs. Mordegon - ELT
+  30460102: { 'The Lord of Shadows': 60_000_000 }, // Vs. Lord of Shadows - EXT
+  43010103: { 'Iron Centaur': 13_955_000_000 }, // The Looking-Glass Tower Lvl. 3
+  43020104: { 'Lord of Jewels 999': 10_578_000_000 }, // Lapis Lazuli of Greater Luster Lvl. 4
+  43030104: { 'Lord of Jewels 1000': 10_650_000_000 }, // A Pearl of Greater Luster Lvl. 4
+};
 
 /**
  * First trials whose Japan tables disagree with the Global values of the wiki page (the Builder list agrees with the

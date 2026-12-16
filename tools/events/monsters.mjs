@@ -447,7 +447,7 @@ function monstersOf(mission) {
       ? +rebuilt.fh31sk7B < published / 1000
         ? published
         : +rebuilt.fh31sk7B
-      : (WIKI_HP[mission] ?? null);
+      : (WIKI_HP[mission]?.[enemy.enemy] ?? null);
     found.push(portrait(fromEncounter(enemy.enemy, row, hp)));
   }
   return found;
