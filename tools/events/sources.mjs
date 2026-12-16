@@ -106,6 +106,8 @@ export const WIKI_HP = {
   8140101: { 'King Apep': 12_000_000 }, // God of Chaos
   9000905: { 'Resentful Noise Spirit': 125_000 }, // Dangerous Woman Tour - Main Hall
   9000906: { 'Resentful Noise Spirit': 511_000 }, // Dangerous Woman Tour - The Stage
+  10140101: { 'Lezard Valeth': 10_000_000 }, // Tower of Lezard Valeth, second dungeon: same as 8030101
+  10160101: { 'Jie Revorse': 8_000_000 }, // Defeat Jie Revorse - GOD, second dungeon: same as 7820101
   30450104: { Mordegon: 3_500_000 }, // Vs. Mordegon - ELT
   30460102: { 'The Lord of Shadows': 60_000_000 }, // Vs. Lord of Shadows - EXT
   43010103: { 'Iron Centaur': 13_955_000_000 }, // The Looking-Glass Tower Lvl. 3
