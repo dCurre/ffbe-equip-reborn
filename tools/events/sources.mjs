@@ -96,6 +96,9 @@ export const PERMANENT_TRIALS = {
 /** The wiki page of a place of the monster list ('' when it has none). */
 export const trialPage = (location) => decodeURIComponent(location.dungeonPage ?? '').replace(/_/g, ' ');
 
+/** Rebuilt battles with no published HP: the HP of their box on the wiki page, to find the other stats. */
+export const WIKI_HP = { 7210101: 1000000 }; // Trial of the Creator (the ELT one has them)
+
 /**
  * First trials whose Japan tables disagree with the Global values of the wiki page (the Builder list agrees with the
  * wiki): the bosses of the mission are the ones of the page.

@@ -30,6 +30,7 @@ import {
   text,
   trialPage,
   tsv,
+  WIKI_HP,
   WIKI_TRIALS,
   ndjson,
 } from './sources.mjs';
@@ -442,7 +443,11 @@ function monstersOf(mission) {
     const row = encounterFields.map((f) => rebuilt[f] ?? '');
     // the rebuilt row is sometimes a placeholder (300 for 300,000,000): else its HP, as the published one is of one tier
     const published = enemy.published_stats?.hp;
-    const hp = published ? (+rebuilt.fh31sk7B < published / 1000 ? published : +rebuilt.fh31sk7B) : null;
+    const hp = published
+      ? +rebuilt.fh31sk7B < published / 1000
+        ? published
+        : +rebuilt.fh31sk7B
+      : (WIKI_HP[mission] ?? null);
     found.push(portrait(fromEncounter(enemy.enemy, row, hp)));
   }
   return found;
