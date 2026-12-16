@@ -63,7 +63,7 @@ Datamine list of skill damage reworks (`.claude/skill-damage-reworks.csv`, 1088 
 
 ## Features
 - **My Inventory, Items tab (open):** icons of the Offline items are the `item_<Elvlin id>.png` files of the client archives (`item/Ver167_item1_common.cpk`, `Ver26_item2_common.cpk`, taken out with `scripts/cpk.cjs`); `882000121` and `882000145` are a placeholder that is not a PNG, so not in; 115 Elvlin items still have no icon and are not in (mostly `872…` fragments and some `882…`); 9 in the catalogue have none (the 2 クポの実, the Meteor items `1100000027..31`, Xon Fragment, the cookie). `group` of `public/ALL/consumables.json` is a guess from id prefix and name (errors possible, mostly in `other`); 16 `1062400xx` Dark Visions tickets may be Elvlin's or newer than the datamines; the 1295 Japanese names without a wiki page stay Japanese (Elvlin's translations are machine ones); "Exclude JP items" also hides the 1302 Japanese-named items, some may be Global; the wiki link of an item without a page opens a missing page.
-- **Owned stats in the Builder (open):** the order of ATK/DEF/MAG/SPR in `stat_pots` is assumed; the wiki page "Save file format" is edited in `.cache/wiki`, to publish with the push.
+- **Owned stats in the Builder (open):** the order of ATK/DEF/MAG/SPR in `stat_pots` is assumed.
 - **LB levels (open):** 67 of 2627 units at max rarity (34 NV) and about 4% of all LB entries have no level table (mostly reworks newer than the datamines), so no select; LB cost by level not imported.
 - **Builder, morale bar (blocked by missing data):** facts and what to measure in game: `ffbe-data-sources/references/site-data.md` (Morale). Do not start before the measurements.
 
