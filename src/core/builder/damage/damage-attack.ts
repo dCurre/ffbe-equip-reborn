@@ -12,6 +12,7 @@ import {
   getElementBoostModifier,
   getElementCoef,
   getWeaponImperilCoef,
+  getDamageResistCoef,
 } from './damage-helpers.js';
 
 export function calculateDamage(
@@ -318,6 +319,16 @@ export function calculateDamage(
       getStatCalculatedValue(context, itemAndPassives, 'evokeDamageBoost.all', unitBuild).total / 100;
   }
 
+  // a hybrid attack is half physical (`baseDamage`) and half magical
+  const mechanism: string = formula.value.mechanism;
+  const magical =
+    mechanism == 'magical' ||
+    mechanism.endsWith('MagicalDamage') ||
+    mechanism.startsWith('summonerSkill') ||
+    (mechanism == 'esperSummon' && formula.value.damageType != 'body');
+  const damageResistCoef = getDamageResistCoef(enemyStats, magical ? 'magical' : 'physical');
+  const magicalResistCoef = getDamageResistCoef(enemyStats, 'magical');
+
   var defendingStatValue = enemyStats[defendingStat as 'def'];
   if (formula.value.ignore && formula.value.ignore[defendingStat]) {
     defendingStatValue = defendingStatValue * (1 - formula.value.ignore[defendingStat] / 100);
@@ -327,7 +338,7 @@ export function calculateDamage(
     // wiki, "Esper damage": (power x (1 + EVO MAG))^2 / defence x modifier x (1 + Esper level / 100) x variance; the power is rounded down for both kinds (as the wiki says; in game only the magical one is, the physical one of Ifrit is 0.6% higher: owner's choice, 2026-12-11)
     const { power, level } = formula.value.esper;
     const summon =
-      (Math.floor(power * evoMagMultiplier) ** 2 * coef * evokeDamageBoostMultiplier * resistModifier * (1 + level / 100)) /
+      (Math.floor(power * evoMagMultiplier) ** 2 * coef * evokeDamageBoostMultiplier * resistModifier * damageResistCoef * (1 + level / 100)) /
       (defendingStatValue * (1 + (enemyStats.buffs[defendingStat] - enemyStats.breaks[defendingStat]) / 100));
     return { min: summon * 0.85, avg: summon * 0.925, max: summon, switchWeapons: false };
   }
@@ -342,7 +353,8 @@ export function calculateDamage(
       elementBoostModifier *
       killerMultiplicator *
       jumpMultiplier *
-      lbMultiplier) /
+      lbMultiplier *
+      damageResistCoef) /
     (defendingStatValue * (1 + (enemyStats.buffs[defendingStat] - enemyStats.breaks[defendingStat]) / 100));
 
   result = {
@@ -364,7 +376,8 @@ export function calculateDamage(
         elementBoostModifier *
         killerMultiplicator *
         jumpMultiplier *
-        lbMultiplier) /
+        lbMultiplier *
+        magicalResistCoef) /
       (enemyStats.spr * (1 + (enemyStats.buffs.spr - enemyStats.breaks.spr) / 100));
 
     result = {
@@ -388,7 +401,8 @@ export function calculateDamage(
           resistModifier *
           weaponImperilCoef *
           elementBoostModifier *
-          lbMultiplier) /
+          lbMultiplier *
+          magicalResistCoef) /
         (enemyStats.spr * (1 + (enemyStats.buffs.spr - enemyStats.breaks.spr) / 100));
     } else {
       sprDamage = 0;
@@ -426,7 +440,8 @@ export function calculateDamage(
         elementBoostModifier *
         jumpMultiplier *
         lbMultiplier *
-        killerMultiplicator) /
+        killerMultiplicator *
+        damageResistCoef) /
       (enemyStats.spr * (1 + (enemyStats.buffs.spr - enemyStats.breaks.spr) / 100));
 
     result = {

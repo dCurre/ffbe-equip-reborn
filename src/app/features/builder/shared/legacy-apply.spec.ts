@@ -1,7 +1,16 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { LegacyValues } from '../../../shared/services/legacy';
-import { legacyNames, oldPassives, pickLegacy, swapSkills, withLegacy, type PassiveSkill } from './legacy-apply';
+import {
+  hideSkills,
+  legacyNames,
+  oldPassives,
+  pickLegacy,
+  removePassives,
+  swapSkills,
+  withLegacy,
+  type PassiveSkill,
+} from './legacy-apply';
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(join(process.cwd(), 'public/ALL', file), 'utf8'));
 const values = read<LegacyValues>('legacyValues.json');
@@ -52,6 +61,48 @@ describe('legacy values', () => {
     expect(legacyNames(lookup, skills, items).map((change) => change.name)).toEqual(['Sword Mastery', 'Aegis Shield']);
     // each says what was different
     for (const { changes } of legacyNames(lookup, skills, items)) expect(changes.length).toBeGreaterThan(0);
+  });
+
+  it('takes away the skills a unit did not have yet, and gives them back', () => {
+    const { skills: file } = { skills: read<Record<string, never>>('unitsWithSkill.json')['213000105'] as any };
+    const today = [file.actives.length, file.passives.length];
+    const unit = read<Record<string, any>>('unitsWithPassives.json')['213000105'];
+    const picked = pickLegacy(values, ['800392', '800411'])!;
+
+    expect(hideSkills(file, { id: '213000105', max_rarity: '5' }, picked)).toEqual([]);
+    const hidden = hideSkills<any>(file, { id: '213000105', max_rarity: '6' }, picked);
+    expect(hidden.map((skill) => skill.name)).toEqual(["Humanity's Focus"]);
+    // Lightning Fast and the Double Gestalt it unlocks
+    expect([file.actives.length, file.passives.length]).toEqual([today[0] - 2, today[1] - 1]);
+
+    const [entry] = structuredClone(unit.skills);
+    removePassives([entry], hidden);
+    expect(entry['atk%']).toBe(unit.skills[0]['atk%'] - 120);
+    expect(entry.dualWielding).toBeUndefined();
+    expect(entry.skillEnhancement).toBeUndefined();
+    expect(entry.replaceLb).toBeUndefined();
+
+    hideSkills(file, { id: '213000105', max_rarity: '6' }, null);
+    expect([file.actives.length, file.passives.length]).toEqual(today);
+  });
+
+  it('finds every removed skill in its unit, and takes its passive out of the sum of the bonuses', () => {
+    const files = read<Record<string, any>>('unitsWithSkill.json');
+    const units = read<Record<string, any>>('unitsWithPassives.json');
+    const unchanged: string[] = [];
+    for (const unitId of new Set(Object.values(values.removed).flat())) {
+      const ids = Object.keys(values.removed).filter((id) => values.removed[id].includes(unitId));
+      const file = structuredClone(files[unitId]);
+      const all = [...file.actives, ...file.magics, ...file.passives].map((skill) => String(skill.id));
+      expect(ids.filter((id) => !all.includes(id))).toEqual([]);
+      const max = { id: unitId, max_rarity: '7' };
+      const entries = structuredClone(units[unitId].skills);
+      removePassives(entries, hideSkills<any>(file, max, pickLegacy(values, ids)));
+      expect(JSON.stringify(entries)).not.toMatch(/:-\d|NaN|null/);
+      if (JSON.stringify(entries) === JSON.stringify(units[unitId].skills)) unchanged.push(unitId);
+    }
+    // Amarant, Nyx, Ramza and Orlandeau lose abilities and multicasts only: nothing of theirs is in the sum
+    expect(unchanged.sort()).toEqual(['209000803', '215001105', '253000105', '253000805']);
   });
 
   it('takes the old values of the chosen ones only', () => {

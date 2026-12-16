@@ -90,6 +90,7 @@ export class BuildSharing {
     const build = this.s.build();
     const foe = enemy(this.s);
     const monster = {
+      ...this.s.monsterInfo(),
       races: foe.races,
       atk: foe.atk,
       mag: foe.mag,
@@ -100,6 +101,7 @@ export class BuildSharing {
       buffs: foe.buffs,
       breakability: foe.breakability,
       imperils: foe.imperils,
+      damageResists: foe.damageResists,
       attackFormula: formulaToString(this.s.monsterAttackFormula()),
     };
     const data = stateData(
@@ -295,6 +297,8 @@ export class BuildSharing {
     const monster = data.monster;
     if (monster) {
       this.s.races.set(monster.races ?? []);
+      const { name, icon, offline } = monster;
+      this.s.monsterInfo.set(name ? { name, icon, offline } : null);
       this.s.monster.set({
         atk: monster.atk ? String(monster.atk) : '',
         mag: monster.mag ? String(monster.mag) : '',
@@ -319,6 +323,10 @@ export class BuildSharing {
       this.s.monsterBreakability.set({ atk: true, def: true, mag: true, spr: true, ...monster.breakability });
       this.s.monsterResists.set(resists);
       this.s.monsterImperils.set(imperils);
+      this.s.monsterDamageResists.set({
+        physical: String(monster.damageResists?.physical || ''),
+        magical: String(monster.damageResists?.magical || ''),
+      });
     }
     if (selector) {
       this.s.source.set((selector.mainSelector ?? 'all') as EquipmentSource);

@@ -1,5 +1,5 @@
 .all-espers {
-  max-width: 80%;
+  max-width: min(80%, 1700px); /* as the search pages (search-page.css) */
   margin: 0 auto;
   padding-top: 1em;
 }

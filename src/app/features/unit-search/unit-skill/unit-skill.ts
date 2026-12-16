@@ -46,7 +46,9 @@ export class UnitSkill {
   /** only the effects it accepts are shown, with how many are left out (all of them when it accepts none) */
   readonly only = input<(entry: SkillEntry) => boolean>();
 
-  protected readonly levelButtons = computed(() => levelChoices(this.levels(), this.t.base, this.t.noMatchAtLevel));
+  protected readonly levelButtons = computed(() =>
+    levelChoices(this.levels(), this.t.base, this.t.noMatchAtLevel, this.t.notOwnedLevel),
+  );
   /** the level shown: the highest one the search keeps, again when the search changes */
   protected readonly picked = linkedSignal(() => this.levelButtons().start);
   private readonly level = computed(() => this.levels()[this.picked()] ?? { skill: this.skill(), only: this.only() });

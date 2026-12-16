@@ -47,7 +47,7 @@
                     <app-game-text [text]="part.text" />
                   }
                   @case ('skill') {
-                    <img class="icon" [src]="'img/items/' + part.icon" alt="" />
+                    <img class="icon" [src]="part.icon" alt="" />
                     <app-wiki-link [name]="part.name" />
                     <ng-container>: {{ part.description }}</ng-container>
                   }

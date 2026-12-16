@@ -1,7 +1,7 @@
 <app-page-content>
   <app-search-bar
     [ready]="ready()"
-    [failed]="failed()"
+    [failed]="failed() || !!builderForms.error()"
     [failedText]="t.loadFailed"
     [searched]="searched()"
     (retry)="load()"
@@ -17,6 +17,11 @@
       <app-checkbox [checked]="state().onlyOwned" (checkedChange)="setOnlyOwned($event)">
         {{ t.onlyShowOwnedUnits }}
       </app-checkbox>
+      @if (state().onlyOwned) {
+        <app-checkbox [checked]="state().ownedRank" (checkedChange)="setOwnedRank($event)">
+          {{ t.atOwnedRank }}
+        </app-checkbox>
+      }
     }
     <app-active-filters [filters]="filters()" (removed)="removeFilter($event)" (cleared)="clearFilters()" />
   </app-search-bar>
@@ -232,7 +237,7 @@
             />
           </app-split-view>
         }
-        @if (ready() && searched() && !results().length) {
+        @if (ready() && searched() && !loadingRank() && !results().length) {
           <div class="no-result">
             <p>{{ t.noUnit }}</p>
             <button app-button type="button" (click)="clearFilters(); clearSearch()">{{ t.clearAll }}</button>

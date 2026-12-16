@@ -106,7 +106,12 @@ export interface LinkMonster {
   buffs?: Record<string, number>;
   breakability?: Record<string, boolean | number>;
   imperils?: Record<string, number>;
+  damageResists?: Record<'physical' | 'magical', number>;
   attackFormula?: string;
+  /** who the enemy is (`EnemyInfo`) */
+  name?: string;
+  icon?: string;
+  offline?: boolean;
 }
 
 /** A whole link (and a saved team): `leader` is the position of the leader among the units, the first one without it. */

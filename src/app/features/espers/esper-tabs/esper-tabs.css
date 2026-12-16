@@ -1,7 +1,7 @@
 .tabs-wrapper {
   display: flex;
   width: 100%;
-  max-width: 80%; /* the width of the table under the tabs (esper-table.css) */
+  max-width: min(80%, 1700px); /* the width of the table under the tabs (esper-table.css) */
   margin: 0 auto;
   overflow: hidden;
 }

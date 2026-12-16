@@ -17,6 +17,16 @@ export interface Enemy {
   spr?: number | null;
   races: string[];
   traits?: Traits;
+  icon?: string;
+  source?: string;
+}
+
+/** Who the enemy is, to show it in the Enemy tab; null when the values are typed by hand. */
+export interface EnemyInfo {
+  name: string;
+  icon?: string;
+  /** made for Exvius Offline: it has no wiki page */
+  offline?: boolean;
 }
 
 /**
@@ -27,6 +37,16 @@ export function setEnemy(s: BuilderState, enemy: Enemy, buffs: EnemyBuffs, break
   const text = (value: unknown): string => (value ? String(value) : '');
   const { traits } = enemy;
   s.monster.set({ atk: text(enemy.atk), mag: text(enemy.mag), def: text(enemy.def), spr: text(enemy.spr) });
+  // the wiki writes the damage resistances in the notes: "25% physical resistance.", "Magical damage resist 50%"
+  const notes = (traits?.notes ?? []).join(' ');
+  const resisted = (kind: string): string => {
+    const found = new RegExp(
+      `${kind} damage resist (\\d+)%|(\\d+)% ${kind} resistance|resistant to ${kind} damage \\((\\d+)%`,
+      'i',
+    ).exec(notes);
+    return text(Number(found?.[1] ?? found?.[2] ?? found?.[3] ?? 0));
+  };
+  s.monsterDamageResists.set({ physical: resisted('physical'), magical: resisted('magical') });
   s.monsterBuffs.set(Object.fromEntries(STATS.map((stat) => [stat, text(buffs[stat])])));
   s.monsterBreaks.set({});
   s.monsterBreakability.set(
@@ -46,15 +66,18 @@ export function setEnemy(s: BuilderState, enemy: Enemy, buffs: EnemyBuffs, break
     ),
   );
   s.races.set(enemy.races);
+  s.monsterInfo.set({ name: enemy.name, icon: enemy.icon, offline: enemy.source === 'offline' });
   s.refresh();
 }
 
 /** The enemy of a page just opened. */
 export const blankEnemy = () => ({
   races: [] as readonly string[],
+  monsterInfo: null as EnemyInfo | null,
   monster: { atk: '', mag: '', def: '', spr: '' },
   monsterBreaks: {} as Record<string, string>,
   monsterBuffs: {} as Record<string, string>,
+  monsterDamageResists: { physical: '', magical: '' },
   morale: false,
   monsterBreakability: { atk: true, def: true, mag: true, spr: true } as Record<string, boolean>,
   monsterResists: {} as Record<string, string>,

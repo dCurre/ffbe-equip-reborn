@@ -16,6 +16,14 @@
   margin-left: auto;
 }
 
+/* who the enemy is */
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: bold;
+}
+
 /* a link that looks like a button: no link colour or underline over it */
 .to-events:hover,
 .to-events:focus {

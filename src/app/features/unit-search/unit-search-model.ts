@@ -69,6 +69,8 @@ export interface UnitSearchState {
   series: string[];
   roles: string[];
   onlyOwned: boolean;
+  /** with `onlyOwned`: each unit is searched and shown at the highest rarity owned */
+  ownedRank: boolean;
   /** only the units of these versions of the game (`GAME_VERSIONS`); none: all of them */
   versions: string[];
   fullyDisplayedUnits: string[];
@@ -122,6 +124,7 @@ export const defaultState = (): UnitSearchState => ({
   series: [],
   roles: [],
   onlyOwned: false,
+  ownedRank: false,
   versions: [],
   fullyDisplayedUnits: [],
   unit: '',
@@ -195,6 +198,8 @@ export interface SearchUnit {
   maxRarity: Rarity;
   /** An NV unit that can be enhanced to NV+ (`unitSearch.json`). */
   nvPlus?: boolean;
+  /** an NV+ unit the user has as plain NV (set by the owned rank) */
+  plainNv?: boolean;
   NVA?: { baseRarity: Rarity };
   equip: string[];
   passives: SearchData;
@@ -214,6 +219,10 @@ export interface SkillUnit extends UnitData {
   magics: OwnSkill[];
   lb: LimitBurst;
   searchString?: string;
+  /** at a lower rarity: the resistances the Builder data gives it, the innate ones included */
+  formResist?: Effect['resist'];
+  /** the enhancement levels the user does not have ("Only owned rarity"): shown, not searched */
+  locked?: { actives: OwnSkill[]; passives: OwnSkill[]; magics: OwnSkill[] };
 }
 
 export interface Result {

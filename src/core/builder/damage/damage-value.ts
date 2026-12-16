@@ -14,6 +14,7 @@ import {
   getDamageMultiplier,
   getElementBoostModifier,
   getElementCoef,
+  getDamageResistCoef,
 } from './damage-helpers.js';
 import { monsterDamage, calculateMonsterDamage } from './damage-monster.js';
 
@@ -92,7 +93,7 @@ export function calculateValue(
     };
     var value;
     if (formula.name == 'fixedDamageWithPhysicalMechanism') {
-      var damage = 1000 * (1 - resistModifier) * killerMultiplicator;
+      var damage = 1000 * (1 - resistModifier) * killerMultiplicator * getDamageResistCoef(enemyStats, 'physical');
       value = {
         min: damage,
         avg: damage,
@@ -103,6 +104,13 @@ export function calculateValue(
       for (var statIndex = goalValuesCaract[formula.name!].statsToMaximize.length; statIndex--;) {
         var stat = goalValuesCaract[formula.name!].statsToMaximize[statIndex];
         var calculatedValue = calculateStatValue(itemAndPassives, stat, unitBuild, context.berserk);
+        const { type } = goalValuesCaract[formula.name!];
+        const damageResistCoef = getDamageResistCoef(
+          enemyStats,
+          type == 'magical' || formula.name!.startsWith('summonerSkill') || (formula.name == 'hybridDamage' && stat == 'mag')
+            ? 'magical'
+            : 'physical',
+        );
 
         if ('atk' == stat || 'def' == stat) {
           var variance;
@@ -163,7 +171,8 @@ export function calculateValue(
               elementBoostModifier *
               killerMultiplicator *
               jumpMultiplier *
-              lbMultiplier) /
+              lbMultiplier *
+              damageResistCoef) /
             enemyResistanceStat;
           total.min += base * damageMultiplier.min * variance.min;
           total.avg += base * damageMultiplier.avg * variance.avg;
@@ -192,7 +201,8 @@ export function calculateValue(
               jumpMultiplier *
               evoMagMultiplier *
               evokeDamageBoostMultiplier *
-              lbMultiplier) /
+              lbMultiplier *
+              damageResistCoef) /
             enemyResistanceStat;
           total.min += base * damageMultiplier.min;
           total.avg += base * damageMultiplier.avg;

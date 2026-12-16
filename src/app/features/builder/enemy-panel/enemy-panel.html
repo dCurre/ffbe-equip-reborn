@@ -16,6 +16,16 @@
         </button>
       </span>
     </div>
+    @if (s.monsterInfo(); as monster) {
+      <div class="chosen">
+        @if (monster.icon) {
+          <img [src]="'img/monsters/' + monster.icon + '.webp'" alt="" width="64" height="64" />
+        } @else {
+          <app-icon name="monster" size="40" />
+        }
+        <app-wiki-link [name]="monster.name" [server]="monster.offline ? 'Offline' : undefined" />
+      </div>
+    }
     <label class="line">
       <span class="label">{{ t.dungeonType }}</span>
       <select [value]="s.morale() ? 'cow' : 'trial'" (change)="s.morale.set($any($event.target).value === 'cow')">
@@ -69,6 +79,24 @@
           >
             <app-icon leading name="arrow-up" [title]="t.buff" />
           </app-number-field>
+        </app-input-group>
+      }
+    </div>
+
+    <div class="line">
+      <span class="label">{{ t.damageResist }}</span>
+      @for (kind of damageKinds; track kind) {
+        <app-input-group [label]="t.damageKindShort[kind]">
+          <app-number-field
+            [min]="0"
+            [max]="100"
+            [width]="70"
+            suffix="%"
+            placeholder="0"
+            [title]="t.damageResistance[kind]"
+            [value]="s.monsterDamageResists()[kind]"
+            (valueChange)="setDamageResist(kind, $event)"
+          />
         </app-input-group>
       }
     </div>

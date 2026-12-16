@@ -12,7 +12,7 @@ import { Icon } from '../../../shared/components/icon/icon';
 import { LegacyPicker } from '../legacy-picker/legacy-picker';
 import { STRINGS } from '../../../strings/en';
 import { Legacy } from '../../../shared/services/legacy';
-import { legacyNames, type LegacyEntry } from '../shared/legacy-apply';
+import { legacyNames, notYetLearned, today, type LegacyEntry } from '../shared/legacy-apply';
 
 const UNSUPPORTED = STRINGS.goal.notSupportedYet;
 const TAGS: Record<string, string | undefined> = {
@@ -58,7 +58,11 @@ export class GoalPanel extends StatePanel {
       ...[...unit.actives, ...unit.magics].filter((skill) => chosen.includes(String(skill.id))),
       ...unit.passives.filter((skill) => !enhanced.has(skill.name)),
     ];
-    return legacyNames(this.legacy, skills, this.s.current()?.build ?? []);
+    // the unit on the page no longer has the ones switched off: read from its file as it is today
+    const own = this.s.unit();
+    const file = own && this.s.unitsWithSkills.get(String(own.id));
+    const hidden = file ? notYetLearned(today(file), own, (id) => this.legacy.removed(id, own.id!)) : [];
+    return legacyNames(this.legacy, skills, this.s.current()?.build ?? [], hidden);
   });
   /** a row for each one this unit and goal use: the choices of the other units are not its own */
   protected readonly legacyChoices = computed(() => {

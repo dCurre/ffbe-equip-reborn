@@ -73,6 +73,7 @@ export function enemy(s: BuilderState): EnemyStats {
     { atk: true, def: true, mag: true, spr: true, ...s.monsterBreakability() },
     imperils,
     s.monsterAttackFormula(),
+    { physical: int(s.monsterDamageResists().physical), magical: int(s.monsterDamageResists().magical) },
   );
 }
 
