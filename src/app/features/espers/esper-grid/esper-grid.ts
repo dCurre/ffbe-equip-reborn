@@ -26,7 +26,7 @@ import {
   positionString,
   toggleNode,
 } from '../esper-model';
-import { NodeView, nodeView } from '../node-view';
+import { NodeDetail, NodeView, nodeView } from '../node-view';
 import { Button } from '../../../shared/components/button/button';
 import { STRINGS } from '../../../strings/en';
 import { esperIcon } from '../../../game/helpers/esper-icon';
@@ -88,6 +88,10 @@ export class EsperGrid {
   protected readonly cellWidth = CELL_WIDTH;
   protected readonly cellHeight = CELL_HEIGHT;
   protected readonly hover = signal<ReadonlySet<string>>(new Set());
+  /** the abilities of the node under the pointer (or touched, or focused): the info box shows them */
+  protected readonly details = signal<NodeDetail[]>([]);
+  /** where the hexagon is on the screen: the info box of a desktop opens above it (below when it is near the top) */
+  protected readonly anchor = signal<{ x: number; top: number; bottom: number }>({ x: 0, top: 0, bottom: 0 });
   private scroll: { top: number; left: number } | null = null;
   private readonly panWrapper = viewChild<ElementRef<HTMLElement>>('panWrapper');
   private readonly gridContainer = viewChild<ElementRef<HTMLElement>>('gridContainer');
@@ -188,8 +192,16 @@ export class EsperGrid {
     this.changed.emit();
   }
 
-  protected hoverNode(cell: Cell | null): void {
+  /** A touch outside the hexagons closes the info box (a finger never "leaves" a hexagon as a mouse does). */
+  protected hideInfoOutside(event: Event): void {
+    if (!(event.target as Element).closest('.hexagon')) this.hoverNode(null);
+  }
+
+  protected hoverNode(cell: Cell | null, event?: Event): void {
+    const box = (event?.currentTarget as HTMLElement | undefined)?.getBoundingClientRect();
+    if (box) this.anchor.set({ x: box.left + box.width / 2, top: box.top, bottom: box.bottom });
     const path = cell && findPathTo(cell.x, cell.y, this.board().nodes);
+    this.details.set(cell?.view?.details ?? []);
     this.hover.set(new Set(path ? path.map((node) => positionString(...node.position)) : []));
   }
 

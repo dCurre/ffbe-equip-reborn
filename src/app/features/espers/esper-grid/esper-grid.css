@@ -64,6 +64,31 @@
   font-weight: bold;
 }
 
+/* what the node under the pointer does: above its hexagon (below near the top of the screen); phones use the bar of the media query */
+.node-info {
+  position: fixed;
+  top: var(--anchor-top);
+  left: clamp(170px, var(--anchor-x), calc(100vw - 170px));
+  z-index: 9999;
+  box-sizing: border-box;
+  width: 320px;
+  padding: 8px 12px;
+  color: var(--color-on-accent);
+  pointer-events: none;
+  background-color: var(--color-sp-background);
+  border-radius: 5px;
+  transform: translate(-50%, calc(-100% - 8px));
+}
+
+.node-info.below {
+  top: var(--anchor-bottom);
+  transform: translate(-50%, 8px);
+}
+
+.node-info p {
+  margin: 4px 0;
+}
+
 /* the red of the page cannot be read on the dark blue of this box */
 .sp-fixed .error {
   color: var(--color-sp-over);
@@ -278,6 +303,19 @@
 
 /* On phones the board is a full screen view that the round button opens */
 @media (max-width: 768px), (max-width: 1339px) and (pointer: coarse) and (hover: none) {
+  .node-info,
+  .node-info.below {
+    top: auto;
+    right: 0;
+    /* above the round button (75px high, 25px from the bottom) and the SP label */
+    bottom: 110px;
+    left: 0;
+    width: fit-content;
+    max-width: min(480px, calc(100vw - 20px));
+    margin: 0 auto;
+    transform: none;
+  }
+
   .toggle-grid {
     display: block;
   }

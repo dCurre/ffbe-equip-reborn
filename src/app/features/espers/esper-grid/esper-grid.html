@@ -1,9 +1,25 @@
-<div #panWrapper class="pan-wrapper">
+<div #panWrapper class="pan-wrapper" (click)="hideInfoOutside($event)">
   @if (current(); as esper) {
     <div class="sp-fixed" [class.shown]="gridView() || spFixed()" [title]="t.sp">
       <span class="name">{{ t.sp }}</span>
       <span [class.error]="sp()!.used > sp()!.available">{{ sp()!.used }} / {{ sp()!.available }}</span>
     </div>
+    @if (details().length) {
+      <div
+        class="node-info"
+        role="status"
+        [class.below]="anchor().top < 160"
+        [style.--anchor-x.px]="anchor().x"
+        [style.--anchor-top.px]="anchor().top"
+        [style.--anchor-bottom.px]="anchor().bottom"
+      >
+        @for (detail of details(); track $index) {
+          <p>
+            <strong>{{ detail.name }}</strong>: {{ detail.description }}
+          </p>
+        }
+      </div>
+    }
     <div class="grid-trimmer">
       <div #gridContainer class="grid-container">
         <svg class="lines" viewBox="0 0 1000 1000" aria-hidden="true">
@@ -38,9 +54,9 @@
                 (click)="selectNode(cell)"
                 (keydown.enter)="selectNode(cell)"
                 (keydown.space)="$event.preventDefault(); selectNode(cell)"
-                (focus)="hoverNode(cell)"
+                (focus)="hoverNode(cell, $event)"
                 (blur)="hoverNode(null)"
-                (mouseenter)="hoverNode(cell)"
+                (mouseenter)="hoverNode(cell, $event)"
                 (mouseleave)="hoverNode(null)"
               >
                 @if (cell.isCenter) {

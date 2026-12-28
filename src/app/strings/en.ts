@@ -1139,6 +1139,7 @@ export const STRINGS = {
   },
   nodeView: {
     stReflectionBoost: 'ST Reflection Boost',
+    stReflectionBoostDescription: (value: number) => `Increase the stats this Esper gives to its unit by ${value}%`,
     lbFillRate: (value: number) => `+${value}% LB fill rate`,
     lbDamage: (value: number) => `+${value}% LB damage`,
     physicalEvasion: (value: number) => `${value}% physical evasion`,
