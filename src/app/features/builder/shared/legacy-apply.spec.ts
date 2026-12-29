@@ -101,8 +101,12 @@ describe('legacy values', () => {
       expect(JSON.stringify(entries)).not.toMatch(/:-\d|NaN|null/);
       if (JSON.stringify(entries) === JSON.stringify(units[unitId].skills)) unchanged.push(unitId);
     }
-    // Amarant, Nyx, Ramza and Orlandeau lose abilities and multicasts only: nothing of theirs is in the sum
-    expect(unchanged.sort()).toEqual(['209000803', '215001105', '253000105', '253000805']);
+    // these units lose abilities and multicasts only (Amarant, Nyx, Ramza, Orlandeau and others): nothing of theirs is in the sum
+    expect(unchanged.sort()).toEqual([
+      '100010405', '100019905', '100025705', '100027405', '100027605', '100032207', '100032217', '100033007',
+      '100033017', '202001907', '203001605', '209000803', '210000303', '210001805', '213001305', '215001105',
+      '253000105', '253000115', '253000215', '253000805', '331000105', '401002705', '401006805', '401006905',
+    ]);
   });
 
   it('takes the old values of the chosen ones only', () => {

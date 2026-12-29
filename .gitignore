@@ -25,3 +25,8 @@ public/ALL/unit/
 # A save of a game account: personal data, never in the repository
 /campaign.json
 /ffbe-revision-save-*.json
+
+# local only, never pushed
+.claude/ROADMAP.md
+.claude/forever-reworks.csv
+.claude/skill-damage-reworks.csv

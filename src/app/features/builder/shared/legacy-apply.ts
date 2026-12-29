@@ -182,7 +182,7 @@ function subtract(total: Fields, part: Fields): void {
       const rest = (sum as number) - value;
       if (rest) total[key] = rest;
       else delete total[key];
-    } else if (Array.isArray(value) && Array.isArray(sum)) {
+    } else if (Array.isArray(value) && Array.isArray(sum) && value.every((v) => v && typeof v === 'object')) {
       for (const { name, ...numbers } of value as Fields[]) {
         const at = sum.findIndex((item: Fields) => item['name'] === name);
         if (at < 0) continue;
@@ -190,7 +190,7 @@ function subtract(total: Fields, part: Fields): void {
         if (Object.keys(sum[at] as Fields).length === 1) sum.splice(at, 1);
       }
       if (!sum.length) delete total[key];
-    } else if (key !== 'replaceLb' && sum) {
+    } else if (key !== 'replaceLb' && sum && typeof value === 'object') {
       subtract(sum as Fields, value as Fields);
       if (!Object.keys(sum).length) delete total[key];
     } else delete total[key];
